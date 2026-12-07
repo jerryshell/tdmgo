@@ -2,12 +2,24 @@ name: Release
 
 # A tag is the release. The person who runs the project says "release", the tag
 # is pushed, and this builds the binaries a stranger can download and run.
+#
+# Building and publishing are separate jobs: five builds run at once and hand
+# their archives over, and one publisher writes the release. A publisher per
+# build appended the release notes five times.
 on:
     push:
         tags: ['v*.*.*']
+    workflow_dispatch:
+        inputs:
+            tag:
+                description: The tag to build and publish, for a re-run.
+                required: true
 
 permissions:
     contents: write
+
+env:
+    VERSION: ${{ inputs.tag || github.ref_name }}
 
 jobs:
     build:
@@ -23,14 +35,16 @@ jobs:
                     - { goos: darwin, goarch: arm64 }
                     - { goos: windows, goarch: amd64 }
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v7
+              with:
+                  ref: ${{ inputs.tag || github.ref_name }}
 
-            - uses: actions/setup-go@v5
+            - uses: actions/setup-go@v7
               with:
                   go-version-file: go.mod
                   cache: true
 
-            - uses: actions/setup-node@v4
+            - uses: actions/setup-node@v7
               with:
                   node-version: 26
                   cache: npm
@@ -49,12 +63,11 @@ jobs:
                   CGO_ENABLED: '0'
               run: |
                   set -euo pipefail
-                  version="${GITHUB_REF_NAME}"
-                  name="tdmgo_${version}_${{ matrix.goos }}_${{ matrix.goarch }}"
+                  name="tdmgo_${VERSION}_${{ matrix.goos }}_${{ matrix.goarch }}"
                   mkdir -p "dist/${name}"
 
                   go build -trimpath -buildvcs=false \
-                      -ldflags "-s -w -X app/handlers/api.version=${version}" \
+                      -ldflags "-s -w -X app/handlers/api.version=${VERSION}" \
                       -o "dist/${name}/tdmgo${{ matrix.goos == 'windows' && '.exe' || '' }}" .
 
                   cp -r public "dist/${name}/public"
@@ -63,16 +76,35 @@ jobs:
                   cd dist
                   if [ "${{ matrix.goos }}" = "windows" ]; then
                       zip -qr "${name}.zip" "${name}"
-                      echo "archive=${name}.zip" >> "$GITHUB_OUTPUT"
                   else
                       tar -czf "${name}.tar.gz" "${name}"
-                      echo "archive=${name}.tar.gz" >> "$GITHUB_OUTPUT"
                   fi
-              id: package
 
-            - name: Attach to the release
-              uses: softprops/action-gh-release@v2
+            - uses: actions/upload-artifact@v7
               with:
-                  files: dist/${{ steps.package.outputs.archive }}
+                  name: tdmgo_${{ matrix.goos }}_${{ matrix.goarch }}
+                  path: |
+                      dist/*.tar.gz
+                      dist/*.zip
+                  retention-days: 1
+
+    publish:
+        needs: build
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  ref: ${{ inputs.tag || github.ref_name }}
+
+            - uses: actions/download-artifact@v8
+              with:
+                  path: dist
+                  merge-multiple: true
+
+            - uses: softprops/action-gh-release@v3
+              with:
+                  tag_name: ${{ env.VERSION }}
+                  body_path: .github/release-body.md
                   generate_release_notes: true
+                  files: dist/*
                   fail_on_unmatched_files: true

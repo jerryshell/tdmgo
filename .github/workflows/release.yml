@@ -106,5 +106,6 @@ jobs:
                   tag_name: ${{ env.VERSION }}
                   body_path: .github/release-body.md
                   generate_release_notes: true
+                  append_body: true
                   files: dist/*
                   fail_on_unmatched_files: true

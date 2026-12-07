@@ -196,6 +196,13 @@ The HTTP failure middleware lives in `internal/httplog`. The guard tests live in
 - Test app behavior, not framework behavior. Use HTTP feature tests for endpoints and direct tests for jobs, listeners, and engine rules.
 - Write documentation, code comments, and commit messages in English. Chinese copy uses Twitch's own words: 掉宝 for Drops, 挂机 for mining. Never 挖矿 or 矿机, which a vendor's filter reads as crypto mining.
 
+## External references
+
+Twitch changes what its endpoints accept, and its own documentation is the record of it. Before changing a Twitch call, read the page that covers it. Every page is also served as Markdown, and this index links those copies:
+
+- Twitch developer documentation: https://dev.twitch.tv/docs/llms.txt
+- The page each fact came from is named in the comment beside it. The device-code flow, for example, is documented at https://dev.twitch.tv/docs/authentication/getting-tokens-oauth, and it explains why only a registered client can ask for a code.
+
 ## Skills
 
 Load the skill under `.agents/skills/` that matches your task:

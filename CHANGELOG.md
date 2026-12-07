@@ -4,6 +4,8 @@ What changed in each release, in the words a person reads before upgrading. The 
 
 ## Unreleased
 
+- A full channel set no longer puts more than 50 topics on one connection. Twitch accepts the extra topics and then sends nothing for them, so the channels past the limit lost their stream events without an error in the log.
+
 - Removed the parts nothing calls: three device-login requests the server answered with 404 since the browser sign-in replaced them, one type only those used, twenty-four messages in both languages that no page names, and a user helper no code reaches.
 
 ## v0.5.0

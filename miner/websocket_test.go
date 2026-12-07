@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math/rand"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -617,6 +619,174 @@ func TestShardCountMatchesTheTopicBudget(t *testing.T) {
 		if got := shardCountFor(topics); got != want {
 			t.Fatalf("shardCountFor(%d) = %d, want %d", topics, got, want)
 		}
+	}
+}
+
+// channelIDs returns n random ten-digit IDs, the shape Twitch gives a channel.
+func channelIDs(seed int64, n int) []string {
+	rng := rand.New(rand.NewSource(seed))
+
+	ids := make([]string, 0, n)
+	for range n {
+		ids = append(ids, fmt.Sprintf("%010d", rng.Int63n(10_000_000_000)))
+	}
+
+	return ids
+}
+
+// shardLoads returns the topic count per connection and fails when a topic is
+// missing or sits on more than one.
+func shardLoads(t *testing.T, socket *Websocket) []int {
+	t.Helper()
+
+	loads := make([]int, socket.count)
+	seen := map[string]int{}
+
+	for index := range socket.count {
+		for _, topic := range socket.partition(index) {
+			seen[topic]++
+			loads[index]++
+		}
+	}
+
+	if len(seen) != len(socket.topics) {
+		t.Fatalf("topics placed = %d, want %d", len(seen), len(socket.topics))
+	}
+
+	for topic, times := range seen {
+		if times != 1 {
+			t.Fatalf("topic %s sits on %d connections, want 1", topic, times)
+		}
+	}
+
+	return loads
+}
+
+// assertTopicBudget fails when a connection carries more topics than Twitch
+// accepts on one.
+func assertTopicBudget(t *testing.T, socket *Websocket) {
+	t.Helper()
+
+	for index, load := range shardLoads(t, socket) {
+		if load > wsTopicsLimit {
+			t.Fatalf("websocket %d carries %d topics, want at most %d", index+1, load, wsTopicsLimit)
+		}
+	}
+}
+
+// TestAFullChannelSetFitsTheTopicBudget pins the cap. Twitch takes the topics
+// past the limit and then sends nothing for them, so a channel there goes
+// quiet without an error anywhere.
+func TestAFullChannelSetFitsTheTopicBudget(t *testing.T) {
+	t.Parallel()
+
+	socket := NewWebsocket(WebsocketOptions{UserID: "123"})
+	socket.SetTopics(channelIDs(1, maxTrackedChannels))
+
+	if got := len(socket.topics); got != maxTrackedChannels*2+2 {
+		t.Fatalf("topics = %d, want %d", got, maxTrackedChannels*2+2)
+	}
+
+	if got := socket.count; got != maxWebsockets {
+		t.Fatalf("connections = %d, want %d", got, maxWebsockets)
+	}
+
+	assertTopicBudget(t, socket)
+}
+
+// TestAnyChannelSetFitsTheTopicBudget is the property behind the fixed set: a
+// hash modulo the connection count leaves some connection over the limit, and
+// no seed may.
+func TestAnyChannelSetFitsTheTopicBudget(t *testing.T) {
+	t.Parallel()
+
+	for seed := int64(1); seed <= 100; seed++ {
+		socket := NewWebsocket(WebsocketOptions{UserID: "123"})
+		socket.SetTopics(channelIDs(seed, maxTrackedChannels))
+		assertTopicBudget(t, socket)
+	}
+}
+
+// TestTheAccountTopicsStayOnTheFirstConnection keeps the two topics the
+// account needs on the connection that always exists.
+func TestTheAccountTopicsStayOnTheFirstConnection(t *testing.T) {
+	t.Parallel()
+
+	socket := NewWebsocket(WebsocketOptions{UserID: "123"})
+	socket.SetTopics(channelIDs(7, maxTrackedChannels))
+
+	first := socket.partition(0)
+
+	for _, account := range []string{topicDrops + ".123", topicNotifications + ".123"} {
+		if !slices.Contains(first, account) {
+			t.Fatalf("%s is not on the first connection", account)
+		}
+
+		for index := 1; index < socket.count; index++ {
+			if slices.Contains(socket.partition(index), account) {
+				t.Fatalf("%s is also on websocket %d", account, index+1)
+			}
+		}
+	}
+}
+
+// TestTheShardAssignmentIsDeterministic checks the layout follows from the
+// topic set alone, not from the order SetTopics receives it in.
+func TestTheShardAssignmentIsDeterministic(t *testing.T) {
+	t.Parallel()
+
+	ids := channelIDs(11, maxTrackedChannels)
+
+	first := NewWebsocket(WebsocketOptions{UserID: "123"})
+	first.SetTopics(ids)
+
+	// The same set in another order, as a different map iteration would give it.
+	shuffled := slices.Clone(ids)
+	rand.New(rand.NewSource(12)).Shuffle(len(shuffled), func(i, j int) {
+		shuffled[i], shuffled[j] = shuffled[j], shuffled[i]
+	})
+
+	second := NewWebsocket(WebsocketOptions{UserID: "123"})
+	second.SetTopics(shuffled)
+
+	if first.count != second.count {
+		t.Fatalf("connections = %d and %d", first.count, second.count)
+	}
+
+	for index := range first.count {
+		if got, want := second.partition(index), first.partition(index); !slices.Equal(got, want) {
+			t.Fatalf("websocket %d = %v, want %v", index+1, got, want)
+		}
+	}
+}
+
+// TestARepeatedChannelTakesOneSlot checks a channel named twice is one channel.
+func TestARepeatedChannelTakesOneSlot(t *testing.T) {
+	t.Parallel()
+
+	socket := NewWebsocket(WebsocketOptions{UserID: "123"})
+	socket.SetTopics([]string{"111", "111", "222"})
+	socket.SetTopics([]string{"111", "111", "222"})
+
+	if got := len(socket.topics); got != 6 {
+		t.Fatalf("topics = %d, want 6", got)
+	}
+}
+
+// TestAChannelSetPastThePoolKeepsEveryTopic covers the set the pool cannot
+// hold: the cap gives way, but no channel loses its subscription.
+func TestAChannelSetPastThePoolKeepsEveryTopic(t *testing.T) {
+	t.Parallel()
+
+	socket := NewWebsocket(WebsocketOptions{UserID: "123"})
+	socket.SetTopics(channelIDs(3, maxTrackedChannels+60))
+
+	if got := socket.count; got != maxWebsockets {
+		t.Fatalf("connections = %d, want %d", got, maxWebsockets)
+	}
+
+	if got, want := len(shardLoads(t, socket)), maxWebsockets; got != want {
+		t.Fatalf("connections with topics = %d, want %d", got, want)
 	}
 }
 

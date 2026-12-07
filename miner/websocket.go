@@ -105,6 +105,7 @@ type Websocket struct {
 
 	mu     sync.Mutex
 	topics map[string]bool // wanted
+	shards map[string]int  // connection each topic belongs to
 	count  int             // connections the topics need
 	resync chan struct{}   // closed and replaced on every topic change
 }
@@ -125,7 +126,7 @@ func NewWebsocket(opts WebsocketOptions) *Websocket {
 
 	socket.topics[agentTopic(topicDrops, opts.UserID)] = true
 	socket.topics[agentTopic(topicNotifications, opts.UserID)] = true
-	socket.count = shardCountFor(len(socket.topics))
+	socket.assign()
 
 	return socket
 }
@@ -150,8 +151,79 @@ func (w *Websocket) SetTopics(ids []string) {
 		w.topics[agentTopic(topicChannelSettings, id)] = true
 	}
 
-	w.count = shardCountFor(len(w.topics))
+	w.assign()
 	w.notifyLocked()
+}
+
+// assign rebuilds the connection count and the topic layout. w.mu is held.
+func (w *Websocket) assign() {
+	w.count = shardCountFor(len(w.topics))
+	w.shards = layout(w.topics, w.count)
+}
+
+// layout maps every topic to a connection. The account topics always stay on
+// the first connection. A channel topic prefers the connection its hash names,
+// so a channel that joins later leaves the others in place, and falls back to
+// the next connection with room: Twitch takes the topics past the limit and
+// then goes silent on them, so the cap has to hold here.
+func layout(topics map[string]bool, count int) map[string]int {
+	ordered := keys(topics)
+	shards := make(map[string]int, len(ordered))
+	loads := make([]int, count)
+
+	for _, topic := range ordered {
+		if isAccountTopic(topic) {
+			shards[topic] = 0
+			loads[0]++
+		}
+	}
+
+	// Every topic with room at its hash goes there before anything probes, so
+	// an overflow topic cannot push another off its home connection.
+	var overflow []string
+
+	for _, topic := range ordered {
+		if isAccountTopic(topic) {
+			continue
+		}
+
+		preferred := shardFor(topic, count)
+		if loads[preferred] >= wsTopicsLimit {
+			overflow = append(overflow, topic)
+
+			continue
+		}
+
+		shards[topic] = preferred
+		loads[preferred]++
+	}
+
+	for _, topic := range overflow {
+		preferred := shardFor(topic, count)
+		target := preferred
+
+		for offset := 1; offset < count; offset++ {
+			candidate := (preferred + offset) % count
+			if loads[candidate] < wsTopicsLimit {
+				target = candidate
+
+				break
+			}
+		}
+
+		// A set larger than the pool holds keeps its home: the overflow cannot
+		// be avoided, so it stays deterministic.
+		shards[topic] = target
+		loads[target]++
+	}
+
+	return shards
+}
+
+// isAccountTopic reports whether a topic belongs to the account instead of a
+// channel.
+func isAccountTopic(topic string) bool {
+	return strings.HasPrefix(topic, topicDrops+".") || strings.HasPrefix(topic, topicNotifications+".")
 }
 
 // notifyLocked wakes the pool supervisor and every connection. w.mu is held.
@@ -169,16 +241,14 @@ func (w *Websocket) state() (int, chan struct{}) {
 	return w.count, w.resync
 }
 
-// partition returns the sorted topics shard index should subscribe to. The
-// account topics always stay on the first connection; the channel topics are
-// spread by hash, so adding one channel does not reshuffle the others.
+// partition returns the sorted topics one connection should subscribe to.
 func (w *Websocket) partition(index int) []string {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 
 	topics := make([]string, 0, len(w.topics))
 	for topic := range w.topics {
-		if w.shardFor(topic, w.count) == index {
+		if w.shards[topic] == index {
 			topics = append(topics, topic)
 		}
 	}
@@ -188,16 +258,13 @@ func (w *Websocket) partition(index int) []string {
 	return topics
 }
 
-// shardFor returns the connection a topic belongs to. w.mu is held.
-func (w *Websocket) shardFor(topic string, count int) int {
-	if strings.HasPrefix(topic, topicDrops+".") || strings.HasPrefix(topic, topicNotifications+".") {
-		return 0
-	}
-
+// shardFor returns the connection a channel topic prefers.
+func shardFor(topic string, count int) int {
 	return int(fnv32a(topic) % uint32(count))
 }
 
-// fnv32a hashes a topic so its placement is stable across restarts.
+// fnv32a hashes a topic so its preferred connection survives a restart and a
+// change to the rest of the set.
 func fnv32a(value string) uint32 {
 	hash := fnv.New32a()
 	_, _ = hash.Write([]byte(value))

@@ -141,6 +141,7 @@ Each rule in "How the miner works" has a test. This list maps a rule to the test
 - Rule 4, a channel that stops reporting drops is left: `miner/engine_test.go`.
 - Rule 5, a claim needs an issued ID and happens once: `miner/engine_test.go`.
 - Rule 5, a grant is counted once: `miner/engine_test.go`.
+- Rule 7, the two request rates and the client's ceilings: `miner/limiter_test.go`.
 - Rule 8, backoff growth and early exit on stop: `miner/engine_test.go`.
 - Rule 9, `Start` covers every account and one account stops alone: `tests/feature/accounts_test.go`.
 - Rule 9, settings and claims stay per account: `tests/feature/accounts_test.go`.
@@ -175,6 +176,8 @@ Each rule in "How the miner works" has a test. This list maps a rule to the test
 - Rule 10, a guest reads no token text, no proxy password and no device code, and the log names the address that created the first token: `tests/feature/security_test.go`.
 - Rule 10, a cross-site write is refused, a bearer token is not, and a forwarded header from an untrusted peer is ignored: `tests/feature/security_test.go`.
 - One line per event, even when a request carries a newline: `tests/feature/security_test.go`.
+- Rule 10, a value from the request stays on one line, inside the cap, and is never cut inside a character: `internal/logsafe/logsafe_test.go`.
+- Rule 6b, the tracked channel set never grows past the topic pool: `miner/channel_pick_test.go`.
 
 ## Secrets
 

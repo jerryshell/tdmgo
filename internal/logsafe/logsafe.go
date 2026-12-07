@@ -6,7 +6,10 @@
 // wrote there.
 package logsafe
 
-import "strings"
+import (
+	"strings"
+	"unicode/utf8"
+)
 
 // maxLength caps one value, so a long path cannot fill the ring buffer.
 const maxLength = 200
@@ -21,9 +24,17 @@ func Line(value string) string {
 		return r
 	}, value)
 
-	if len(flattened) > maxLength {
-		return flattened[:maxLength] + "…"
+	if len(flattened) <= maxLength {
+		return flattened
 	}
 
-	return flattened
+	// The cap counts bytes so the ring buffer stays predictable, but cutting at
+	// a byte splits a multi-byte character and writes a value no reader can
+	// decode. Step back to the start of the character the cap landed inside.
+	cut := maxLength
+	for cut > 0 && !utf8.RuneStart(flattened[cut]) {
+		cut--
+	}
+
+	return flattened[:cut] + "…"
 }

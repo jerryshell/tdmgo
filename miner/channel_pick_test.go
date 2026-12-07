@@ -2,7 +2,9 @@ package miner
 
 import (
 	"context"
+	"fmt"
 	"io"
+	"math/rand"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -393,5 +395,93 @@ func TestTheAvailableDropsCheckFiltersChannels(t *testing.T) {
 
 	if onCalls.Load() != 3 {
 		t.Fatalf("requests = %d, want the directory plus one check per channel", onCalls.Load())
+	}
+}
+
+// TestTheTrackedSetNeverGrowsPastThePoolCap checks the assumption the topic
+// budget rests on. The websocket spreads its topics over eight connections of
+// fifty, and a set larger than that pool keeps every topic on its hash
+// connection, which is the overflow the layout exists to prevent. So the cap has
+// to hold here, where the set is built.
+func TestTheTrackedSetNeverGrowsPastThePoolCap(t *testing.T) {
+	t.Parallel()
+
+	// Enough campaigns to offer more channels than the miner can track, each
+	// naming its own so the set is not the same three channels repeated.
+	const campaigns = 90
+
+	rng := rand.New(rand.NewSource(7))
+
+	// game-<index> answers with three channels nobody else names.
+	channelsFor := func(slug string) []string {
+		out := make([]string, 0, 3)
+
+		for range 3 {
+			id := fmt.Sprintf("%010d", rng.Int63n(10_000_000_000))
+			out = append(out, fmt.Sprintf(
+				`{"node": {"broadcaster": {"id": %q, "login": "channel-%s", "displayName": "Channel"}, "viewersCount": 100, "game": {"id": "1", "name": "Game", "slug": %q}}}`,
+				id, id, slug))
+		}
+
+		return out
+	}
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+
+		slug := "game"
+		if match := strings.Index(string(body), `"slug":"game-`); match >= 0 {
+			slug = string(body)[match+8:]
+
+			if end := strings.Index(slug, `"`); end >= 0 {
+				slug = slug[:end]
+			}
+		}
+
+		_, _ = w.Write([]byte(`[{"data": {"game": {"streams": {"edges": [` +
+			strings.Join(channelsFor(slug), ",") + `]}}}}]`))
+	}))
+	t.Cleanup(server.Close)
+
+	ranked := make([]Campaign, 0, campaigns)
+	for index := range campaigns {
+		ranked = append(ranked, Campaign{
+			ID:     fmt.Sprintf("campaign-%d", index),
+			Status: "ACTIVE",
+			Game:   Game{Slug: fmt.Sprintf("game-%d", index)},
+		})
+	}
+
+	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
+	client.gqlURL = server.URL
+	// The cap is the subject, not the request rate: a limiter at the shipped
+	// rate would spend eighteen seconds before the set is even built.
+	client.limiter = NewLimiter(1000)
+
+	engine := NewEngine(EngineOptions{})
+	engine.gatherChannels(context.Background(), client, ranked)
+
+	// The set the cap allows must actually be reachable, or this proves nothing.
+	if got := len(engine.channels); got < maxTrackedChannels {
+		t.Fatalf("tracked channels = %d, want the cap of %d reached first", got, maxTrackedChannels)
+	}
+
+	if got := len(engine.channels); got > maxTrackedChannels {
+		t.Fatalf("tracked channels = %d, want at most %d", got, maxTrackedChannels)
+	}
+
+	// The watched channel keeps its place when the scan misses it, and that
+	// replacement must not push the set past the cap either.
+	watched := Channel{ID: "9999999999", Login: "watched", Online: true}
+	engine.channel = &watched
+
+	engine.gatherChannels(context.Background(), client, ranked)
+
+	if got := len(engine.channels); got != maxTrackedChannels {
+		t.Fatalf("tracked channels = %d after the watched channel joined, want %d", got, maxTrackedChannels)
+	}
+
+	if _, ok := engine.channels[watched.ID]; !ok {
+		t.Fatal("the watched channel was dropped for the cap, want it kept")
 	}
 }

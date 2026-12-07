@@ -1,0 +1,721 @@
+import { router, usePage } from '@inertiajs/react';
+import { Button } from '@ui-sdk/react/button';
+import { toast } from '@ui-sdk/react/toast';
+import { cloneElement, isValidElement, useState, type ReactElement, type ReactNode } from 'react';
+
+import { useLanguage, useT } from '../i18n';
+import { languages, stateKey } from '../lang';
+import { useAccess } from '../lib/access';
+import { rememberLanguage } from '../lib/language';
+import { api } from '../lib/api';
+
+/** The stroke icon set the interface uses. Every glyph is 24x24, stroked. */
+const icons: Record<string, ReactNode> = {
+    dashboard: <path d="M22 12h-4l-3 9L9 3l-3 9H2" />,
+    inventory: (
+        <>
+            <path d="M21 8l-9-5-9 5v8l9 5 9-5V8z" />
+            <path d="M3 8l9 5 9-5" />
+            <path d="M12 13v8" />
+        </>
+    ),
+    games: (
+        <>
+            <rect x="2" y="7" width="20" height="12" rx="4" />
+            <path d="M7 11v4M5 13h4" />
+            <path d="M16.5 13.5h.01M19 11h.01" />
+        </>
+    ),
+    logs: (
+        <>
+            <path d="M4 17l6-5-6-5" />
+            <path d="M12 19h8" />
+        </>
+    ),
+    settings: (
+        <>
+            <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3" />
+            <path d="M1 14h6M9 8h6M17 16h6" />
+        </>
+    ),
+    accounts: (
+        <>
+            <circle cx="9" cy="8" r="4" />
+            <path d="M2 21c0-4 3-6 7-6s7 2 7 6" />
+            <path d="M16 3.5a4 4 0 010 7" />
+        </>
+    ),
+    logout: (
+        <>
+            <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4" />
+            <path d="M16 17l5-5-5-5M21 12H9" />
+        </>
+    ),
+    clock: (
+        <>
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 3" />
+        </>
+    ),
+    plus: <path d="M12 5v14M5 12h14" />,
+    edit: (
+        <>
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4L16.5 3.5z" />
+        </>
+    ),
+    trash: (
+        <>
+            <path d="M3 6h18" />
+            <path d="M8 6V4h8v2" />
+            <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6" />
+            <path d="M10 11v6M14 11v6" />
+        </>
+    ),
+    cpu: (
+        <>
+            <rect x="4" y="4" width="16" height="16" rx="2" />
+            <path d="M9 9h6v6H9z" />
+            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3" />
+        </>
+    ),
+    arrowRight: <path d="M5 12h14M13 6l6 6-6 6" />,
+    search: (
+        <>
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-4.2-4.2" />
+        </>
+    ),
+    refresh: (
+        <>
+            <path d="M21 12a9 9 0 11-3.2-6.9" />
+            <path d="M21 3v6h-6" />
+        </>
+    ),
+    play: <path d="M7 4.5v15l13-7.5z" />,
+    pause: (
+        <>
+            <path d="M9 4v16M15 4v16" strokeWidth={2.2} />
+        </>
+    ),
+    swap: (
+        <>
+            <path d="M4 8h13M13 4l4 4-4 4" />
+            <path d="M20 16H7M11 12l-4 4 4 4" />
+        </>
+    ),
+    check: <path d="M20 6L9 17l-5-5" />,
+    x: <path d="M18 6L6 18M6 6l12 12" />,
+    arrowUp: <path d="M12 19V5M6 11l6-6 6 6" />,
+    arrowDown: <path d="M12 5v14M6 13l6 6 6-6" />,
+    chevronDown: <path d="M6 9l6 6 6-6" />,
+    chevronRight: <path d="M9 6l6 6-6 6" />,
+    chevronUp: <path d="M6 15l6-6 6 6" />,
+    externalLink: (
+        <>
+            <path d="M14 4h6v6" />
+            <path d="M20 4l-9 9" />
+            <path d="M18 13v5a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h5" />
+        </>
+    ),
+    save: (
+        <>
+            <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z" />
+            <path d="M17 21v-8H7v8M7 3v5h8" />
+        </>
+    ),
+    copy: (
+        <>
+            <rect x="9" y="9" width="11" height="11" rx="2" />
+            <path d="M5 15V5a2 2 0 012-2h10" />
+        </>
+    ),
+    key: (
+        <>
+            <circle cx="8" cy="15" r="4" />
+            <path d="M10.8 12.2L20 3M17 6l2 2M14 9l2 2" />
+        </>
+    ),
+    alert: (
+        <>
+            <path d="M10.3 3.9L2 18a2 2 0 001.7 3h16.6a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z" />
+            <path d="M12 9v4M12 17h.01" />
+        </>
+    ),
+    gift: (
+        <>
+            <path d="M20 12v9H4v-9M2 7h20v5H2zM12 22V7" />
+            <path d="M12 7H7.5a2.5 2.5 0 010-5C11 2 12 7 12 7z" />
+            <path d="M12 7h4.5a2.5 2.5 0 000-5C13 2 12 7 12 7z" />
+        </>
+    ),
+    inbox: (
+        <>
+            <path d="M22 12h-6l-2 3h-4l-2-3H2" />
+            <path d="M5.5 5.1L2 12v6a2 2 0 002 2h16a2 2 0 002-2v-6l-3.5-6.9A2 2 0 0016.8 4H7.2a2 2 0 00-1.7 1.1z" />
+        </>
+    ),
+    menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+    close: <path d="M18 6L6 18M6 6l12 12" />,
+    github: (
+        <path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 00-1.3-3.2 4.3 4.3 0 00-.1-3.2s-1-.3-3.4 1.3a11.6 11.6 0 00-6 0C6.7 2.8 5.7 3.1 5.7 3.1a4.3 4.3 0 00-.1 3.2A4.6 4.6 0 004.3 9.5c0 4.6 2.7 5.7 5.5 6-.5.4-.5.9-.5 1.5V21" />
+    ),
+};
+
+/** Icon renders one of the interface glyphs. Decorative by default. */
+export function Icon({ name, className = 'size-4' }: { name: keyof typeof icons; className?: string }) {
+    return (
+        <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.6}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+            className={`shrink-0 ${className}`}
+        >
+            {icons[name]}
+        </svg>
+    );
+}
+
+/* One set of measurements for every page, so no page drifts from the others. */
+export const pageStack = 'space-y-8';
+export const cardBody = 'p-6';
+export const cardRow = 'px-6 py-3.5';
+export const cardRowTight = 'px-6 py-2.5';
+export const cardHead = 'border-b border-line-soft px-6 py-3.5';
+export const cardFoot = 'border-t border-line-soft px-6 py-3.5';
+export const emptyState = 'flex flex-col items-center gap-3 px-6 py-14 text-center';
+
+/** Controls every page borrows. */
+export const primaryButton =
+    'inline-flex items-center justify-center gap-1.5 rounded-lg border border-transparent bg-ink px-3.5 py-2 text-[13px] font-medium text-white shadow-xs transition-colors hover:bg-ink/90 disabled:opacity-40 disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:hover:bg-ink';
+export const secondaryButton =
+    'inline-flex items-center justify-center gap-1.5 rounded-lg border border-line bg-surface px-3.5 py-2 text-[13px] font-medium text-ink shadow-xs transition-colors hover:bg-canvas disabled:opacity-40 disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:hover:bg-surface';
+export const iconButton =
+    'inline-grid size-8 place-items-center rounded-lg text-ink-soft transition-colors hover:bg-stone-100 hover:text-ink disabled:opacity-30 aria-disabled:opacity-30 aria-disabled:cursor-not-allowed aria-disabled:hover:bg-transparent';
+export const field =
+    'w-full min-w-0 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none placeholder:text-ink-faint focus:border-accent/60';
+export const fieldLabel = 'mb-1.5 block text-xs font-medium text-ink-soft';
+/** Multi-line text. It grows with its content, then scrolls at the limit. */
+export const textarea =
+    'w-full min-w-0 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm leading-relaxed text-ink outline-none placeholder:text-ink-faint focus:border-accent/60 [field-sizing:content] max-h-80 resize-none';
+/** A caption that sits beside a checkbox or a switch, not above a field. */
+export const controlLabel = 'flex cursor-pointer items-center gap-1.5 text-xs font-medium text-ink-soft';
+/** A two- or three-way choice, drawn as a track with one raised item. */
+export const segmented = 'flex w-full rounded-lg border border-line bg-stone-100 p-1';
+export const segmentedItem =
+    'flex-1 justify-center rounded-md px-3 py-1.5 text-center text-[13px] text-ink-soft transition-colors data-checked:bg-surface data-checked:font-semibold data-checked:text-ink data-checked:shadow-sm data-checked:ring-1 data-checked:ring-black/5';
+/** The name of a setting, with its explanation underneath. */
+export const rowTitle = 'text-[13px] font-medium text-ink';
+
+/** Who you are, when the miner asks for a token: the role, and the way out of
+ * this browser. Hidden while access control is off, because there is nothing to
+ * say and nothing to sign out of. */
+export function AccessBadge({ className = '' }: { className?: string }) {
+    const t = useT();
+    const { role, name, enabled } = useAccess();
+    const [busy, setBusy] = useState(false);
+
+    if (!enabled) {
+        return null;
+    }
+
+    const leave = async () => {
+        setBusy(true);
+
+        try {
+            await api.signOut();
+            router.visit('/access');
+        } catch {
+            // A failed request used to leave the page exactly as it was, which
+            // reads as a dead control. Say so instead.
+            toast.error(t('access.signOutFailed'));
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    return (
+        <div className={`flex items-center gap-2 ${className}`}>
+            <RoleBadge role={role} title={name} />
+
+            <button
+                type="button"
+                onClick={() => void leave()}
+                disabled={busy}
+                title={t('access.signOutHint')}
+                className="shrink-0 text-xs whitespace-nowrap text-ink-faint underline-offset-2 transition-colors hover:text-ink hover:underline disabled:opacity-60"
+            >
+                {t('access.signOut')}
+            </button>
+        </div>
+    );
+}
+
+/** The interface language. Every account shares it, so it sits in the chrome,
+ * not on a page that belongs to one account. */
+export function LanguageSwitch({ className = '' }: { className?: string }) {
+    const { language, t, setLanguage } = useLanguage();
+
+    /** The page redraws at once, and the choice is kept in a cookie, which is
+     * where every later page reads it. A guest can choose a language too: this
+     * is a preference of the reader, not an operation on the miner, so it needs
+     * no permission and cannot fail on one.
+     *
+     * There is no busy flag on purpose. Writing a cookie is immediate, and a
+     * flag that is set without a path back leaves both buttons dead after the
+     * first press, which is how this one broke once. */
+    const choose = (code: string) => {
+        if (code === language) {
+            return;
+        }
+
+        setLanguage(code);
+        rememberLanguage(code);
+    };
+
+    return (
+        <div
+            role="group"
+            aria-label={t('common.language')}
+            title={t('common.languageHint')}
+            className={`flex shrink-0 items-center gap-0.5 rounded-lg border border-line bg-surface p-0.5 ${className}`}
+        >
+            {languages.map((item) => {
+                const active = item.code === language;
+
+                return (
+                    <button
+                        key={item.code}
+                        type="button"
+                        lang={item.code}
+                        aria-pressed={active}
+                        onClick={() => choose(item.code)}
+                        className={`rounded-md px-2 py-1 text-xs transition-colors ${
+                            active ? 'bg-canvas font-medium text-ink' : 'text-ink-faint hover:bg-canvas hover:text-ink'
+                        }`}
+                    >
+                        {item.short}
+                    </button>
+                );
+            })}
+        </div>
+    );
+}
+
+/** A ring that turns while something is running. */
+export function Spinner({ className = '' }: { className?: string }) {
+    return (
+        <svg className={`animate-spin ${className}`} viewBox="0 0 24 24" fill="none" aria-hidden>
+            <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
+            <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+        </svg>
+    );
+}
+
+/** A button that runs one action. Returning a Promise from the press keeps it
+ * pending: it ignores further presses, keeps focus, and tells screen readers it
+ * is busy, which a disabled button cannot do. */
+export function ActionButton({
+    variant = 'secondary',
+    icon,
+    label,
+    busyLabel,
+    className = '',
+    ...props
+}: Omit<React.ComponentProps<typeof Button>, 'children' | 'className'> & {
+    variant?: 'primary' | 'secondary';
+    icon?: string;
+    label: string;
+    busyLabel?: string;
+    className?: string;
+}) {
+    const t = useT();
+    const look = variant === 'primary' ? primaryButton : secondaryButton;
+
+    return (
+        <Button {...props} className={`${look} ${className}`} pendingAnnouncement={t('common.working')}>
+            {(state) => {
+                if (state.pending) {
+                    return (
+                        <>
+                            <Spinner className="mr-1.5 size-3.5" />
+                            {busyLabel ?? label}
+                        </>
+                    );
+                }
+
+                return (
+                    <>
+                        {icon ? <Icon name={icon} className="mr-1.5 inline size-3.5 align-[-2px]" /> : null}
+                        {label}
+                    </>
+                );
+            }}
+        </Button>
+    );
+}
+
+/** A search field: the mark says what it does, the clear button undoes it.
+ * Three pages had grown their own copy of this markup. */
+export function SearchField({
+    value,
+    onChange,
+    label,
+    className = '',
+    size = 'normal',
+}: {
+    value: string;
+    onChange: (value: string) => void;
+    label: string;
+    className?: string;
+    size?: 'normal' | 'compact';
+}) {
+    const t = useT();
+    const inset = size === 'compact' ? 'left-2.5' : 'left-3';
+    const mark = size === 'compact' ? 'size-3.5' : 'size-4';
+
+    return (
+        <div className={`relative ${className}`}>
+            <Icon
+                name="search"
+                className={`pointer-events-none absolute top-1/2 ${inset} ${mark} -translate-y-1/2 text-ink-faint`}
+            />
+            <input
+                type="search"
+                value={value}
+                onChange={(event) => onChange(event.target.value)}
+                placeholder={label}
+                aria-label={label}
+                className={`${field} ${size === 'compact' ? 'pl-8 text-xs' : 'pl-9'} [&::-webkit-search-cancel-button]:appearance-none`}
+            />
+            {value ? (
+                <button
+                    type="button"
+                    onClick={() => onChange('')}
+                    aria-label={t('common.clear')}
+                    className={`absolute top-1/2 ${size === 'compact' ? 'right-1.5' : 'right-2'} grid size-5 -translate-y-1/2 place-items-center rounded-full text-ink-faint transition-colors hover:bg-canvas hover:text-ink`}
+                >
+                    <Icon name="x" className="size-3.5" />
+                </button>
+            ) : null}
+        </div>
+    );
+}
+
+/** A labelled control: the name above, an explanation under it, and an error
+ * where the reader is looking. The ids tie them together for a screen reader,
+ * which is the part a hand-written label keeps forgetting. */
+export function FormField({
+    id,
+    label,
+    hint,
+    error,
+    children,
+    className = '',
+}: {
+    id: string;
+    label: string;
+    hint?: string;
+    error?: string;
+    children: ReactNode;
+    className?: string;
+}) {
+    // The control has to point at the sentence that explains it, or a screen
+    // reader reads the field alone and the error goes unheard.
+    const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
+    const control =
+        isValidElement(children) && describedBy
+            ? cloneElement(children as ReactElement<Record<string, unknown>>, {
+                  'aria-describedby': describedBy,
+                  'aria-invalid': error ? true : undefined,
+              })
+            : children;
+
+    return (
+        <div className={className}>
+            <label htmlFor={id} className={fieldLabel}>
+                {label}
+            </label>
+            {control}
+            {error ? (
+                <p
+                    id={`${id}-error`}
+                    aria-live="polite"
+                    className="mt-1.5 flex items-center gap-1.5 text-xs text-danger-ink"
+                >
+                    <Icon name="alert" className="size-3.5" />
+                    {error}
+                </p>
+            ) : hint ? (
+                <p id={`${id}-hint`} className="mt-1.5 text-xs text-ink-faint">
+                    {hint}
+                </p>
+            ) : null}
+        </div>
+    );
+}
+
+/** A short label. The tone carries the meaning, the shape stays the same. */
+export function Badge({
+    tone = 'neutral',
+    children,
+    className = '',
+    title,
+}: {
+    tone?: 'neutral' | 'accent' | 'success' | 'warn' | 'danger';
+    children: ReactNode;
+    className?: string;
+    title?: string;
+}) {
+    const tones = {
+        neutral: 'bg-stone-100 text-ink-soft',
+        accent: 'bg-accent-soft text-accent-ink',
+        success: 'bg-success-soft text-success-ink',
+        warn: 'bg-warn-soft text-warn-ink',
+        danger: 'bg-danger-soft text-danger-ink',
+    };
+
+    return (
+        <span
+            title={title}
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${tones[tone]} ${className}`}
+        >
+            {children}
+        </span>
+    );
+}
+
+/** A placeholder that keeps the shape of what is coming. It is used where a
+ * page waits on a request it did not make before it drew. */
+export function Skeleton({ className = '' }: { className?: string }) {
+    return <span aria-hidden className={`block animate-pulse rounded-md bg-line-soft ${className}`} />;
+}
+
+/** Rows of text, waiting for the data that will fill them. */
+export function SkeletonRows({ rows = 3, className = '' }: { rows?: number; className?: string }) {
+    return (
+        <div className={`space-y-3 ${className}`} aria-hidden>
+            {Array.from({ length: rows }, (_, index) => (
+                <Skeleton key={index} className={`h-4 ${index === rows - 1 ? 'w-2/3' : 'w-full'}`} />
+            ))}
+        </div>
+    );
+}
+
+/** The role, in a tag whose width does not change with the word in it. */
+export function RoleBadge({ role, title }: { role: string; title?: string }) {
+    const t = useT();
+
+    return (
+        <Badge tone={role === 'admin' ? 'accent' : 'neutral'} title={title} className="min-w-14 justify-center">
+            {role === 'admin' ? t('access.roleAdmin') : t('access.roleGuest')}
+        </Badge>
+    );
+}
+
+/** Nothing to show: a mark, a name for the state, and optionally what to do. */
+export function Empty({
+    icon,
+    title,
+    hint,
+    action,
+    className = '',
+}: {
+    icon?: string;
+    title: string;
+    hint?: string;
+    action?: ReactNode;
+    className?: string;
+}) {
+    return (
+        <div className={`${emptyState} ${className}`}>
+            {icon ? (
+                <span className="grid size-12 place-items-center rounded-2xl bg-canvas text-ink-faint">
+                    <Icon name={icon} className="size-6" />
+                </span>
+            ) : null}
+            <p className="text-sm font-medium text-ink">{title}</p>
+            {hint ? <p className="max-w-sm text-xs leading-relaxed text-ink-soft">{hint}</p> : null}
+            {action}
+        </div>
+    );
+}
+
+/** A quiet tick that appears after a write lands. It keeps its space, so the
+ * line it sits on never moves. */
+export function SavedMark({ saved }: { saved: boolean }) {
+    const t = useT();
+
+    return (
+        <span
+            aria-live="polite"
+            className={`flex items-center gap-1.5 text-xs font-medium text-success-ink transition-opacity ${saved ? 'opacity-100' : 'opacity-0'}`}
+        >
+            <Icon name="check" className="size-3.5" />
+            {t('common.saved')}
+        </span>
+    );
+}
+
+/** Section groups a titled block, so every page spaces and labels it the same
+ *  way. */
+export function Section({
+    title,
+    hint,
+    aside,
+    children,
+    className = '',
+}: {
+    title: ReactNode;
+    /** One line under the title that says what the block covers. */
+    hint?: ReactNode;
+    aside?: ReactNode;
+    children: ReactNode;
+    className?: string;
+}) {
+    return (
+        <section className={className}>
+            <SectionTitle aside={aside}>{title}</SectionTitle>
+            {hint ? <p className="-mt-1 mb-3 text-xs text-ink-faint">{hint}</p> : null}
+            {children}
+        </section>
+    );
+}
+
+/** A panel heading, a label above a surface with room for an aside. */
+export function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
+    return (
+        <div className="mb-3 flex items-baseline justify-between gap-3">
+            <h2 className="text-[11px] font-semibold tracking-[0.14em] text-ink-faint uppercase">{children}</h2>
+            {aside}
+        </div>
+    );
+}
+
+/** A banner for async results. Announces itself to screen readers. */
+export function Notice({ tone, children }: { tone: 'success' | 'error'; children: ReactNode }) {
+    const look =
+        tone === 'success'
+            ? 'border-success/25 bg-success-soft text-success-ink'
+            : 'border-danger/25 bg-danger-soft text-danger-ink';
+
+    return (
+        <p aria-live="polite" className={`mb-5 flex items-start gap-2 rounded-xl border px-4 py-3 text-sm ${look}`}>
+            <span aria-hidden className="mt-px font-semibold">
+                {tone === 'success' ? '✓' : '!'}
+            </span>
+            <span className="min-w-0">{children}</span>
+        </p>
+    );
+}
+
+/** LED color per miner state, tuned for paper. */
+const stateDot: Record<string, string> = {
+    watching: 'bg-success',
+    fetching: 'bg-accent',
+    idle: 'bg-stone-400',
+    paused: 'bg-warn-ink',
+    error: 'bg-danger',
+    logged_out: 'bg-stone-300',
+};
+
+/** StateDot is the LED for a miner state. The watching state pulses. */
+export function StateDot({ state, className = '' }: { state: string; className?: string }) {
+    return (
+        <span
+            aria-hidden
+            className={`size-1.5 shrink-0 rounded-full ${stateDot[state] ?? 'bg-stone-400'} ${
+                state === 'watching' ? 'motion-safe:animate-pulse' : ''
+            } ${className}`}
+        />
+    );
+}
+
+/** StateChip is the LED plus the translated state, in one pill. */
+export function StateChip({ state }: { state: string }) {
+    const t = useT();
+    const live = state === 'watching';
+
+    return (
+        <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${
+                live ? 'bg-success-soft text-success-ink' : 'bg-stone-100 text-ink-soft'
+            }`}
+        >
+            <StateDot state={state} />
+            {t(stateKey(state))}
+        </span>
+    );
+}
+
+/** The repository, the licence and the disclaimer. It ends every page,
+ * including the one a caller sees before they have an identity. */
+export const repository = 'https://github.com/jerryshell/tdmgo';
+
+export function SiteFooter({ className = '' }: { className?: string }) {
+    const t = useT();
+
+    return (
+        <footer
+            className={`flex flex-col gap-3 border-t border-line pt-6 text-xs text-ink-faint sm:flex-row sm:items-center sm:justify-between ${className}`}
+        >
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <a
+                    href={repository}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 underline-offset-2 hover:text-ink hover:underline"
+                >
+                    <Icon name="github" className="size-3.5" />
+                    {repository.replace('https://github.com/', '')}
+                </a>
+                <a
+                    href={`${repository}/blob/main/LICENSE`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline-offset-2 hover:text-ink hover:underline"
+                >
+                    {t('app.license')}
+                </a>
+            </p>
+            <p>{t('app.disclaimer')}</p>
+        </footer>
+    );
+}
+
+/** Formats minutes as "2h 15m". */
+export function duration(minutes: number): string {
+    if (!Number.isFinite(minutes) || minutes <= 0) {
+        return '0m';
+    }
+
+    const hours = Math.floor(minutes / 60);
+    const rest = Math.round(minutes % 60);
+
+    return hours > 0 ? `${hours}h ${rest}m` : `${rest}m`;
+}
+
+/** Formats an ISO timestamp for display in the local time zone. */
+export function stamp(value: string | null | undefined): string {
+    if (!value) {
+        return '—';
+    }
+
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime()) || date.getUTCFullYear() < 2000) {
+        return '—';
+    }
+
+    return date.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+/** Shared props the server sends with every page. */
+export function useAppProps<T>(): T {
+    const page = usePage();
+
+    return page.props as unknown as T;
+}

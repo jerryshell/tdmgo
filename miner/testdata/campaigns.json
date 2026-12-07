@@ -1,0 +1,3784 @@
+{
+    "currentUser": {
+        "__typename": "User",
+        "dropCampaigns": [
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://account.ankama.com/fr/twitch",
+                "detailsURL": "https://account.ankama.com/fr/twitch",
+                "endAt": "2026-12-05T22:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/21136_IGDB-120x160.jpg",
+                    "displayName": "WAKFU",
+                    "id": "21136"
+                },
+                "id": "b38c78de-a95b-439a-a254-1b193d0ffe05",
+                "name": "Viewer Box 1.94 - D10",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "b49ffdba-da9b-49ba-b5a5-59fcd6f73770",
+                    "name": "ANKAMA Games"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-04T23:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://embersoftheuncrowned.nexon.com/drops/twitch",
+                "detailsURL": "https://embersoftheuncrowned.nexon.com/drops/twitch",
+                "endAt": "2026-12-05T22:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/488001825_IGDB-120x160.jpg",
+                    "displayName": "Embers of the Uncrowned",
+                    "id": "488001825"
+                },
+                "id": "b0d54606-f4d1-4af4-b6c6-bd2486bcebff",
+                "name": "EOTU Global Test Day2",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "48b2d44c-9700-47d0-9e8c-254a8e87bf4e",
+                    "name": "Nexon"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-04T23:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.quinfall.com/twitch-drops",
+                "detailsURL": "https://www.quinfall.com/twitch-drops",
+                "endAt": "2026-12-05T23:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/2128139746_IGDB-120x160.jpg",
+                    "displayName": "The Quinfall",
+                    "id": "2128139746"
+                },
+                "id": "d07d8d09-4ec8-4571-8676-762eaad5950a",
+                "name": "November Drops",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "82d2c695-36dc-4dd3-a929-3004037ace97",
+                    "name": "Vawraek Technology"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-05T00:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://id.twitch.tv/oauth2/authorize?response_type=token&client_id=qkxawi9g89zrh5p6kyzzxsysgq7g3h&redirect_uri=https%3A%2F%2Fwww.playcoryphaeus.com/twitch-drops&scope=channel%3Amanage%3Aredemptions+channel%3Aread%3Aredemptions+channel%3Aread%3Asubscriptions+moderator%3Aread%3Achatters+channel%3Aread%3Ahype_train+bits%3Aread",
+                "detailsURL": "https://sites.google.com/view/playcoryphaeus/twitch-drops-info",
+                "endAt": "2026-12-06T00:29:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/707002701_IGDB-120x160.jpg",
+                    "displayName": "Coryphaeus Championships",
+                    "id": "707002701"
+                },
+                "id": "bdc9e29b-74f4-40e8-b394-ed708c6e0dc3",
+                "name": "December Drops ",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "e3d13beb-c006-481b-af2e-b818ba77ebc3",
+                    "name": "Coryphaeus Corp"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-05T20:30:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://account.battle.net/connections",
+                "detailsURL": "https://esports.overwatch.com/en-us/rewards",
+                "endAt": "2026-12-06T03:29:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/515025-120x160.jpg",
+                    "displayName": "Overwatch",
+                    "id": "515025"
+                },
+                "id": "694ea622-d01a-4fce-9a03-527662299f6d",
+                "name": "World Finals Day 4",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "9620a89d-b07c-4160-a851-ae832fa6985e",
+                    "name": "Blizzard"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": true
+                },
+                "startAt": "2026-12-05T03:30:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://signin.ea.com/p/thirdparty/login?client_id=twitch_client&platformId=twitch",
+                "detailsURL": "https://help.twitch.tv/s/article/mission-based-drops?language=en_US",
+                "endAt": "2026-12-06T04:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/670138298_IGDB-120x160.jpg",
+                    "displayName": "Madden NFL 27",
+                    "id": "670138298"
+                },
+                "id": "c9a5f348-057c-4970-bda5-0bfeb6d53724",
+                "name": "Madden 27 Zero Chill 12/5",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "fa395b5e-cadd-47d9-989d-fe511aa3dbb1",
+                    "name": "Electronic Arts"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": true
+                },
+                "startAt": "2026-12-05T05:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://ea.com/twitchlinking",
+                "detailsURL": "https://www.ea.com/games/battlefield/battlefield-6/event/bf6-twitch-drops",
+                "endAt": "2026-12-06T07:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1848745913_IGDB-120x160.jpg",
+                    "displayName": "Battlefield REDSEC",
+                    "id": "1848745913"
+                },
+                "id": "9bd1f752-0369-479d-992f-2e6bf59d8159",
+                "name": "Elite Series Match Day #2",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "fa395b5e-cadd-47d9-989d-fe511aa3dbb1",
+                    "name": "Electronic Arts"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": true
+                },
+                "startAt": "2026-12-05T08:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://worldoftanks.eu/content/guide/twitch-drops/",
+                "detailsURL": "https://worldoftanks.eu/news/general-news/wot-monthly-december-2026/",
+                "endAt": "2026-12-06T08:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/27546_IGDB-120x160.jpg",
+                    "displayName": "World of Tanks",
+                    "id": "27546"
+                },
+                "id": "0c9ab44d-97d0-4a99-85a0-95b7fe51d749",
+                "name": "12 Days of Tankmas #4",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "6948a129-2c6d-4d88-9444-6b96918a19f8",
+                    "name": "Wargaming"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-05T11:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://albiononline.com/twitch",
+                "detailsURL": "https://forum.albiononline.com/index.php/Thread/214756-New-Twitch-Drops-Launching-Monday-July-28-2025/",
+                "endAt": "2026-12-06T09:29:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/417528_IGDB-120x160.jpg",
+                    "displayName": "Albion Online",
+                    "id": "417528"
+                },
+                "id": "55e60cbc-44a2-4d1a-8b9d-8f2ebd4b3df0",
+                "name": "Dragonfire 14 - #6/7",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "39dcfadd-48e4-4362-8c22-974319aff88e",
+                    "name": "Sandbox Interactive"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": true
+                },
+                "startAt": "2026-12-05T10:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://blackdesert.pearlabyss.com/Console/Intro/twitchDrops",
+                "detailsURL": "https://www.naeu.playblackdesert.com/News/Detail?groupContentNo=5878",
+                "endAt": "2026-12-06T11:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/386821_IGDB-120x160.jpg",
+                    "displayName": "Black Desert",
+                    "id": "386821"
+                },
+                "id": "80c1b1d7-5713-47dc-8a9c-3cb41b0aeadb",
+                "name": "2026 BDO Drops (Dec 5)",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "3346bf0d-5179-4a89-b760-13e1581dfd12",
+                    "name": "Pearl Abyss"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": true
+                },
+                "startAt": "2026-12-05T12:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://twitch.grayzonewarfare.com",
+                "detailsURL": "https://twitch.grayzonewarfare.com",
+                "endAt": "2026-12-06T13:58:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/2106425216_IGDB-120x160.jpg",
+                    "displayName": "Gray Zone Warfare",
+                    "id": "2106425216"
+                },
+                "id": "0b897fcc-ef98-4cc4-b227-77d469bd0521",
+                "name": "Winter Drops - Stage 1",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "ea2900f8-8374-4362-94b8-e3af9b078c5e",
+                    "name": "MADFINGER Games"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-03T14:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://pt27.ootpdevelopments.com/twitch",
+                "detailsURL": "https://forums.ootpdevelopments.com/showpost.php?p=5246508&postcount=1",
+                "endAt": "2026-12-06T13:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/2099590881_IGDB-120x160.jpg",
+                    "displayName": "Out of the Park Baseball 27",
+                    "id": "2099590881"
+                },
+                "id": "05dcab29-5407-42e8-9cc0-25f07f169b95",
+                "name": "Affiliate12/5/26",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "a1a51d5a-233d-41c3-9acd-a03bdab35159",
+                    "name": "Out of the Park Developments"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-05T14:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://pixelbypixel.studio/twitch-drops/connect",
+                "detailsURL": "https://pixelbypixel.studio/twitch-drops/",
+                "endAt": "2026-12-06T14:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/509511_IGDB-120x160.jpg",
+                    "displayName": "Marbles on Stream",
+                    "id": "509511"
+                },
+                "id": "08907931-07d3-43f8-b24c-fe162872f1a9",
+                "name": "MarbleFest - Dec'26-Day 6",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "0e3880af-6c11-4cb8-9f03-bff7671cf97a",
+                    "name": "Pixel by Pixel Studios"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-05T15:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://playcaliber.com/ru/",
+                "detailsURL": "https://playcaliber.com/ru/news/1390/zimniaia-twitch-drops-kampaniia-snezhnyi-ulov/",
+                "endAt": "2026-12-06T15:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/514013_IGDB-120x160.jpg",
+                    "displayName": "Caliber",
+                    "id": "514013"
+                },
+                "id": "a57b1c94-a099-44ee-a1db-fe081ad4539d",
+                "name": "S15D4 Snowy Catch",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "8bbaaeb0-be5d-4d33-a4ae-6a0a0553c0f5",
+                    "name": "1C-777 Limited"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-05T16:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.riseonlineworld.com/usercp?do=twitch",
+                "detailsURL": "https://www.riseonlineworld.com/usercp?do=twitch",
+                "endAt": "2026-12-06T17:56:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/516588_IGDB-120x160.jpg",
+                    "displayName": "Rise Online",
+                    "id": "516588"
+                },
+                "id": "c917742a-2153-4e0a-8244-8c198ef4b0d2",
+                "name": "ROW Drop 669",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "3b99ecc6-a283-449c-9de8-dbf12c0cffdf",
+                    "name": "Roko Game Studios"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-05T17:59:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://mobile.riseonlineworld.com/usercp?do=twitch",
+                "detailsURL": "https://mobile.riseonlineworld.com/usercp?do=twitch",
+                "endAt": "2026-12-06T17:56:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/516588_IGDB-120x160.jpg",
+                    "displayName": "Rise Online",
+                    "id": "516588"
+                },
+                "id": "cb045fcc-3721-4997-aa3b-5372070d23f3",
+                "name": "Mobile Drop 240",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "3b99ecc6-a283-449c-9de8-dbf12c0cffdf",
+                    "name": "Roko Game Studios"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-05T17:59:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://mobiledungeon.com/",
+                "detailsURL": "https://playa-games.helpshift.com/hc/faq/463-twitch-drops/",
+                "endAt": "2026-12-06T21:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/383199964_IGDB-120x160.jpg",
+                    "displayName": "Mobile Dungeon",
+                    "id": "383199964"
+                },
+                "id": "f5508df4-0a68-4949-9ea1-c8d5cd18bd12",
+                "name": "MD Drops Set 1",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "9eb6bb3a-4ebd-4bf2-8cd2-53576c941286",
+                    "name": "Playa-Games"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-11-30T00:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://sfgame.net/",
+                "detailsURL": "https://playa-games.helpshift.com/hc/faq/255-twitch-drops/",
+                "endAt": "2026-12-06T22:58:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/510389_IGDB-120x160.jpg",
+                    "displayName": "Shakes and Fidget",
+                    "id": "510389"
+                },
+                "id": "bdd73cf9-564d-4b86-8fd1-91c176872faa",
+                "name": "S&F Drops 1/3",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "9eb6bb3a-4ebd-4bf2-8cd2-53576c941286",
+                    "name": "Playa-Games"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-11-30T15:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://sfgame.net/",
+                "detailsURL": "https://playa-games.helpshift.com/hc/faq/255-twitch-drops/",
+                "endAt": "2026-12-06T22:58:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/510389_IGDB-120x160.jpg",
+                    "displayName": "Shakes and Fidget",
+                    "id": "510389"
+                },
+                "id": "cac81879-1db9-4a80-92d1-ea2a6cc22823",
+                "name": "S&F Drops 2/3",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "9eb6bb3a-4ebd-4bf2-8cd2-53576c941286",
+                    "name": "Playa-Games"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-02T15:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://sfgame.net/",
+                "detailsURL": "https://playa-games.helpshift.com/hc/faq/255-twitch-drops/",
+                "endAt": "2026-12-06T22:58:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/510389_IGDB-120x160.jpg",
+                    "displayName": "Shakes and Fidget",
+                    "id": "510389"
+                },
+                "id": "f03e9d69-0024-4a68-9b8f-6c8b535ceb8e",
+                "name": "S&F Drops 3/3",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "9eb6bb3a-4ebd-4bf2-8cd2-53576c941286",
+                    "name": "Playa-Games"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-04T15:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://pocoloco.app/twitch-drops/connect",
+                "detailsURL": "https://pocoloco.app/",
+                "endAt": "2026-12-06T22:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/926558106_IGDB-120x160.jpg",
+                    "displayName": "Poco Loco",
+                    "id": "926558106"
+                },
+                "id": "1810ecb1-9a39-467f-96d7-2a55fd1a008d",
+                "name": "Season 7 - 2",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "9e9885d9-70c2-4def-b277-72c87bd43644",
+                    "name": "BrokenChairMedia"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-11-29T23:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://account.ankama.com/fr/twitch",
+                "detailsURL": "https://account.ankama.com/fr/twitch",
+                "endAt": "2026-12-06T22:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/21136_IGDB-120x160.jpg",
+                    "displayName": "WAKFU",
+                    "id": "21136"
+                },
+                "id": "200f19a9-482e-4f49-96f9-89d0f7354d26",
+                "name": "Ebony Token - Bellaphones",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "b49ffdba-da9b-49ba-b5a5-59fcd6f73770",
+                    "name": "ANKAMA Games"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-11-26T15:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://artstorm.com/cabinet/connect-twitch",
+                "detailsURL": "https://artstorm.com/en-US/news/global-masters-2026-tournament",
+                "endAt": "2026-12-06T23:29:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/423797288_IGDB-120x160.jpg",
+                    "displayName": "Modern Warships",
+                    "id": "423797288"
+                },
+                "id": "d000fd38-45c4-4d75-abae-bd6041005c37",
+                "name": "GlobalMasters'26 PlayOffs",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "8bdd5247-6bd2-4cb4-8198-ae3b33b4debe",
+                    "name": "Artstorm FZE"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-05T00:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://artstorm.com/cabinet/connect-twitch",
+                "detailsURL": "https://artstorm.com/news/weekly-supply-drops-on-twitch",
+                "endAt": "2026-12-06T23:29:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/423797288_IGDB-120x160.jpg",
+                    "displayName": "Modern Warships",
+                    "id": "423797288"
+                },
+                "id": "df64b5df-3b87-44ef-a962-0e159a43673e",
+                "name": "Weekly Supply Drops #44",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "8bdd5247-6bd2-4cb4-8198-ae3b33b4debe",
+                    "name": "Artstorm FZE"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-11-30T00:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.playdeltaforce.com/act/twitchdrops/index.html",
+                "detailsURL": "https://www.playdeltaforce.com/act/twitchdrops/index.html",
+                "endAt": "2026-12-06T23:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1282866981_IGDB-120x160.jpg",
+                    "displayName": "Delta Force",
+                    "id": "1282866981"
+                },
+                "id": "ad9d9a9d-2a73-4fda-815c-a497cdc59f14",
+                "name": "Season AURORA Weekends",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "2fdd0d7a-10c5-4527-96d3-218ae7884c11",
+                    "name": "Level Infinite"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": true
+                },
+                "startAt": "2026-12-04T10:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://mahjong-jp.com/ugc/twitch?act=511001",
+                "detailsURL": "https://mahjong-jp.com/ugc/twitch?act=511001",
+                "endAt": "2026-12-07T00:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/84504405_IGDB-120x160.jpg",
+                    "displayName": "Riichi City",
+                    "id": "84504405"
+                },
+                "id": "fe515525-de11-4ac9-9604-7fd7aadd6a17",
+                "name": "RiichiCity Drops 26 Dec.",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "5a3ffb84-728b-420c-a77d-0edac3f21fd6",
+                    "name": "Formirai Co., Ltd."
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-01T01:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.narakathegame.com/news/guide/20230710/35647_1097721.html",
+                "detailsURL": "https://www.narakathegame.com/news/official/20250723/32172_1249209.html",
+                "endAt": "2026-12-07T03:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/515474_IGDB-120x160.jpg",
+                    "displayName": "NARAKA: BLADEPOINT",
+                    "id": "515474"
+                },
+                "id": "7372eede-5b2e-4a1d-b7d6-85df329ac4b9",
+                "name": "JS2 Weekly 11.30",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "417c83f8-80bc-400e-9cde-0c3289ee0a47",
+                    "name": "NetEase"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-11-30T04:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://account.bandainamcoid.com/sns.html?client_id=lgndsdt_ww&redirect_uri=https%3A%2F%2Fwww.twitch.tv%2Fdrops%2Fcampaigns&backto=https%3A%2F%2Fwww.twitch.tv%2Fdrops%2Fcampaigns&sns=twitch",
+                "detailsURL": "https://dble.bn-ent.net/news/en/other/8381/",
+                "endAt": "2026-12-07T05:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/504921_IGDB-120x160.jpg",
+                    "displayName": "Dragon Ball Legends",
+                    "id": "504921"
+                },
+                "id": "cb35d877-6cdc-469b-a540-a110082c829b",
+                "name": "DRAGON BALL LEGEND: Vol.1",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "20035618-1b2e-43ba-8f80-894f2aee1808",
+                    "name": "Bandai/Namco"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-11-21T05:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.twitch.tv/",
+                "detailsURL": "https://help.twitch.tv/s/article/twitch-chat-badges-guide",
+                "endAt": "2026-12-07T07:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/617198044-120x160.jpg",
+                    "displayName": "Fast53",
+                    "id": "617198044"
+                },
+                "id": "9f52d581-7398-4b14-be3d-ed991983669a",
+                "name": "Fast53",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "d32de13d-937e-4196-8198-1a7f875f295a",
+                    "name": "Twitch Gaming"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-04T08:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.fortnite.com/twitch-drops",
+                "detailsURL": "https://www.fortnite.com/news/out-of-time-chapter-finale-event-or-december-5",
+                "endAt": "2026-12-07T13:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/33214-120x160.jpg",
+                    "displayName": "Fortnite",
+                    "id": "33214"
+                },
+                "id": "25190902-6dea-486d-831b-d39cfb8d0fd1",
+                "name": "Golden Community Day",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "053158f5-f0a9-4fd1-8a04-8bb813ce130a",
+                    "name": "Epic Games"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": true
+                },
+                "startAt": "2026-12-05T14:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://pt27.ootpdevelopments.com/twitch",
+                "detailsURL": "https://forums.ootpdevelopments.com/showpost.php?p=5246508&postcount=1",
+                "endAt": "2026-12-07T13:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/2099590881_IGDB-120x160.jpg",
+                    "displayName": "Out of the Park Baseball 27",
+                    "id": "2099590881"
+                },
+                "id": "ea47faea-d976-4f41-854a-9a0b0ba44050",
+                "name": "Official 30a",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "a1a51d5a-233d-41c3-9acd-a03bdab35159",
+                    "name": "Out of the Park Developments"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-04T14:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://pt27.ootpdevelopments.com/twitch",
+                "detailsURL": "https://forums.ootpdevelopments.com/showpost.php?p=5246508&postcount=1",
+                "endAt": "2026-12-07T13:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/2099590881_IGDB-120x160.jpg",
+                    "displayName": "Out of the Park Baseball 27",
+                    "id": "2099590881"
+                },
+                "id": "b066ce61-ecda-466c-9c3b-96e6c5dfc30d",
+                "name": "Laptophound 30",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "a1a51d5a-233d-41c3-9acd-a03bdab35159",
+                    "name": "Out of the Park Developments"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-11-30T14:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://arkheron.net/connect?link=twitch",
+                "detailsURL": "https://arkheron.com",
+                "endAt": "2026-12-07T14:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1295872446_IGDB-120x160.jpg",
+                    "displayName": "Arkheron",
+                    "id": "1295872446"
+                },
+                "id": "09c71d15-32cf-4c06-bc86-340dbe094216",
+                "name": "Arkheron Early Access",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "5a472eeb-fbc5-4aa1-a060-d91b6c5fbacf",
+                    "name": "Bonfire Studios"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-11-30T15:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://worldoftanks.eu/content/guide/twitch-drops/",
+                "detailsURL": "https://worldoftanks.eu/news/live-streams/festive-token-store-winter-2026/",
+                "endAt": "2026-12-07T15:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/27546_IGDB-120x160.jpg",
+                    "displayName": "World of Tanks",
+                    "id": "27546"
+                },
+                "id": "a50494c2-d29d-43b7-a627-09ab08e05a37",
+                "name": "Festive Token Store #3",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "6948a129-2c6d-4d88-9444-6b96918a19f8",
+                    "name": "Wargaming"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-04T16:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://kid.kabam.com/v1/kid/account/login",
+                "detailsURL": "https://kid.kabam.com/v1/kid/account/login",
+                "endAt": "2026-12-07T16:44:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/461221_IGDB-120x160.jpg",
+                    "displayName": "MARVEL Contest of Champions",
+                    "id": "461221"
+                },
+                "id": "0a0f8589-96c9-4305-b440-8b6731ca63fd",
+                "name": "December Livestream",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "787ffa29-14d6-4990-bd94-14f46c513068",
+                    "name": "Kabam"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-04T17:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.marvelrivals.com/twitchdrops/",
+                "detailsURL": "https://www.marvelrivals.com/twitchdrops/",
+                "endAt": "2026-12-07T18:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1264310518_IGDB-120x160.jpg",
+                    "displayName": "Marvel Rivals",
+                    "id": "1264310518"
+                },
+                "id": "6ace5d17-89eb-409d-9393-abc612a2954d",
+                "name": "2026 Creator Awards",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "ebd81c34-c9e2-49b6-978b-b5cb287e2c30",
+                    "name": "Marvel Rivals"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-05T19:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://marvelstrikeforce.com/twitch",
+                "detailsURL": "https://marvelstrikeforce.com/twitch",
+                "endAt": "2026-12-07T20:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/504651_IGDB-120x160.jpg",
+                    "displayName": "MARVEL Strike Force",
+                    "id": "504651"
+                },
+                "id": "716e6743-2a6b-43d5-ac93-dcac90d35a5b",
+                "name": "MSF | Dec Week 1",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "0fe155f9-b10f-47f5-90a8-9f11d1ff427f",
+                    "name": "Scopely"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-11-30T21:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://account.battle.net/connections",
+                "detailsURL": "https://us.forums.blizzard.com/en/overwatch/t/reign-of-talon-season-4-competitive-drives-twitch-drops/1041325",
+                "endAt": "2026-12-08T07:58:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/515025-120x160.jpg",
+                    "displayName": "Overwatch",
+                    "id": "515025"
+                },
+                "id": "ade435a6-7e3f-4b13-a118-8f7691b280de",
+                "name": "Reign of Talon S5: Drives",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "9620a89d-b07c-4160-a851-ae832fa6985e",
+                    "name": "Blizzard"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": true
+                },
+                "startAt": "2026-12-03T19:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.eveonline.com/twitch",
+                "detailsURL": "https://www.eveonline.com/twitch",
+                "endAt": "2026-12-08T10:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/13263-120x160.jpg",
+                    "displayName": "EVE Online",
+                    "id": "13263"
+                },
+                "id": "e42d4a20-1988-4897-9ded-c0fdb81d410d",
+                "name": "Halcyon Dawn Week",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "5f41544e-1cde-4002-97dc-497d59f71dda",
+                    "name": "CCP Games"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": true
+                },
+                "startAt": "2026-12-03T11:30:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://huntclubonstream.lovable.app/auth-twitch",
+                "detailsURL": "https://huntclubonstream.lovable.app/legal",
+                "endAt": "2026-12-08T10:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/2097881176_IGDB-120x160.jpg",
+                    "displayName": "Hunt Club On Stream",
+                    "id": "2097881176"
+                },
+                "id": "c79d3f2b-2443-489d-bce7-1356b6bbe9dc",
+                "name": "Christmas Drops",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "1670b524-5775-4d70-937f-a240277ca00c",
+                    "name": "Hunt Club on Stream"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-05T11:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://ravendawn.online/myaccount/twitch",
+                "detailsURL": "https://ravendawn.online/myaccount/twitch",
+                "endAt": "2026-12-08T14:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/262400435-120x160.jpg",
+                    "displayName": "Ravendawn",
+                    "id": "262400435"
+                },
+                "id": "c967b125-94ba-4b34-831b-d0e2974fdc3b",
+                "name": "December 1",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "44e24cd6-2269-49b0-8f2a-dbe2e956cfbb",
+                    "name": "Tavernlight Games"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-01T15:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://modernarmor.worldoftanks.com/accounts/management/",
+                "detailsURL": "https://modernarmor.worldoftanks.com/en/cms/notes/twitch-drops/",
+                "endAt": "2026-12-08T14:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/499551-120x160.jpg",
+                    "displayName": "World of Tanks Console",
+                    "id": "499551"
+                },
+                "id": "9dcc3754-3e5f-4b9d-b6c8-fd5e34c5d46c",
+                "name": "Winter Fest #2",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "6948a129-2c6d-4d88-9444-6b96918a19f8",
+                    "name": "Wargaming"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-04T15:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://streambakery.com",
+                "detailsURL": "https://streambakery.com",
+                "endAt": "2026-12-08T15:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/247207666_IGDB-120x160.jpg",
+                    "displayName": "Stream Bakery",
+                    "id": "247207666"
+                },
+                "id": "7e1f3c88-d8d0-4f12-95e3-0f4ce82c433d",
+                "name": "Closed Beta #4",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "719918fd-c08e-4865-bf6e-e12c55558f5f",
+                    "name": "Slightly Crusty Games"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-05T16:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://mjsoul.yo-star.com/twitch-drops",
+                "detailsURL": "https://mjsoul.yo-star.com/twitch-drops",
+                "endAt": "2026-12-08T20:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/512708_IGDB-120x160.jpg",
+                    "displayName": "Mahjong Soul",
+                    "id": "512708"
+                },
+                "id": "60db69f2-75b5-45c6-8edd-28721d8a038e",
+                "name": "26/11 Frieren Collab",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "272fe7c6-3355-4f27-9d35-9ab158834e40",
+                    "name": "Yostar Games"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-11-17T03:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://drops-register.ubi.com/",
+                "detailsURL": "https://www.ubisoft.com/en-us/help/connectivity-and-performance/article/information-about-twitch-drops-for-ubisoft-games/000065532#:~:text=You%20can%20earn%20in%2Dgame,stream%20from%20a%20participating%20channel.",
+                "endAt": "2026-12-08T22:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/460316_IGDB-120x160.jpg",
+                    "displayName": "Brawlhalla",
+                    "id": "460316"
+                },
+                "id": "19dca767-724a-4117-ab36-c04f05018a80",
+                "name": "Brawl Esport New Legend",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "59d4f6c2-36bc-4c3f-83c8-f8d9936dc75b",
+                    "name": "Ubisoft"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": true
+                },
+                "startAt": "2026-11-18T11:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://drops-register.ubi.com/",
+                "detailsURL": "https://www.ubisoft.com/help/article/000065532",
+                "endAt": "2026-12-08T22:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/460316_IGDB-120x160.jpg",
+                    "displayName": "Brawlhalla",
+                    "id": "460316"
+                },
+                "id": "493c1ff9-01bc-4719-8cfd-42af8600f93f",
+                "name": "Brawl Comm. Tourney Dec26",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "59d4f6c2-36bc-4c3f-83c8-f8d9936dc75b",
+                    "name": "Ubisoft"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": true
+                },
+                "startAt": "2026-12-04T11:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://wargaming.net/personal/",
+                "detailsURL": "https://worldofwarships.com/en/news/community/community-drops-december-26/",
+                "endAt": "2026-12-08T22:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/32502_IGDB-120x160.jpg",
+                    "displayName": "World of Warships",
+                    "id": "32502"
+                },
+                "id": "bf206882-937d-489d-83e8-6fd0ce4beedd",
+                "name": "15.11 Mystery Drop",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "6948a129-2c6d-4d88-9444-6b96918a19f8",
+                    "name": "Wargaming"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-02T23:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://act.hoyoverse.com/puzzle/hkrpg/pz_u8LiB2qvFN/index.html?game_biz=hkrpg_global&utm_source=twitch&utm_medium=push",
+                "detailsURL": "https://act.hoyoverse.com/puzzle/hkrpg/pz_u8LiB2qvFN/index.html?game_biz=hkrpg_global&utm_source=twitch&utm_medium=push",
+                "endAt": "2026-12-09T00:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/213930085_IGDB-120x160.jpg",
+                    "displayName": "Honkai: Star Rail",
+                    "id": "213930085"
+                },
+                "id": "a0a98fc0-ccc4-435c-bff4-877b5dc33902",
+                "name": "V4.7 Honkai: Star Rail",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "4523e84a-450a-4ef5-8c6a-5f78706d1f0d",
+                    "name": "Cognosphere"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-11-11T01:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.ubisoft.com/en-us/help/connectivity-and-performance/article/information-about-twitch-drops-for-ubisoft-games/000065532#:~:text=You%20can%20earn%20in-game,stream%20from%20a%20participating%20channel.",
+                "detailsURL": "https://drops-register.ubi.com/#/en-US",
+                "endAt": "2026-12-09T10:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/436018782_IGDB-120x160.jpg",
+                    "displayName": "Rayman Legends Retold",
+                    "id": "436018782"
+                },
+                "id": "796cabac-16a9-4d35-8efa-42394b7fe926",
+                "name": "RLR Launch Drops",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "59d4f6c2-36bc-4c3f-83c8-f8d9936dc75b",
+                    "name": "Ubisoft"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": true
+                },
+                "startAt": "2026-12-02T11:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://tfd.nexon.com/drops/twitch",
+                "detailsURL": "https://tfd.nexon.com/drops/twitch",
+                "endAt": "2026-12-09T14:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/2104758320_IGDB-120x160.jpg",
+                    "displayName": "The First Descendant",
+                    "id": "2104758320"
+                },
+                "id": "101c5286-f541-4183-bfa7-dd8eea691ed9",
+                "name": "Season 4 Episode 2 Drops",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "48b2d44c-9700-47d0-9e8c-254a8e87bf4e",
+                    "name": "Nexon"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-11-18T05:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://cdn.wotheat.com/articles/twitch-drops-technical-guide/index.html",
+                "detailsURL": "https://cdn.wotheat.com/articles/season-3-overview/index.html",
+                "endAt": "2026-12-09T16:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/767133634_IGDB-120x160.jpg",
+                    "displayName": "World of Tanks: HEAT",
+                    "id": "767133634"
+                },
+                "id": "e1feed03-ea2e-4471-804c-98ae50bc2e18",
+                "name": "HEAT Season 3 - Week 1",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "6948a129-2c6d-4d88-9444-6b96918a19f8",
+                    "name": "Wargaming"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-02T17:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://portal.uflgame.com/twitch",
+                "detailsURL": "https://portal.uflgame.com/twitch/drops",
+                "endAt": "2026-12-09T23:58:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1471416868_IGDB-120x160.jpg",
+                    "displayName": "UFL",
+                    "id": "1471416868"
+                },
+                "id": "64081a54-0670-4d58-9e02-d208468f546e",
+                "name": "Dec #1",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "df246de8-213d-4816-9fdf-1e234784c18a",
+                    "name": "XTEN LIMITED"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-03T09:10:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://twitchdrops-wutheringwaves.kurogames-global.com/?source=twitch",
+                "detailsURL": "https://twitchdrops-wutheringwaves.kurogames-global.com/?source=twitch",
+                "endAt": "2026-12-10T02:58:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/209738946_IGDB-120x160.jpg",
+                    "displayName": "Wuthering Waves",
+                    "id": "209738946"
+                },
+                "id": "21cf91ef-20d7-11f0-ac3d-0a58a9feac02",
+                "name": "V3.8 Wuthering Waves",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "beda0fa5-d8c5-4465-be03-fded75d8c01e",
+                    "name": "KURO GAMES"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-11-12T03:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://id.plaync.com/account/connect/twitch?appGroupCode=aion2global",
+                "detailsURL": "https://aion2.plaync.com/en-us/twitchdrops/index",
+                "endAt": "2026-12-10T07:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/771448419_IGDB-120x160.jpg",
+                    "displayName": "AION 2",
+                    "id": "771448419"
+                },
+                "id": "adcacfb0-ca55-49cf-9f65-56efbcfc9334",
+                "name": " Daevasgiving",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "ec6bc01f-af8b-4751-aefe-f53814228bb4",
+                    "name": "NC"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-11-25T14:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://sonicrumble.sega.com/special/twitch-drops/en/",
+                "detailsURL": "https://sonicrumble.sega.com/special/twitch-drops/en/",
+                "endAt": "2026-12-10T07:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1814419969_IGDB-120x160.jpg",
+                    "displayName": "Sonic Rumble Party",
+                    "id": "1814419969"
+                },
+                "id": "6856c92c-028e-470b-aef3-beb357fd50d8",
+                "name": "Rumble Nov. '26 Drops",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "6f0a9a29-4e16-488f-99e8-174a2a3c38ad",
+                    "name": "SEGA"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-11-20T08:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://blackdesert.pearlabyss.com/Console/Intro/twitchDrops",
+                "detailsURL": "https://blackdesert.pearlabyss.com/Console/en-US/News/Notice/Detail?_boardNo=20090",
+                "endAt": "2026-12-10T11:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/386821_IGDB-120x160.jpg",
+                    "displayName": "Black Desert",
+                    "id": "386821"
+                },
+                "id": "e12ee8fa-bd47-4a37-b82e-29e943f4224d",
+                "name": "BDC Creator League Week 2",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "3346bf0d-5179-4a89-b760-13e1581dfd12",
+                    "name": "Pearl Abyss"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": true
+                },
+                "startAt": "2026-12-03T12:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://marblemanager.fun/drops",
+                "detailsURL": "https://marblemanager.fun/drops",
+                "endAt": "2026-12-10T11:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1292861145_IGDB-120x160.jpg",
+                    "displayName": "Marble Racing Manager",
+                    "id": "1292861145"
+                },
+                "id": "8c296bbf-0a33-4368-bdfe-2f3fbb5654b8",
+                "name": "MRM Streamer Wars Round 5",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "0e3880af-6c11-4cb8-9f03-bff7671cf97a",
+                    "name": "Pixel by Pixel Studios"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-04T12:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://wargaming.net/personal/",
+                "detailsURL": "https://worldofwarships.com/en/news/community/community-drops-december-26/",
+                "endAt": "2026-12-10T16:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/32502_IGDB-120x160.jpg",
+                    "displayName": "World of Warships",
+                    "id": "32502"
+                },
+                "id": "feb3deed-ad52-46f0-b102-65bfe3c8e3ce",
+                "name": "Update 15.11 Drop: Week 1",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "6948a129-2c6d-4d88-9444-6b96918a19f8",
+                    "name": "Wargaming"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-03T15:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://sfgame.net/",
+                "detailsURL": "https://playa-games.helpshift.com/hc/faq/255-twitch-drops/",
+                "endAt": "2026-12-10T22:58:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/510389_IGDB-120x160.jpg",
+                    "displayName": "Shakes and Fidget",
+                    "id": "510389"
+                },
+                "id": "d8cabd0d-d335-4eaa-bfc8-0c92f3c8cd89",
+                "name": "S&F Droplets",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "9eb6bb3a-4ebd-4bf2-8cd2-53576c941286",
+                    "name": "Playa-Games"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-04T15:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.marvelrivals.com/twitchdrops/",
+                "detailsURL": "https://www.marvelrivals.com/twitchdrops/",
+                "endAt": "2026-12-11T08:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1264310518_IGDB-120x160.jpg",
+                    "displayName": "Marvel Rivals",
+                    "id": "1264310518"
+                },
+                "id": "06d7e4d2-74a8-45f2-8a46-428186ed6560",
+                "name": "Season 11 Twitch Drops",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "ebd81c34-c9e2-49b6-978b-b5cb287e2c30",
+                    "name": "Marvel Rivals"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-11-13T12:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.wherewindsmeetgame.com/twitchdrops/",
+                "detailsURL": "https://www.wherewindsmeetgame.com/twitchdrops/",
+                "endAt": "2026-12-11T14:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1630982727_IGDB-120x160.jpg",
+                    "displayName": "Where Winds Meet",
+                    "id": "1630982727"
+                },
+                "id": "55fd2e54-b491-41e8-acb9-0c7f503d5aa3",
+                "name": "Where Winds Meet Dec",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "dd2c35c7-ced7-4fdd-bbd6-e604316f06f9",
+                    "name": "Where Winds Meet"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-11-13T15:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://lesta.ru/personal/?bind-external=twitch",
+                "detailsURL": "https://krbli.ru/3RW8D27",
+                "endAt": "2026-12-11T14:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/2133072147_IGDB-120x160.jpg",
+                    "displayName": "Mir Korabley",
+                    "id": "2133072147"
+                },
+                "id": "7761f0e7-ca7c-46e0-82be-41cb8971d2fd",
+                "name": "Lestakorabli - 26.12 #1",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "ef3a94ee-c2ef-487d-bb43-991701f78b25",
+                    "name": "Lesta Games"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-04T15:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://lesta.ru/personal/?bind-external=twitch",
+                "detailsURL": "https://krbli.ru/3RW8D27",
+                "endAt": "2026-12-11T14:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/2133072147_IGDB-120x160.jpg",
+                    "displayName": "Mir Korabley",
+                    "id": "2133072147"
+                },
+                "id": "16f9e040-1108-4c7d-9307-8874337f0267",
+                "name": "\u041e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0435 26.12: \u0427\u0430\u0441\u0442\u044c 1",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "ef3a94ee-c2ef-487d-bb43-991701f78b25",
+                    "name": "Lesta Games"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-04T15:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://kid.kabam.com/v1/kid/account/login",
+                "detailsURL": "https://kid.kabam.com/v1/kid/account/login",
+                "endAt": "2026-12-11T16:44:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/461221_IGDB-120x160.jpg",
+                    "displayName": "MARVEL Contest of Champions",
+                    "id": "461221"
+                },
+                "id": "83099cc5-d7c4-48f5-86ff-88576ca784ef",
+                "name": "December Week 1",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "787ffa29-14d6-4990-bd94-14f46c513068",
+                    "name": "Kabam"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-04T18:30:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.twitch.tv/",
+                "detailsURL": "https://help.twitch.tv/s/article/twitch-chat-badges-guide ",
+                "endAt": "2026-12-11T16:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/936822813_IGDB-120x160.jpg",
+                    "displayName": "DOOM: The Dark Ages",
+                    "id": "936822813"
+                },
+                "id": "5acbe8a4-35f3-45c8-afaa-3f0483fd17bb",
+                "name": "DOOM: The Dark Ages Badge",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "d32de13d-937e-4196-8198-1a7f875f295a",
+                    "name": "Twitch Gaming"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-11-16T17:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://stonestorm.gg/twitch/connect",
+                "detailsURL": "https://stonestorm.gg/twitch/connect",
+                "endAt": "2026-12-11T17:58:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1682785652_IGDB-120x160.jpg",
+                    "displayName": "Stonestorm",
+                    "id": "1682785652"
+                },
+                "id": "5fa9496e-38d4-48be-a88f-2496720f808b",
+                "name": "Stonestorm Drops Week 4",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "9333bdab-b0ac-423a-996e-7412b5f4936a",
+                    "name": "Donut Interactive Kft."
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-04T18:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://link.smite2.com/",
+                "detailsURL": "https://www.smite2.com/news/closed-alpha-twitch-drops/",
+                "endAt": "2026-12-12T10:57:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/2094865572-120x160.jpg",
+                    "displayName": "SMITE 2",
+                    "id": "2094865572"
+                },
+                "id": "600cfd2e-67e5-4d40-a16b-96f06506217c",
+                "name": "Dec Week 1",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "51a157a0-674a-4863-b120-7bb6ee2466a8",
+                    "name": "Hi-Rez Studios"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-05T12:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://nightcrew.upstart.games",
+                "detailsURL": "https://nightcrew.upstart.games",
+                "endAt": "2026-12-12T15:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/977181783_IGDB-120x160.jpg",
+                    "displayName": "Night Crew",
+                    "id": "977181783"
+                },
+                "id": "904ca319-27f6-4e7b-87c2-fece8381f91e",
+                "name": "Exclusive Demon Skins",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "034996cf-bdd0-4646-a6fd-5b267a397b23",
+                    "name": "Binary Spiders"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-11-14T16:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://drops.getrekt.stream/api/redeem/3fe8327d-06e3-4a28-8fd5-53422459108a/767ede95-f41e-4373-93e1-3eaa39c30e50/linking?redirect_url=https://unknownworlds.com/en/news/subnautica-2-twitch-drops-guide",
+                "detailsURL": "https://unknownworlds.com/en/news/subnautica-2-twitch-drops-guide",
+                "endAt": "2026-12-12T15:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/723826053_IGDB-120x160.jpg",
+                    "displayName": "Subnautica 2",
+                    "id": "723826053"
+                },
+                "id": "73a2d6a2-115f-4a0b-9a6a-979557dcc89e",
+                "name": "Subnautica 2 Tar Trek",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "58225743-4081-40f7-b730-5ab43b5f4a0f",
+                    "name": "Unknown Worlds Entertainment Inc."
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-11-28T16:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.twitch.tv/",
+                "detailsURL": "https://help.twitch.tv/s/article/twitch-chat-badges-guide ",
+                "endAt": "2026-12-12T17:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/494806_IGDB-120x160.jpg",
+                    "displayName": "Metaphor: ReFantazio",
+                    "id": "494806"
+                },
+                "id": "a1fbeb48-f98d-49d4-845c-9591328aae55",
+                "name": "Gallica Badge",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "d32de13d-937e-4196-8198-1a7f875f295a",
+                    "name": "Twitch Gaming"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-11-14T18:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://cc42.net",
+                "detailsURL": "https://cc42.net",
+                "endAt": "2026-12-12T21:39:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/856072301_IGDB-120x160.jpg",
+                    "displayName": "Captain's Call",
+                    "id": "856072301"
+                },
+                "id": "44a3ea4d-6bd9-4079-9784-c44ae8ffb1d9",
+                "name": "Cool Cats 4 Life",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "77167c04-b2bd-4efb-965e-a02e0cd52cbc",
+                    "name": "Meowmind LLC"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-11-30T21:40:22Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://account.ioi.dk/",
+                "detailsURL": "https://account.ioi.dk/",
+                "endAt": "2026-12-13T14:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1780647523_IGDB-120x160.jpg",
+                    "displayName": "HITMAN World of Assassination",
+                    "id": "1780647523"
+                },
+                "id": "03b4ee27-3aac-4d60-98f2-fb7225337744",
+                "name": "The Mutiny #1",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "dc639b50-1310-465f-a3a2-7a77e73d6014",
+                    "name": "IO Interactive"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": true
+                },
+                "startAt": "2026-11-26T15:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.twitch.tv/",
+                "detailsURL": "https://help.twitch.tv/s/article/twitch-chat-badges-guide",
+                "endAt": "2026-12-13T23:29:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/509663-120x160.jpg",
+                    "displayName": "Special Events",
+                    "id": "509663"
+                },
+                "id": "4b88be4d-4575-4010-9cc0-a9171d50d620",
+                "name": "Clixmas",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "d32de13d-937e-4196-8198-1a7f875f295a",
+                    "name": "Twitch Gaming"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-02T08:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://krunker.io/?twitch_auth",
+                "detailsURL": "https://krunker.io/",
+                "endAt": "2026-12-13T23:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/508391-120x160.jpg",
+                    "displayName": "Krunker",
+                    "id": "508391"
+                },
+                "id": "2dc9b947-4548-4c83-8ff0-0f56a0bd804b",
+                "name": "December Update Spins",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "b225fd1d-6bdf-4807-a58d-8472b97efac4",
+                    "name": "FRVR"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-04T16:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://profile.callofduty.com/cod/twitch/reauth",
+                "detailsURL": "https://www.twitch.tv/drops/inventory",
+                "endAt": "2026-12-14T02:28:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1478650472_IGDB-120x160.jpg",
+                    "displayName": "Call of Duty: Modern Warfare 4",
+                    "id": "1478650472"
+                },
+                "id": "9bd7f149-5483-454d-b9da-f7257fa8d118",
+                "name": "CDL KICKOFF CLASSIC",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "62bdb6cb-9535-4955-9663-d20a1f897473",
+                    "name": "Activision Publishing "
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": true
+                },
+                "startAt": "2026-12-03T02:29:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://predecessorgame.com/link-accounts",
+                "detailsURL": "https://predecessorgame.com/twitch-drops",
+                "endAt": "2026-12-14T03:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/511295_IGDB-120x160.jpg",
+                    "displayName": "Predecessor",
+                    "id": "511295"
+                },
+                "id": "cd323edf-39f1-48a7-9f47-85facc0257aa",
+                "name": "\ud83c\udfc6 PCC Winter",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "22c57757-e520-49ee-a5fa-0313f78c6c1f",
+                    "name": "Omeda Studios"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-11-28T14:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.twitch.tv",
+                "detailsURL": "https://www.twitch.tv/drops/campaigns",
+                "endAt": "2026-12-14T10:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/448390627_IGDB-120x160.jpg",
+                    "displayName": "The Witcher 3: Wild Hunt Remastered",
+                    "id": "448390627"
+                },
+                "id": "c5eb8beb-0b9b-4f2f-8cff-1081902a9bb9",
+                "name": "TW3WHR Winter Drops Fest",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "d32de13d-937e-4196-8198-1a7f875f295a",
+                    "name": "Twitch Gaming"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-01T11:04:15Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://drops.masanggames.com/link?product=dk",
+                "detailsURL": "https://dk.masanggames.com/",
+                "endAt": "2026-12-15T07:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/511144_IGDB-120x160.jpg",
+                    "displayName": "DK Online",
+                    "id": "511144"
+                },
+                "id": "c370ebf3-5ff8-45a4-9df4-d17d94aa2319",
+                "name": "DK Online Part. 1",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "bda48c1b-3eff-43c2-9e29-712e075c56ec",
+                    "name": "\ub9c8\uc0c1\uc18c\ud504\ud2b8"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-03T00:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://drops-register.ubi.com/",
+                "detailsURL": "https://www.ubisoft.com/help/article/000065532",
+                "endAt": "2026-12-15T13:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/460630-120x160.jpg",
+                    "displayName": "Rainbow Six Siege",
+                    "id": "460630"
+                },
+                "id": "cf904571-a9fc-4420-b4bf-02c1f4d3429b",
+                "name": "R6S - Y11S4",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "59d4f6c2-36bc-4c3f-83c8-f8d9936dc75b",
+                    "name": "Ubisoft"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": true
+                },
+                "startAt": "2026-12-01T14:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.swtor.com/",
+                "detailsURL": "https://www.swtor.com/",
+                "endAt": "2026-12-15T13:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/21934_IGDB-120x160.jpg",
+                    "displayName": "Star Wars: The Old Republic",
+                    "id": "21934"
+                },
+                "id": "ca4a8326-ec39-4203-a12d-aeb84b9fa6ff",
+                "name": "Odessen Poster Decoration",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "f0bf8fc6-f94a-43ae-9f26-1f99377aa691",
+                    "name": "Broadsword Online Games"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-03T19:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://ravenquest.io/myaccount/twitch",
+                "detailsURL": "https://ravenquest.io/myaccount/twitch",
+                "endAt": "2026-12-15T14:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/608663369_IGDB-120x160.jpg",
+                    "displayName": "RavenQuest",
+                    "id": "608663369"
+                },
+                "id": "2f7ac55c-280c-47a8-bd10-5219f5a8a4ff",
+                "name": "December 1",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "44e24cd6-2269-49b0-8f2a-dbe2e956cfbb",
+                    "name": "Tavernlight Games"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-04T15:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://account.aetherstudios.com/twitchdrops/",
+                "detailsURL": "https://store.steampowered.com/news/app/2217000/view/695404803470134003",
+                "endAt": "2026-12-15T17:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/330654616_IGDB-120x160.jpg",
+                    "displayName": "Rivals of Aether II",
+                    "id": "330654616"
+                },
+                "id": "f9a1b3f2-57c7-42b4-afa3-675c1354a8f0",
+                "name": "Burnette Launch Drops",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "d21af9db-64b7-4327-b785-5939435cae44",
+                    "name": "Rivals Of Aether"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-01T18:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://account.battle.net/connections",
+                "detailsURL": "https://news.blizzard.com/article/24316979/",
+                "endAt": "2026-12-15T17:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/515024-120x160.jpg",
+                    "displayName": "Diablo IV",
+                    "id": "515024"
+                },
+                "id": "dd930dcd-2a02-4d19-aef9-b94a4c297dd4",
+                "name": "S16 Launch Drops",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "9620a89d-b07c-4160-a851-ae832fa6985e",
+                    "name": "Blizzard"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": true
+                },
+                "startAt": "2026-12-01T18:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://id.twitch.tv/oauth2/authorize?client_id=9awx3xtp59477gdaslg318amuimqp8&redirect_uri=https%3A%2F%2Fwww.kakele.io%2Fdrops&response_type=code&scope=user:read:email",
+                "detailsURL": "https://www.kakele.io/?utm_source=drops",
+                "endAt": "2026-12-15T23:29:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/902050890_IGDB-120x160.jpg",
+                    "displayName": "Kakele Online - MMORPG",
+                    "id": "902050890"
+                },
+                "id": "be62a41a-2ec3-44e6-9346-a6a683f50e97",
+                "name": "Kakele Online - Dez 1",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "392e8b0d-e928-437f-a87d-c8f9eae3f8c7",
+                    "name": "ViVa Games"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-11-30T12:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.oncehuman.game/twitch/",
+                "detailsURL": "https://www.oncehuman.game/twitch/",
+                "endAt": "2026-12-16T23:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1441208453_IGDB-120x160.jpg",
+                    "displayName": "Once Human",
+                    "id": "1441208453"
+                },
+                "id": "e9122172-1e78-4007-8182-18dd8ef378dd",
+                "name": "S5 with Datto and Leopard",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "342881d8-de19-427a-b1b8-2c0ebbcbe258",
+                    "name": "Starry"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-11-19T00:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.twitch.tv",
+                "detailsURL": "https://www.twitch.tv/drops/campaigns",
+                "endAt": "2026-12-17T23:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/2083_IGDB-120x160.jpg",
+                    "displayName": "RuneScape",
+                    "id": "2083"
+                },
+                "id": "54817d71-d142-49be-84aa-05ddd2663577",
+                "name": "Return to RuneScape",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "d32de13d-937e-4196-8198-1a7f875f295a",
+                    "name": "Twitch Gaming"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-02T11:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.twitch.tv",
+                "detailsURL": "https://www.twitch.tv/drops/campaigns",
+                "endAt": "2026-12-17T23:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/2083_IGDB-120x160.jpg",
+                    "displayName": "RuneScape",
+                    "id": "2083"
+                },
+                "id": "0dabe2d0-0e5b-4767-b744-e189ac6c2e12",
+                "name": "Return to RuneScape",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "d32de13d-937e-4196-8198-1a7f875f295a",
+                    "name": "Twitch Gaming"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-02T11:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://pocoloco.app/twitch-drops/connect",
+                "detailsURL": "https://pocoloco.app/",
+                "endAt": "2026-12-18T14:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/926558106_IGDB-120x160.jpg",
+                    "displayName": "Poco Loco",
+                    "id": "926558106"
+                },
+                "id": "fc3593f1-d0b8-40f6-88ef-e407f4dc4877",
+                "name": "Poco Loco Holiday Drops",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "9e9885d9-70c2-4def-b277-72c87bd43644",
+                    "name": "BrokenChairMedia"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-11-20T15:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://rewards.neem.games/twitch/link",
+                "detailsURL": "https://store.steampowered.com/app/4450620/",
+                "endAt": "2026-12-18T18:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/490242481_IGDB-120x160.jpg",
+                    "displayName": "GRAIN ROT",
+                    "id": "490242481"
+                },
+                "id": "0dbf47a8-0396-4cab-9c9b-630c29cc8017",
+                "name": "Rot Squad December Drop",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "5cb0253e-ae5a-4c4d-a341-1deed86ce22f",
+                    "name": "Neem"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-04T19:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.twitch.tv/",
+                "detailsURL": "https://help.twitch.tv/s/article/twitch-chat-badges-guide ",
+                "endAt": "2026-12-19T07:58:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/771448419_IGDB-120x160.jpg",
+                    "displayName": "AION 2",
+                    "id": "771448419"
+                },
+                "id": "691adb5d-30e9-4a7d-9698-db8dbc247a64",
+                "name": "Aion 2 Badge",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "d32de13d-937e-4196-8198-1a7f875f295a",
+                    "name": "Twitch Gaming"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-04T08:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.twitch.tv/",
+                "detailsURL": "https://help.twitch.tv/s/article/twitch-chat-badges-guide",
+                "endAt": "2026-12-19T07:58:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1264310518_IGDB-120x160.jpg",
+                    "displayName": "Marvel Rivals",
+                    "id": "1264310518"
+                },
+                "id": "d11a2587-5c67-401e-b7d6-562e58b38f87",
+                "name": "Jeff-Pool Badge",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "d32de13d-937e-4196-8198-1a7f875f295a",
+                    "name": "Twitch Gaming"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-04T08:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.twitch.tv/",
+                "detailsURL": "https://help.twitch.tv/s/article/twitch-chat-badges-guide",
+                "endAt": "2026-12-19T07:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/518014_IGDB-120x160.jpg",
+                    "displayName": "Gran Turismo 7",
+                    "id": "518014"
+                },
+                "id": "13a969f7-79ee-449a-af24-d2ce90778eec",
+                "name": "2026 GTWS Finals ",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "d32de13d-937e-4196-8198-1a7f875f295a",
+                    "name": "Twitch Gaming"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-05T08:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.twitch.tv/",
+                "detailsURL": "https://help.twitch.tv/s/article/twitch-chat-badges-guide",
+                "endAt": "2026-12-19T07:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/55453844_IGDB-120x160.jpg",
+                    "displayName": "Street Fighter 6",
+                    "id": "55453844"
+                },
+                "id": "4bec7bbe-d891-4fc2-b1e2-eb37ccb92e9a",
+                "name": "Mega Man",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "d32de13d-937e-4196-8198-1a7f875f295a",
+                    "name": "Twitch Gaming"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-04T08:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.playdeltaforce.com/act/twitchdrops/index.html",
+                "detailsURL": "https://www.playdeltaforce.com/act/twitchdrops/index.html",
+                "endAt": "2026-12-19T23:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1282866981_IGDB-120x160.jpg",
+                    "displayName": "Delta Force",
+                    "id": "1282866981"
+                },
+                "id": "c92f131f-afbe-44e1-bc2f-e949fb99097e",
+                "name": "Winter Fest Sub Drops",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "2fdd0d7a-10c5-4527-96d3-218ae7884c11",
+                    "name": "Level Infinite"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": true
+                },
+                "startAt": "2026-12-04T00:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://drops.retrostylegroup.com/",
+                "detailsURL": "https://drops.retrostylegroup.com/",
+                "endAt": "2026-12-20T23:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/350287257_IGDB-120x160.jpg",
+                    "displayName": "Last Pirates: Die Together",
+                    "id": "350287257"
+                },
+                "id": "be0dd572-c2ba-4c48-95d6-f45bceb98cea",
+                "name": "Last Pirates Viewer Skin",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "a2893083-a642-42ee-80cf-8a445796c59a",
+                    "name": "RetroStyle Games"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-01T00:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.chess.com/settings/account",
+                "detailsURL": "https://go.chess.com/chessdrops2026",
+                "endAt": "2026-12-22T12:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/743-120x160.jpg",
+                    "displayName": "Chess",
+                    "id": "743"
+                },
+                "id": "ec528437-ede3-437f-abfe-8f0266d99be0",
+                "name": "FWC 2026",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "38ea6c05-204c-4ce7-8de3-de751138d098",
+                    "name": "Chess.com"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-11-24T13:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://account.bhvr.com/twitch/dbd",
+                "detailsURL": "https://account.bhvr.com/twitch/dbd",
+                "endAt": "2026-12-22T16:00:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/491487-120x160.jpg",
+                    "displayName": "Dead by Daylight",
+                    "id": "491487"
+                },
+                "id": "55b465d9-9e42-4720-a626-6abc6977eb24",
+                "name": "DbD: Terrifier",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "6da09649-1fda-4446-a061-cacd8e21b886",
+                    "name": "Behaviour Interactive Inc."
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-11-24T16:01:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://endfield.gryphline.com/special/third-party-binding?channel=twitch",
+                "detailsURL": "https://endfield.gryphline.com/special/third-party-binding?channel=twitch",
+                "endAt": "2026-12-23T01:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1448964995_IGDB-120x160.jpg",
+                    "displayName": "ARKNIGHTS: ENDFIELD",
+                    "id": "1448964995"
+                },
+                "id": "523c63f8-d18c-4cad-8ca6-ad2500fee934",
+                "name": "In The World o'Shrooms",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "34ffc0c1-772e-404a-bd90-d0e109afbff6",
+                    "name": "GRYPHLINE"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-11-25T02:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://act.hoyoverse.com/puzzle/zzz/pz_5E9qxR7Ypm/index.html?game_biz=nap_global",
+                "detailsURL": "https://act.hoyoverse.com/puzzle/zzz/pz_5E9qxR7Ypm/index.html?game_biz=nap_global",
+                "endAt": "2026-12-23T15:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/456845141_IGDB-120x160.jpg",
+                    "displayName": "Zenless Zone Zero",
+                    "id": "456845141"
+                },
+                "id": "01ea8f5f-9a33-4218-94cb-71169aeecf55",
+                "name": "V3.4 Zenless Zone Zero",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "4523e84a-450a-4ef5-8c6a-5f78706d1f0d",
+                    "name": "Cognosphere"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-02T02:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://infinitynikki.infoldgames.com/proj/en/twitch-drops.html",
+                "detailsURL": "https://infinitynikki.infoldgames.com/proj/en/twitch-drops.html",
+                "endAt": "2026-12-25T01:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/2014795392_IGDB-120x160.jpg",
+                    "displayName": "Infinity Nikki",
+                    "id": "2014795392"
+                },
+                "id": "a67d3f57-02bd-4b1e-817a-fa917c9c8f90",
+                "name": "V3.0 Infinity Nikki",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "bc06162e-7510-421a-8862-43f4e00a741e",
+                    "name": "INFOLD PTE. LTD."
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-11-27T03:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.playbpsr.com/twitch_bind",
+                "detailsURL": "https://www.playbpsr.com/twitch_bind",
+                "endAt": "2026-12-25T12:29:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/266795834_IGDB-120x160.jpg",
+                    "displayName": "Blue Protocol: Star Resonance",
+                    "id": "266795834"
+                },
+                "id": "d0fca13c-f7cb-4256-9679-29cfa858411c",
+                "name": "Season 4 Special Drops",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "79c02c49-14a9-45ef-9f3e-5ece1e9d0ce2",
+                    "name": "A PLUS JAPAN Inc."
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-02T12:30:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://nba.2k.com/twitch-drops/",
+                "detailsURL": "https://nba.2k.com/twitch-drops/",
+                "endAt": "2026-12-25T15:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/602040818_IGDB-120x160.jpg",
+                    "displayName": "NBA 2K27",
+                    "id": "602040818"
+                },
+                "id": "8a62a272-9270-4f98-b8a5-b4c59d9e50bf",
+                "name": "NBA 2K27 Season 3",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "e91851f4-7a94-4f97-a9f8-eb4c93bf7616",
+                    "name": "2K Games"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-11-27T16:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.marvelrivals.com/twitchdrops/",
+                "detailsURL": "https://www.marvelrivals.com/twitchdrops/",
+                "endAt": "2026-12-27T09:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1264310518_IGDB-120x160.jpg",
+                    "displayName": "Marvel Rivals",
+                    "id": "1264310518"
+                },
+                "id": "45585eaf-3ad1-40f5-ad44-ee107f65958b",
+                "name": "2026 Grand Finals IV",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "ebd81c34-c9e2-49b6-978b-b5cb287e2c30",
+                    "name": "Marvel Rivals"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-11-29T10:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.twitch.tv",
+                "detailsURL": "https://www.twitch.tv/drops/campaigns",
+                "endAt": "2026-12-27T23:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/459931_IGDB-120x160.jpg",
+                    "displayName": "Old School RuneScape",
+                    "id": "459931"
+                },
+                "id": "2408bac4-b783-41b3-bf73-51667089e31b",
+                "name": "OSRS Nostalgia Campaign",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "d32de13d-937e-4196-8198-1a7f875f295a",
+                    "name": "Twitch Gaming"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-01T00:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://drops-register.ubi.com/",
+                "detailsURL": "https://www.ubisoft.com/help/article/000065532",
+                "endAt": "2026-12-28T09:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/396745148_IGDB-120x160.jpg",
+                    "displayName": "Tom Clancy's The Division: Resurgence",
+                    "id": "396745148"
+                },
+                "id": "81832932-b560-4727-9fb3-5526f44c3815",
+                "name": "TDR December update",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "59d4f6c2-36bc-4c3f-83c8-f8d9936dc75b",
+                    "name": "Ubisoft"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": true
+                },
+                "startAt": "2026-12-01T10:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.twitch.tv/",
+                "detailsURL": "https://help.twitch.tv/s/article/twitch-chat-badges-guide ",
+                "endAt": "2026-12-28T16:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/506246-120x160.jpg",
+                    "displayName": "Fallout 76",
+                    "id": "506246"
+                },
+                "id": "ed9141d3-f019-4f1c-9264-20128a824aee",
+                "name": "Fallout 76 Dog Badge",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "d32de13d-937e-4196-8198-1a7f875f295a",
+                    "name": "Twitch Gaming"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-01T17:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://twitch.tv/settings/connections#riot-connection",
+                "detailsURL": "https://lolesports.com/",
+                "endAt": "2026-12-28T17:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/21779-120x160.jpg",
+                    "displayName": "League of Legends",
+                    "id": "21779"
+                },
+                "id": "0a68114f-0750-4bd4-994f-73e588e2a41d",
+                "name": "LoL Sub Drop",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "931fd934-2149-4a85-a6d8-2190aa4439f3",
+                    "name": "Riot Games"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-01T18:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://newgen-studio.com",
+                "detailsURL": "https://newgen-studio.com",
+                "endAt": "2026-12-28T21:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/603089883_IGDB-120x160.jpg",
+                    "displayName": "West Hunt",
+                    "id": "603089883"
+                },
+                "id": "1c72ded2-009a-4ca2-b196-43aea42b0b2e",
+                "name": "West Hunt 1.7 Update",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "ee7df620-3cb4-482f-ac24-37ef89c5ebc3",
+                    "name": "NewGen"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-05T18:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://horses.corard.tv/me/",
+                "detailsURL": "https://horses.corard.tv/guide/#viewers",
+                "endAt": "2026-12-28T23:58:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1370799884_IGDB-120x160.jpg",
+                    "displayName": "Hold Your Horses",
+                    "id": "1370799884"
+                },
+                "id": "f80a972e-96af-4116-bd6b-90a61b1026db",
+                "name": "Christmas 2026",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "65291c89-ba8c-4c25-a360-d838fddc9ae2",
+                    "name": "Hold Your Horses"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-01T00:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://wolvesville.com/",
+                "detailsURL": "https://wolvesville.com/",
+                "endAt": "2026-12-28T23:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/615993466_IGDB-120x160.jpg",
+                    "displayName": "Wolvesville",
+                    "id": "615993466"
+                },
+                "id": "93fd5df5-362c-4297-bd57-a13f870d3668",
+                "name": "December 2026",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "afc3b59c-a88e-4009-8114-cce32dfd0e23",
+                    "name": "Wolvesville"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-01T00:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://event.igg.com/twitch/drops?code=vr_drops",
+                "detailsURL": "https://event.igg.com/twitch/drops?code=vr_drops",
+                "endAt": "2026-12-29T02:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/987025231_IGDB-120x160.jpg",
+                    "displayName": "Viking Rise",
+                    "id": "987025231"
+                },
+                "id": "beff41b4-e8ad-4a6e-b8ff-6c8a682f35a7",
+                "name": "Twitch Drops",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "c29ff9c6-6048-4e09-b996-e8136be568cc",
+                    "name": "IGG"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-01T03:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://event.igg.com/twitch/drops?code=dls_drops",
+                "detailsURL": "https://event.igg.com/twitch/drops?code=dls_drops",
+                "endAt": "2026-12-29T08:14:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1102857083_IGDB-120x160.jpg",
+                    "displayName": "Doomsday: Last Survivors",
+                    "id": "1102857083"
+                },
+                "id": "23521202-1cbc-47cd-83a5-e33c905309b3",
+                "name": "Twitch Drops",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "c29ff9c6-6048-4e09-b996-e8136be568cc",
+                    "name": "IGG"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-01T08:15:24Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://event.igg.com/twitch/drops?code=lo_drops",
+                "detailsURL": "https://event.igg.com/twitch/drops?code=lo_drops",
+                "endAt": "2026-12-29T08:21:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/492618_IGDB-120x160.jpg",
+                    "displayName": "Lords Mobile",
+                    "id": "492618"
+                },
+                "id": "66b0d683-7c84-4ed2-ae56-40a24e00abe0",
+                "name": "Twitch Drops",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "c29ff9c6-6048-4e09-b996-e8136be568cc",
+                    "name": "IGG"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-01T08:22:47Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://prismtcg.gg/drops",
+                "detailsURL": "https://prismtcg.gg/drops?from=drops-dec",
+                "endAt": "2026-12-29T12:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1322426877_IGDB-120x160.jpg",
+                    "displayName": "Prism TCG",
+                    "id": "1322426877"
+                },
+                "id": "a98a98ab-5de9-43d5-9cd0-199478a1d115",
+                "name": "First Frost",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "a2c23257-00c1-48a7-bf71-a116635d7c1c",
+                    "name": "Twisted Candies LLC"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-01T13:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.twitch.tv",
+                "detailsURL": "https://www.twitch.tv/drops/campaigns",
+                "endAt": "2026-12-29T14:58:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1433665303_IGDB-120x160.jpg",
+                    "displayName": "Two Point Museum",
+                    "id": "1433665303"
+                },
+                "id": "6f59c27d-9c95-42fc-822a-b922c57f451a",
+                "name": "TPM - Winter Drops Fest",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "d32de13d-937e-4196-8198-1a7f875f295a",
+                    "name": "Twitch Gaming"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-01T15:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://account.community.twopointcounty.com/account/link-account",
+                "detailsURL": "https://community.twopointcounty.com/two-point-studios/two-point-museum/blogs/132",
+                "endAt": "2026-12-29T14:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1433665303_IGDB-120x160.jpg",
+                    "displayName": "Two Point Museum",
+                    "id": "1433665303"
+                },
+                "id": "9a37d5b3-abd1-4e78-acb4-359b53d18b1e",
+                "name": "Museum Stocking Fillers",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "a93c502c-03ab-4f29-8b52-6bdd2806952f",
+                    "name": "Two Point Studios"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-01T15:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://account.battle.net/connections",
+                "detailsURL": "https://account.battle.net/connections",
+                "endAt": "2026-12-29T17:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/18122-120x160.jpg",
+                    "displayName": "World of Warcraft",
+                    "id": "18122"
+                },
+                "id": "a4c78771-96ba-4ab4-83c9-830129320e4e",
+                "name": "Cuddly Seafoam Grrgle",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "9620a89d-b07c-4160-a851-ae832fa6985e",
+                    "name": "Blizzard"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": true
+                },
+                "startAt": "2026-12-01T18:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://littygames.net/drops",
+                "detailsURL": "https://littygames.net/drops",
+                "endAt": "2026-12-29T23:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1426040084_IGDB-120x160.jpg",
+                    "displayName": "Coin Pusher Live",
+                    "id": "1426040084"
+                },
+                "id": "20889678-7396-420a-a100-b42dc438a18c",
+                "name": "Christmas 2026",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "ee72c65a-2121-4882-acc0-9758e27cc604",
+                    "name": "Litty Games"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-02T00:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.arenabreakoutinfinite.com/twitchdrops",
+                "detailsURL": "https://www.arenabreakoutinfinite.com/twitchdrops",
+                "endAt": "2026-12-30T01:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/401587136_IGDB-120x160.jpg",
+                    "displayName": "Arena Breakout: Infinite",
+                    "id": "401587136"
+                },
+                "id": "5641536f-9fbe-4d11-83c8-856a6e76ff7f",
+                "name": "S8 CLOSED BETA DROPS",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "2fdd0d7a-10c5-4527-96d3-218ae7884c11",
+                    "name": "Level Infinite"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-04T02:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.arenabreakoutinfinite.com/twitchdrops",
+                "detailsURL": "https://www.arenabreakoutinfinite.com/twitchdrops",
+                "endAt": "2026-12-30T01:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/401587136_IGDB-120x160.jpg",
+                    "displayName": "Arena Breakout: Infinite",
+                    "id": "401587136"
+                },
+                "id": "e20d9b80-f7fe-48b4-9c82-05fff769888c",
+                "name": "ABI PARTNER SUB DROPS",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "2fdd0d7a-10c5-4527-96d3-218ae7884c11",
+                    "name": "Level Infinite"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-04T02:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://rewards.voyagersofnera.gg/",
+                "detailsURL": "https://rewards.voyagersofnera.gg/",
+                "endAt": "2026-12-30T15:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1374834939_IGDB-120x160.jpg",
+                    "displayName": "Voyagers of Nera",
+                    "id": "1374834939"
+                },
+                "id": "a79a772c-8bfd-48d4-8b15-7cc69dea601b",
+                "name": "Creatures and Krakens",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "519f70d9-4e90-4036-b7a0-cc5983f448e5",
+                    "name": "Treehouse Games"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-03T16:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://community.catnipgames.net/twitch/",
+                "detailsURL": "https://community.catnipgames.net/twitch/",
+                "endAt": "2026-12-30T16:29:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/130976_IGDB-120x160.jpg",
+                    "displayName": "Shroud of the Avatar: Forsaken Virtues",
+                    "id": "130976"
+                },
+                "id": "dded0e02-4ee0-4b3f-9e05-35529c58f8db",
+                "name": "Spectator's Collection",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "6138c99d-a461-4f46-9f08-3dc0179d2ea3",
+                    "name": "Portalarium"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-04T16:30:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.twitch.tv/",
+                "detailsURL": "https://help.twitch.tv/s/article/twitch-chat-badges-guide",
+                "endAt": "2026-12-31T07:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/404069058_IGDB-120x160.jpg",
+                    "displayName": "ACE COMBAT 8: WINGS OF THEVE",
+                    "id": "404069058"
+                },
+                "id": "614327a0-43eb-4af0-ae41-4c28bdd9ab81",
+                "name": "ACE COMBAT 8 Tasha",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "d32de13d-937e-4196-8198-1a7f875f295a",
+                    "name": "Twitch Gaming"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-03T08:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://freestylefootball2.com",
+                "detailsURL": "https://freestylefootball2.com",
+                "endAt": "2026-12-31T09:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1433501237_IGDB-120x160.jpg",
+                    "displayName": "Freestyle Football 2",
+                    "id": "1433501237"
+                },
+                "id": "97a4540b-e1f1-441a-8bcc-303fc75eb86c",
+                "name": "Launch Drops: Pre-Season",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "a203456e-4c65-4280-94ef-85342cb50364",
+                    "name": "JOYCITY"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-03T10:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.twitch.tv/",
+                "detailsURL": "https://help.twitch.tv/s/article/twitch-chat-badges-guide",
+                "endAt": "2027-01-01T07:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/512953_IGDB-120x160.jpg",
+                    "displayName": "ELDEN RING",
+                    "id": "512953"
+                },
+                "id": "371b719b-9b5f-4ebc-aef0-fd7e813c0110",
+                "name": "St. Trina ELDEN RING",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "d32de13d-937e-4196-8198-1a7f875f295a",
+                    "name": "Twitch Gaming"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-04T08:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://help.twitch.tv/s/article/how-to-use-emotes",
+                "detailsURL": "https://help.twitch.tv/s/article/how-to-use-emotes",
+                "endAt": "2027-01-01T16:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/27546_IGDB-120x160.jpg",
+                    "displayName": "World of Tanks",
+                    "id": "27546"
+                },
+                "id": "2ada2729-a6da-4413-b286-5184fcbe6992",
+                "name": "WoT Holiday Ops 2027",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "d32de13d-937e-4196-8198-1a7f875f295a",
+                    "name": "Twitch Gaming"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-04T17:00:00Z",
+                "status": "ACTIVE"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://embersoftheuncrowned.nexon.com/drops/twitch",
+                "detailsURL": "https://embersoftheuncrowned.nexon.com/drops/twitch",
+                "endAt": "2026-12-04T22:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/488001825_IGDB-120x160.jpg",
+                    "displayName": "Embers of the Uncrowned",
+                    "id": "488001825"
+                },
+                "id": "0215f3a9-122b-460c-b0f5-a1310cbb61b5",
+                "name": "EOTU Global Test Day1",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "48b2d44c-9700-47d0-9e8c-254a8e87bf4e",
+                    "name": "Nexon"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-04T12:00:00Z",
+                "status": "EXPIRED"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://account.ankama.com/fr/twitch",
+                "detailsURL": "https://account.ankama.com/fr/twitch",
+                "endAt": "2026-12-04T22:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/21136_IGDB-120x160.jpg",
+                    "displayName": "WAKFU",
+                    "id": "21136"
+                },
+                "id": "e37bb17e-d1ea-4001-9fb6-210771ed63ef",
+                "name": "Viewer Box 1.94 - D9",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "b49ffdba-da9b-49ba-b5a5-59fcd6f73770",
+                    "name": "ANKAMA Games"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-03T23:00:00Z",
+                "status": "EXPIRED"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://id.twitch.tv/oauth2/authorize?response_type=token&client_id=qkxawi9g89zrh5p6kyzzxsysgq7g3h&redirect_uri=https%3A%2F%2Fwww.playcoryphaeus.com/twitch-drops&scope=channel%3Amanage%3Aredemptions+channel%3Aread%3Aredemptions+channel%3Aread%3Asubscriptions+moderator%3Aread%3Achatters+channel%3Aread%3Ahype_train+bits%3Aread",
+                "detailsURL": "https://sites.google.com/view/playcoryphaeus/twitch-drops-info",
+                "endAt": "2026-12-04T23:29:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/707002701_IGDB-120x160.jpg",
+                    "displayName": "Coryphaeus Championships",
+                    "id": "707002701"
+                },
+                "id": "66b2c3e5-da83-46a1-b5a7-ed4eb2b1e3fc",
+                "name": "December Drops ",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "e3d13beb-c006-481b-af2e-b818ba77ebc3",
+                    "name": "Coryphaeus Corp"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-04T19:30:00Z",
+                "status": "EXPIRED"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.warframe.com/user",
+                "detailsURL": "https://forums.warframe.com/topic/1533917-community-stream-schedule-november-30-december-5-2026/",
+                "endAt": "2026-12-04T23:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/66170_IGDB-120x160.jpg",
+                    "displayName": "Warframe",
+                    "id": "66170"
+                },
+                "id": "fad4e9ad-2a66-4c83-b16f-b4ae5c7b21cb",
+                "name": "Community Drops #234",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "ede84f2f-2e8e-47bf-b260-43d2185bb458",
+                    "name": "Digital Extremes"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": true
+                },
+                "startAt": "2026-12-04T22:00:00Z",
+                "status": "EXPIRED"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.quinfall.com/twitch-drops",
+                "detailsURL": "https://www.quinfall.com/twitch-drops",
+                "endAt": "2026-12-04T23:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/2128139746_IGDB-120x160.jpg",
+                    "displayName": "The Quinfall",
+                    "id": "2128139746"
+                },
+                "id": "3bae9c70-f09c-4303-825a-f088653d7fd3",
+                "name": "November Drops",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "82d2c695-36dc-4dd3-a929-3004037ace97",
+                    "name": "Vawraek Technology"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-04T00:00:00Z",
+                "status": "EXPIRED"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.warframe.com/user",
+                "detailsURL": "https://forums.warframe.com/topic/1533917-community-stream-schedule-november-30-december-5-2026/",
+                "endAt": "2026-12-05T01:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/66170_IGDB-120x160.jpg",
+                    "displayName": "Warframe",
+                    "id": "66170"
+                },
+                "id": "f0dd27f6-2248-4315-b086-ac6a2ec94977",
+                "name": "Community Drops #235",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "ede84f2f-2e8e-47bf-b260-43d2185bb458",
+                    "name": "Digital Extremes"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": true
+                },
+                "startAt": "2026-12-05T00:00:00Z",
+                "status": "EXPIRED"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://account.battle.net/connections",
+                "detailsURL": "https://esports.overwatch.com/en-us/rewards",
+                "endAt": "2026-12-05T03:29:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/515025-120x160.jpg",
+                    "displayName": "Overwatch",
+                    "id": "515025"
+                },
+                "id": "75440325-d531-4e07-a75e-c8852396ef6c",
+                "name": "World Finals Day 3",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "9620a89d-b07c-4160-a851-ae832fa6985e",
+                    "name": "Blizzard"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": true
+                },
+                "startAt": "2026-12-04T03:30:00Z",
+                "status": "EXPIRED"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://signin.ea.com/p/thirdparty/login?client_id=twitch_client&platformId=twitch",
+                "detailsURL": "https://help.twitch.tv/s/article/mission-based-drops?language=en_US",
+                "endAt": "2026-12-05T04:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/670138298_IGDB-120x160.jpg",
+                    "displayName": "Madden NFL 27",
+                    "id": "670138298"
+                },
+                "id": "4df7ec5a-4f6a-49ec-8f4a-b72618b17b56",
+                "name": "Madden 27 Zero Chill 12/4",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "fa395b5e-cadd-47d9-989d-fe511aa3dbb1",
+                    "name": "Electronic Arts"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": true
+                },
+                "startAt": "2026-12-04T05:00:00Z",
+                "status": "EXPIRED"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://ea.com/twitchlinking",
+                "detailsURL": "https://www.ea.com/games/battlefield/battlefield-6/event/bf6-twitch-drops",
+                "endAt": "2026-12-05T07:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1848745913_IGDB-120x160.jpg",
+                    "displayName": "Battlefield REDSEC",
+                    "id": "1848745913"
+                },
+                "id": "a96171b5-31b4-4ef8-a5cd-26cdf32dee22",
+                "name": "Elite Series Match Day #1",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "fa395b5e-cadd-47d9-989d-fe511aa3dbb1",
+                    "name": "Electronic Arts"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": true
+                },
+                "startAt": "2026-12-04T08:00:00Z",
+                "status": "EXPIRED"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://albiononline.com/twitch",
+                "detailsURL": "https://forum.albiononline.com/index.php/Thread/214756-New-Twitch-Drops-Launching-Monday-July-28-2025/",
+                "endAt": "2026-12-05T09:29:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/417528_IGDB-120x160.jpg",
+                    "displayName": "Albion Online",
+                    "id": "417528"
+                },
+                "id": "2f793747-9476-422e-94bc-eed236168543",
+                "name": "Dragonfire 14 - #5/7",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "39dcfadd-48e4-4362-8c22-974319aff88e",
+                    "name": "Sandbox Interactive"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": true
+                },
+                "startAt": "2026-12-04T10:00:00Z",
+                "status": "EXPIRED"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://link.smite2.com/",
+                "detailsURL": "https://www.smite2.com/news/closed-alpha-twitch-drops/",
+                "endAt": "2026-12-05T10:57:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/2094865572-120x160.jpg",
+                    "displayName": "SMITE 2",
+                    "id": "2094865572"
+                },
+                "id": "51811220-b253-450e-b50b-4ee25cc8eb8b",
+                "name": " Nov Week 5! Nike!",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "51a157a0-674a-4863-b120-7bb6ee2466a8",
+                    "name": "Hi-Rez Studios"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-11-28T11:00:00Z",
+                "status": "EXPIRED"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://huntclubonstream.lovable.app/auth-twitch",
+                "detailsURL": "https://huntclubonstream.lovable.app/legal",
+                "endAt": "2026-12-05T10:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/2097881176_IGDB-120x160.jpg",
+                    "displayName": "Hunt Club On Stream",
+                    "id": "2097881176"
+                },
+                "id": "a3c2d8c9-85ae-4809-8bd5-bcae062fdc95",
+                "name": "Drops",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "1670b524-5775-4d70-937f-a240277ca00c",
+                    "name": "Hunt Club on Stream"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-03T13:57:00Z",
+                "status": "EXPIRED"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://blackdesert.pearlabyss.com/Console/Intro/twitchDrops",
+                "detailsURL": "https://www.naeu.playblackdesert.com/News/Detail?groupContentNo=5878",
+                "endAt": "2026-12-05T11:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/386821_IGDB-120x160.jpg",
+                    "displayName": "Black Desert",
+                    "id": "386821"
+                },
+                "id": "7f17cdd4-6ac4-462f-9a39-ce74ac2fab3d",
+                "name": "2026 BDO Drops (Dec 4)",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "3346bf0d-5179-4a89-b760-13e1581dfd12",
+                    "name": "Pearl Abyss"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": true
+                },
+                "startAt": "2026-12-04T12:00:00Z",
+                "status": "EXPIRED"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://id.twitch.tv/oauth2/authorize?response_type=token&client_id=qkxawi9g89zrh5p6kyzzxsysgq7g3h&redirect_uri=https%3A%2F%2Fwww.playcoryphaeus.com/twitch-drops&scope=channel%3Amanage%3Aredemptions+channel%3Aread%3Aredemptions+channel%3Aread%3Asubscriptions+moderator%3Aread%3Achatters+channel%3Aread%3Ahype_train+bits%3Aread",
+                "detailsURL": "https://sites.google.com/view/playcoryphaeus/twitch-drops-info",
+                "endAt": "2026-12-05T12:29:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/707002701_IGDB-120x160.jpg",
+                    "displayName": "Coryphaeus Championships",
+                    "id": "707002701"
+                },
+                "id": "5175b5df-144c-46ee-9da7-ebe603485de5",
+                "name": "December Drops ",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "e3d13beb-c006-481b-af2e-b818ba77ebc3",
+                    "name": "Coryphaeus Corp"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-05T08:34:50Z",
+                "status": "EXPIRED"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://pt27.ootpdevelopments.com/twitch",
+                "detailsURL": "https://forums.ootpdevelopments.com/showpost.php?p=5246508&postcount=1",
+                "endAt": "2026-12-05T13:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/2099590881_IGDB-120x160.jpg",
+                    "displayName": "Out of the Park Baseball 27",
+                    "id": "2099590881"
+                },
+                "id": "5abb3de8-3f5c-4923-be6e-efea46c5d5ea",
+                "name": "Affiliate12/4/26",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "a1a51d5a-233d-41c3-9acd-a03bdab35159",
+                    "name": "Out of the Park Developments"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-04T14:00:00Z",
+                "status": "EXPIRED"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://pixelbypixel.studio/twitch-drops/connect",
+                "detailsURL": "https://pixelbypixel.studio/twitch-drops/",
+                "endAt": "2026-12-05T14:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/509511_IGDB-120x160.jpg",
+                    "displayName": "Marbles on Stream",
+                    "id": "509511"
+                },
+                "id": "6ee27ba6-9a09-47cd-8baa-604e2b817792",
+                "name": "Marble Day 277",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "0e3880af-6c11-4cb8-9f03-bff7671cf97a",
+                    "name": "Pixel by Pixel Studios"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-04T15:00:00Z",
+                "status": "EXPIRED"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.narakathegame.com/news/guide/20230710/35647_1097721.html",
+                "detailsURL": "https://www.narakathegame.com/news/official/20250723/32172_1249209.html",
+                "endAt": "2026-12-05T15:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/515474_IGDB-120x160.jpg",
+                    "displayName": "NARAKA: BLADEPOINT",
+                    "id": "515474"
+                },
+                "id": "d2ecc76f-adb3-4ee8-951c-85eafc7b8e32",
+                "name": "J cup 12.5",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "417c83f8-80bc-400e-9cde-0c3289ee0a47",
+                    "name": "NetEase"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-05T08:00:00Z",
+                "status": "EXPIRED"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://worldoftanks.eu/content/guide/twitch-drops/",
+                "detailsURL": "https://worldoftanks.eu/news/general-news/wot-monthly-december-2026/",
+                "endAt": "2026-12-05T15:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/27546_IGDB-120x160.jpg",
+                    "displayName": "World of Tanks",
+                    "id": "27546"
+                },
+                "id": "ec914919-a018-44d4-8527-6a33b905027f",
+                "name": "12 Days of Tankmas #3",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "6948a129-2c6d-4d88-9444-6b96918a19f8",
+                    "name": "Wargaming"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-04T16:00:00Z",
+                "status": "EXPIRED"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://playcaliber.com/ru/",
+                "detailsURL": "https://playcaliber.com/ru/news/1390/zimniaia-twitch-drops-kampaniia-snezhnyi-ulov/",
+                "endAt": "2026-12-05T15:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/514013_IGDB-120x160.jpg",
+                    "displayName": "Caliber",
+                    "id": "514013"
+                },
+                "id": "ee56ff9d-1315-4983-b010-87239c0a2870",
+                "name": "S15D3 Snowy Catch",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "8bbaaeb0-be5d-4d33-a4ae-6a0a0553c0f5",
+                    "name": "1C-777 Limited"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-04T16:00:00Z",
+                "status": "EXPIRED"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://id.twitch.tv/oauth2/authorize?response_type=token&client_id=qkxawi9g89zrh5p6kyzzxsysgq7g3h&redirect_uri=https%3A%2F%2Fwww.playcoryphaeus.com/twitch-drops&scope=channel%3Amanage%3Aredemptions+channel%3Aread%3Aredemptions+channel%3Aread%3Asubscriptions+moderator%3Aread%3Achatters+channel%3Aread%3Ahype_train+bits%3Aread",
+                "detailsURL": "https://sites.google.com/view/playcoryphaeus/twitch-drops-info",
+                "endAt": "2026-12-05T16:29:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/707002701_IGDB-120x160.jpg",
+                    "displayName": "Coryphaeus Championships",
+                    "id": "707002701"
+                },
+                "id": "2c61e259-6b2c-4bba-a8fe-708bb6b4b2a2",
+                "name": "December Drops ",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "e3d13beb-c006-481b-af2e-b818ba77ebc3",
+                    "name": "Coryphaeus Corp"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-05T12:30:00Z",
+                "status": "EXPIRED"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://signin.ea.com/p/thirdparty/login?client_id=twitch_client&platformId=twitch",
+                "detailsURL": "https://help.twitch.tv/s/article/mission-based-drops?language=en_US",
+                "endAt": "2026-12-05T16:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1678532194_IGDB-120x160.jpg",
+                    "displayName": "EA Sports College Football 27",
+                    "id": "1678532194"
+                },
+                "id": "5bfe90d4-ed19-4e5d-b8a3-4b125c61aab6",
+                "name": "CFB Live",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "fa395b5e-cadd-47d9-989d-fe511aa3dbb1",
+                    "name": "Electronic Arts"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": true
+                },
+                "startAt": "2026-12-04T17:00:00Z",
+                "status": "EXPIRED"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.riseonlineworld.com/usercp?do=twitch",
+                "detailsURL": "https://www.riseonlineworld.com/usercp?do=twitch",
+                "endAt": "2026-12-05T17:56:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/516588_IGDB-120x160.jpg",
+                    "displayName": "Rise Online",
+                    "id": "516588"
+                },
+                "id": "42da98bd-e9f3-4a46-976d-abb1e8a3b778",
+                "name": "ROW Drop 668",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "3b99ecc6-a283-449c-9de8-dbf12c0cffdf",
+                    "name": "Roko Game Studios"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-04T17:59:00Z",
+                "status": "EXPIRED"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://mobile.riseonlineworld.com/usercp?do=twitch",
+                "detailsURL": "https://mobile.riseonlineworld.com/usercp?do=twitch",
+                "endAt": "2026-12-05T17:56:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/516588_IGDB-120x160.jpg",
+                    "displayName": "Rise Online",
+                    "id": "516588"
+                },
+                "id": "dba1090c-d616-4a75-9f82-18a75aa63325",
+                "name": "Mobile Drop 239",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "3b99ecc6-a283-449c-9de8-dbf12c0cffdf",
+                    "name": "Roko Game Studios"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-04T17:59:00Z",
+                "status": "EXPIRED"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://id.twitch.tv/oauth2/authorize?response_type=token&client_id=qkxawi9g89zrh5p6kyzzxsysgq7g3h&redirect_uri=https%3A%2F%2Fwww.playcoryphaeus.com/twitch-drops&scope=channel%3Amanage%3Aredemptions+channel%3Aread%3Aredemptions+channel%3Aread%3Asubscriptions+moderator%3Aread%3Achatters+channel%3Aread%3Ahype_train+bits%3Aread",
+                "detailsURL": "https://sites.google.com/view/playcoryphaeus/twitch-drops-info",
+                "endAt": "2026-12-05T20:29:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/707002701_IGDB-120x160.jpg",
+                    "displayName": "Coryphaeus Championships",
+                    "id": "707002701"
+                },
+                "id": "5b78df2e-2f25-4f6b-b494-370886b6fefa",
+                "name": "December Drops ",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "e3d13beb-c006-481b-af2e-b818ba77ebc3",
+                    "name": "Coryphaeus Corp"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": false
+                },
+                "startAt": "2026-12-05T16:30:00Z",
+                "status": "EXPIRED"
+            },
+            {
+                "__typename": "DropCampaign",
+                "accountLinkURL": "https://www.warframe.com/user",
+                "detailsURL": "https://forums.warframe.com/topic/1533917-community-stream-schedule-november-30-december-5-2026/",
+                "endAt": "2026-12-05T20:59:59.999Z",
+                "game": {
+                    "__typename": "Game",
+                    "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/66170_IGDB-120x160.jpg",
+                    "displayName": "Warframe",
+                    "id": "66170"
+                },
+                "id": "73c14508-6ddc-48a4-8169-15561d1a8735",
+                "name": "Community Drops #236",
+                "owner": {
+                    "__typename": "Organization",
+                    "id": "ede84f2f-2e8e-47bf-b260-43d2185bb458",
+                    "name": "Digital Extremes"
+                },
+                "self": {
+                    "__typename": "DropCampaignSelfEdge",
+                    "isAccountConnected": true
+                },
+                "startAt": "2026-12-05T19:00:00Z",
+                "status": "EXPIRED"
+            }
+        ],
+        "id": "USER",
+        "login": "testviewer"
+    }
+}

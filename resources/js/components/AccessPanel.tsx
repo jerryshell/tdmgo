@@ -1,0 +1,298 @@
+import { useEffect, useState } from 'react';
+import {
+    AlertDialog,
+    AlertDialogBackdrop,
+    AlertDialogClose,
+    AlertDialogContent,
+    AlertDialogTitle,
+    confirm,
+} from '@ui-sdk/react/alert-dialog';
+import { toast } from '@ui-sdk/react/toast';
+
+import {
+    ActionButton,
+    Badge,
+    FormField,
+    Icon,
+    RoleBadge,
+    cardBody,
+    cardHead,
+    cardRow,
+    field,
+    iconButton,
+    secondaryButton,
+} from './ui';
+import { useT } from '../i18n';
+import { api, type AccessToken } from '../lib/api';
+
+/** Access turns the miner from an open page into one that asks for a token.
+ *
+ * A token's text is kept encrypted beside its digest, so an administrator can
+ * read it and copy it later instead of being shown it once. The digest is what
+ * a request is checked against; the text only answers "what did I give out". */
+export default function AccessPanel() {
+    const t = useT();
+    const [tokens, setTokens] = useState<AccessToken[]>([]);
+    const [name, setName] = useState('');
+    const [role, setRole] = useState<'admin' | 'guest'>('guest');
+    const [revealed, setRevealed] = useState<number | null>(null);
+    const [copied, setCopied] = useState<number | null>(null);
+    const [renaming, setRenaming] = useState<AccessToken | null>(null);
+    const [renameValue, setRenameValue] = useState('');
+    const [failure, setFailure] = useState('');
+
+    const load = async () => {
+        try {
+            const { tokens: fresh } = await api.tokens();
+            setTokens(fresh);
+        } catch (problem) {
+            setFailure(problem instanceof Error && problem.message !== '' ? problem.message : t('games.saveFailed'));
+        }
+    };
+
+    useEffect(() => {
+        void load();
+    }, []);
+
+    const create = async () => {
+        setFailure('');
+
+        try {
+            await api.createToken(name.trim() || t('access.roleGuest'), role);
+            setName('');
+            toast.success(t('access.created'));
+            await load();
+        } catch (problem) {
+            setFailure(problem instanceof Error && problem.message !== '' ? problem.message : t('games.saveFailed'));
+        }
+    };
+
+    const applyRename = async () => {
+        const target = renaming;
+        const next = renameValue.trim();
+
+        if (!target || next === '' || next === target.name) {
+            setRenaming(null);
+
+            return;
+        }
+
+        try {
+            await api.renameToken(target.id, next);
+            setRenaming(null);
+            toast.success(t('access.renamed'));
+            await load();
+        } catch (problem) {
+            setFailure(problem instanceof Error && problem.message !== '' ? problem.message : t('games.saveFailed'));
+            setRenaming(null);
+        }
+    };
+
+    const revoke = async (token: AccessToken) => {
+        const sure = await confirm({
+            title: t('access.revokeConfirm', { name: token.name }),
+            description: t('access.sectionHint'),
+            confirmLabel: t('access.revoke'),
+            cancelLabel: t('common.cancel'),
+        });
+
+        if (!sure) {
+            return;
+        }
+
+        try {
+            await api.revokeToken(token.id);
+            toast.success(t('access.revoked'));
+            await load();
+        } catch (problem) {
+            setFailure(problem instanceof Error && problem.message !== '' ? problem.message : t('games.saveFailed'));
+        }
+    };
+
+    /** A press copies what the button says; the tick answers the press. */
+    const copy = async (id: number, text: string) => {
+        try {
+            await navigator.clipboard.writeText(text);
+            setCopied(id);
+            window.setTimeout(() => setCopied((current) => (current === id ? null : current)), 1500);
+        } catch {
+            setFailure(t('access.copyFailed'));
+        }
+    };
+
+    return (
+        <div>
+            <div className={`flex flex-wrap items-center gap-x-2 ${cardHead}`}>
+                <Badge tone={tokens.length > 0 ? 'success' : 'warn'}>
+                    {tokens.length > 0 ? t('access.enabled') : t('access.open')}
+                </Badge>
+            </div>
+
+            <div className={`grid grid-cols-1 gap-4 sm:grid-cols-[1fr_auto_auto] sm:items-end ${cardBody}`}>
+                <FormField id="token-name" label={t('access.name')} className="min-w-0">
+                    <input
+                        id="token-name"
+                        value={name}
+                        onChange={(event) => setName(event.target.value)}
+                        placeholder={t('access.namePlaceholder')}
+                        className={field}
+                    />
+                </FormField>
+
+                <div>
+                    <span className="mb-1.5 block text-xs font-medium text-ink-soft">{t('access.role')}</span>
+                    <div className="flex gap-2">
+                        {(['admin', 'guest'] as const).map((value) => (
+                            <button
+                                key={value}
+                                type="button"
+                                disabled={tokens.length === 0 && value === 'guest'}
+                                onClick={() => setRole(value)}
+                                aria-pressed={role === value}
+                                className={`rounded-lg border px-3 py-2 text-[13px] transition-colors ${
+                                    role === value
+                                        ? 'border-accent/40 bg-accent-soft font-medium text-accent-ink'
+                                        : 'border-line bg-surface text-ink-soft hover:bg-canvas'
+                                }`}
+                            >
+                                {value === 'admin' ? t('access.roleAdmin') : t('access.roleGuest')}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
+                <ActionButton
+                    variant="primary"
+                    icon="key"
+                    label={t('access.create')}
+                    busyLabel={t('access.creating')}
+                    onClick={() => create()}
+                />
+            </div>
+
+            <p className="px-6 pb-4 text-xs text-ink-faint">
+                {tokens.length === 0
+                    ? t('access.firstIsAdmin')
+                    : role === 'admin'
+                      ? t('access.roleAdminHint')
+                      : t('access.roleGuestHint')}
+            </p>
+
+            {failure ? <p className="border-t border-line-soft px-6 py-3 text-xs text-danger-ink">{failure}</p> : null}
+
+            <AlertDialog
+                open={renaming !== null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setRenaming(null);
+                    }
+                }}
+            >
+                <AlertDialogBackdrop />
+                <AlertDialogContent>
+                    <div className="flex flex-col gap-3">
+                        <AlertDialogTitle>{t('access.renameTitle')}</AlertDialogTitle>
+                        <input
+                            value={renameValue}
+                            onChange={(event) => setRenameValue(event.target.value)}
+                            onKeyDown={(event) => {
+                                if (event.key === 'Enter') {
+                                    event.preventDefault();
+                                    void applyRename();
+                                }
+                            }}
+                            className={field}
+                        />
+                    </div>
+                    <div className="flex justify-end gap-2">
+                        <AlertDialogClose className={secondaryButton}>{t('common.cancel')}</AlertDialogClose>
+                        <ActionButton
+                            variant="primary"
+                            label={t('access.rename')}
+                            busyLabel={t('access.renaming')}
+                            disabled={renameValue.trim() === ''}
+                            focusableWhenDisabled
+                            onClick={() => applyRename()}
+                        />
+                    </div>
+                </AlertDialogContent>
+            </AlertDialog>
+
+            {tokens.length === 0 ? (
+                <p className="border-t border-line-soft px-6 py-5 text-sm text-ink-soft">{t('access.none')}</p>
+            ) : (
+                <ul className="divide-y divide-line-soft border-t border-line-soft">
+                    {tokens.map((token) => (
+                        <li key={token.id} className={`flex flex-wrap items-center gap-2 ${cardRow}`}>
+                            <RoleBadge role={token.role} />
+
+                            <div className="min-w-0 flex-1">
+                                <p className="truncate text-sm font-medium text-ink">{token.name}</p>
+                                {revealed === token.id && token.text ? (
+                                    <code className="mt-1.5 block truncate rounded-md border border-line bg-canvas px-2 py-1 font-mono text-[11px] text-ink-soft select-all">
+                                        {token.text}
+                                    </code>
+                                ) : null}
+                                <p className="mt-0.5 text-xs text-ink-faint tabular-nums">
+                                    {t('access.created_at')} {new Date(token.created_at).toLocaleDateString()} ·{' '}
+                                    {t('access.last_used')}{' '}
+                                    {token.last_used_at
+                                        ? new Date(token.last_used_at).toLocaleString()
+                                        : t('access.never')}
+                                </p>
+                            </div>
+
+                            <button
+                                type="button"
+                                onClick={() => setRevealed(revealed === token.id ? null : token.id)}
+                                aria-expanded={revealed === token.id}
+                                title={t('access.reveal')}
+                                className={`${iconButton} text-ink-faint`}
+                            >
+                                <Icon name="key" className="size-4" />
+                            </button>
+
+                            <button
+                                type="button"
+                                title={t('access.copy')}
+                                onClick={() => void copy(token.id, token.text ?? '')}
+                                className={`${secondaryButton} px-2.5 py-1.5 text-xs disabled:opacity-40`}
+                            >
+                                <Icon name="copy" className="mr-1 inline size-3.5 align-[-2px]" />
+                                {copied === token.id ? t('access.copied') : t('access.copy')}
+                            </button>
+
+                            <button
+                                type="button"
+                                title={t('access.copyLinkHint')}
+                                onClick={() =>
+                                    void copy(token.id, `${window.location.origin}/access?token=${token.text ?? ''}`)
+                                }
+                                className={`${secondaryButton} px-2.5 py-1.5 text-xs disabled:opacity-40`}
+                            >
+                                <Icon name="externalLink" className="mr-1 inline size-3.5 align-[-2px]" />
+                                {t('access.copyLink')}
+                            </button>
+
+                            <ActionButton
+                                className="px-2.5 py-1.5 text-xs"
+                                icon="edit"
+                                label={t('access.rename')}
+                                onClick={() => {
+                                    setRenaming(token);
+                                    setRenameValue(token.name);
+                                }}
+                            />
+                            <ActionButton
+                                className="px-2.5 py-1.5 text-xs"
+                                icon="trash"
+                                label={t('access.revoke')}
+                                onClick={() => revoke(token)}
+                            />
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
+    );
+}

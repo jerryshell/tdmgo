@@ -1,0 +1,345 @@
+package feature_test
+
+import (
+	"errors"
+	"strconv"
+	"testing"
+
+	"go.laravel.com/laraveltest"
+
+	"app/internal/minerapp"
+	"app/models"
+	"app/services"
+	"app/tests"
+)
+
+// defaultAccountID returns the account every install starts with.
+func defaultAccountID(t *testing.T, client *laraveltest.Client) int64 {
+	t.Helper()
+
+	id, err := services.From(client.Context()).Miner.DefaultAccountID(client.Context())
+	if err != nil {
+		t.Fatalf("DefaultAccountID() error = %v", err)
+	}
+
+	return id
+}
+
+// secondAccount creates an account through the API and returns it.
+func secondAccount(t *testing.T, client *laraveltest.Client, name string) models.Account {
+	t.Helper()
+
+	client.PostJSON("/api/accounts", map[string]any{"name": name}).AssertCreated()
+
+	accounts, err := services.From(client.Context()).Miner.Accounts(client.Context())
+	if err != nil {
+		t.Fatalf("Accounts() error = %v", err)
+	}
+
+	for _, account := range accounts {
+		if account.Name == name {
+			return account
+		}
+	}
+
+	t.Fatalf("account %q was not created", name)
+
+	return models.Account{}
+}
+
+// TestTheDefaultAccountIsSeededAndNamed checks the migration seed.
+func TestTheDefaultAccountIsSeededAndNamed(t *testing.T) {
+	client := tests.New(t)
+
+	accounts, err := services.From(client.Context()).Miner.Accounts(client.Context())
+	if err != nil {
+		t.Fatalf("Accounts() error = %v", err)
+	}
+
+	if len(accounts) != 1 || accounts[0].Name != models.DefaultAccountName {
+		t.Fatalf("accounts = %+v, want exactly the default account", accounts)
+	}
+}
+
+// TestAccountsCanBeCreatedRenamedAndDeleted walks the CRUD endpoints.
+func TestAccountsCanBeCreatedRenamedAndDeleted(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	service := services.From(ctx).Miner
+
+	second := secondAccount(t, client, "Second")
+
+	// An empty name is rejected, and so is one another account holds: both are
+	// the caller's mistake, so neither is a server error.
+	client.PostJSON("/api/accounts", map[string]any{"name": ""}).AssertUnprocessable()
+	client.PostJSON("/api/accounts", map[string]any{"name": "Second"}).AssertUnprocessable()
+
+	secondID := strconv.FormatInt(second.ID, 10)
+	client.PutJSON("/api/accounts/"+secondID, map[string]any{"name": "Renamed"}).AssertOK().
+		AssertJSONPath("name", "Renamed")
+
+	// The default account renames freely, and the flag keeps resolving it.
+	defaultID := strconv.FormatInt(defaultAccountID(t, client), 10)
+	client.PutJSON("/api/accounts/"+defaultID, map[string]any{"name": "Main"}).AssertOK().
+		AssertJSONPath("name", "Main")
+	renamedID := strconv.FormatInt(defaultAccountID(t, client), 10)
+	if renamedID != defaultID {
+		t.Fatalf("DefaultAccountID() = %s after the rename, want %s", renamedID, defaultID)
+	}
+
+	if err := service.DeleteAccount(ctx, second.ID); err != nil {
+		t.Fatalf("DeleteAccount() error = %v", err)
+	}
+
+	accounts, err := service.Accounts(ctx)
+	if err != nil {
+		t.Fatalf("Accounts() error = %v", err)
+	}
+
+	if len(accounts) != 1 || accounts[0].Name != "Main" || !accounts[0].IsDefault {
+		t.Fatalf("accounts = %+v, want only the renamed default account", accounts)
+	}
+
+	// A deleted account is gone for the API, too.
+	client.DeleteJSON("/api/accounts/" + secondID).AssertNotFound()
+	client.GetJSON("/api/status?account=" + secondID).AssertNotFound()
+}
+
+// TestDeletingTheDefaultAccountPromotesTheOldestRemaining checks the free
+// deletion: the oldest surviving account takes the default flag in the same
+// step, and the deleted account's jar, settings, and claims are gone.
+func TestDeletingTheDefaultAccountPromotesTheOldestRemaining(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	service := services.From(ctx).Miner
+
+	first := defaultAccountID(t, client)
+	second := secondAccount(t, client, "Second")
+	secondAccount(t, client, "Third")
+
+	// The default account carries data that must go with it.
+	claim := models.Claim{DropID: "drop-1", DropName: "A", Game: "Game"}
+	if err := service.StoreClaims(ctx, first, []models.Claim{claim}); err != nil {
+		t.Fatalf("StoreClaims() error = %v", err)
+	}
+
+	client.DeleteJSON("/api/accounts/"+strconv.FormatInt(first, 10)).AssertOK().AssertJSONPath("ok", true)
+
+	got, err := service.DefaultAccountID(ctx)
+	if err != nil {
+		t.Fatalf("DefaultAccountID() error = %v", err)
+	}
+
+	if got != second.ID {
+		t.Fatalf("DefaultAccountID() = %d, want the oldest remaining account %d", got, second.ID)
+	}
+
+	accounts, err := service.Accounts(ctx)
+	if err != nil {
+		t.Fatalf("Accounts() error = %v", err)
+	}
+
+	if len(accounts) != 2 || accounts[0].Name != "Second" || !accounts[0].IsDefault || accounts[1].Name != "Third" {
+		t.Fatalf("accounts = %+v, want Second promoted ahead of Third", accounts)
+	}
+
+	claims, err := service.Claims(ctx, first, 10)
+	if err != nil {
+		t.Fatalf("Claims() error = %v", err)
+	}
+
+	if len(claims) != 0 {
+		t.Fatalf("the deleted account kept %d claims", len(claims))
+	}
+}
+
+// TestEveryAccountCanBeDeleted checks that zero accounts is a valid state:
+// DefaultAccountID reports not found, JSON endpoints answer 404, and the
+// pages bounce to the account list, which still works and adds accounts.
+func TestEveryAccountCanBeDeleted(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	service := services.From(ctx).Miner
+
+	second := secondAccount(t, client, "Second")
+
+	client.DeleteJSON("/api/accounts/" + strconv.FormatInt(defaultAccountID(t, client), 10)).AssertOK()
+	client.DeleteJSON("/api/accounts/" + strconv.FormatInt(second.ID, 10)).AssertOK()
+
+	if _, err := service.DefaultAccountID(ctx); !errors.Is(err, minerapp.ErrNoAccount) {
+		t.Fatalf("DefaultAccountID() error = %v, want ErrNoAccount", err)
+	}
+
+	for _, path := range []string{"/api/status", "/api/settings", "/api/claims", "/api/diagnostics"} {
+		client.GetJSON(path).AssertNotFound()
+	}
+
+	// Pages bounce to the account list; the list itself still renders.
+	client.Get("/").AssertRedirect("/accounts")
+	client.Get("/settings").AssertRedirect("/accounts")
+	client.Get("/accounts").AssertOK().AssertInertia("Accounts")
+
+	// Adding an account brings the miner back.
+	client.PostJSON("/api/accounts", map[string]any{"name": "Fresh"}).AssertCreated()
+	client.GetJSON("/api/status").AssertOK().AssertJSONPath("state", "logged_out")
+}
+
+// TestSettingsAndClaimsStayPerAccount checks the isolation the account ID buys.
+func TestSettingsAndClaimsStayPerAccount(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	service := services.From(ctx).Miner
+
+	first := defaultAccountID(t, client)
+	second := secondAccount(t, client, "Second").ID
+
+	claim := models.Claim{DropID: "drop-1", DropName: "A", Game: "Game"}
+	if err := service.StoreClaims(ctx, first, []models.Claim{claim}); err != nil {
+		t.Fatalf("StoreClaims() error = %v", err)
+	}
+
+	firstClaims, err := service.Claims(ctx, first, 10)
+	if err != nil {
+		t.Fatalf("Claims() error = %v", err)
+	}
+
+	secondClaims, err := service.Claims(ctx, second, 10)
+	if err != nil {
+		t.Fatalf("Claims() error = %v", err)
+	}
+
+	if len(firstClaims) != 1 || firstClaims[0].DropID != "drop-1" {
+		t.Fatalf("first account claims = %+v, want drop-1", firstClaims)
+	}
+
+	if len(secondClaims) != 0 {
+		t.Fatalf("second account claims = %+v, want none", secondClaims)
+	}
+
+	// A repeated drop ID only collides inside one account, so the second
+	// account can hold the same drop ID.
+	if err := service.StoreClaims(ctx, second, []models.Claim{claim}); err != nil {
+		t.Fatalf("StoreClaims() for the second account error = %v", err)
+	}
+
+	// The API scopes reads with ?account=, defaulting to the first account.
+	client.GetJSON("/api/claims").AssertOK().AssertJSONCount("claims", 1)
+	client.GetJSON("/api/claims?account="+strconv.FormatInt(second, 10)).AssertOK().AssertJSONCount("claims", 1)
+}
+
+// TestStartCoversEveryAccount checks the tick's contract: one Start call
+// mines with every account.
+func TestStartCoversEveryAccount(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	service := services.From(ctx).Miner
+
+	second := secondAccount(t, client, "Second")
+	service.Start(ctx)
+	t.Cleanup(service.Stop)
+
+	for _, id := range []int64{defaultAccountID(t, client), second.ID} {
+		if !service.Running(id) {
+			t.Fatalf("account %d is not running after Start()", id)
+		}
+	}
+
+	service.StopAccount(second.ID)
+
+	if service.Running(second.ID) {
+		t.Fatal("the second account is still running after StopAccount()")
+	}
+}
+
+// TestStartOverZeroAccountsIsQuiet checks that the tick survives a state with
+// no account at all.
+func TestStartOverZeroAccountsIsQuiet(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	service := services.From(ctx).Miner
+
+	service.Start(ctx)
+	service.Stop()
+}
+
+// TestTheAccountsPageRenders checks the route and the JSON list.
+func TestTheAccountsPageRenders(t *testing.T) {
+	client := tests.New(t)
+
+	client.Get("/accounts").AssertOK().AssertInertia("Accounts")
+
+	response := client.GetJSON("/api/accounts").AssertOK()
+	response.AssertJSONCount("accounts", 1)
+	response.AssertJSONPath("accounts.0.name", models.DefaultAccountName)
+	response.AssertJSONPath("accounts.0.default", true)
+}
+
+// TestSharedSettingsReachEveryAccount checks the split: proxy, quality,
+// refresh interval and language belong to the machine, everything else to one
+// account.
+func TestSharedSettingsReachEveryAccount(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	service := services.From(ctx).Miner
+
+	first := defaultAccountID(t, client)
+	second := secondAccount(t, client, "Second").ID
+
+	settings, err := service.Settings(ctx, first)
+	if err != nil {
+		t.Fatalf("Settings() error = %v", err)
+	}
+
+	settings.RefreshInterval = 120
+	settings.ConnectionQuality = 4
+	settings.PriorityMode = "ending_soonest"
+	settings.Priority = []string{"Fortnite"}
+
+	if err := service.UpdateSettings(ctx, first, settings); err != nil {
+		t.Fatalf("UpdateSettings() error = %v", err)
+	}
+
+	shared, err := service.Settings(ctx, second)
+	if err != nil {
+		t.Fatalf("Settings() error = %v", err)
+	}
+
+	if shared.RefreshInterval != 120 || shared.ConnectionQuality != 4 {
+		t.Fatalf("shared settings = %d/%d, want 120/4", shared.RefreshInterval, shared.ConnectionQuality)
+	}
+
+	if shared.PriorityMode != "low_availability" || len(shared.Priority) != 0 {
+		t.Fatalf("per-account settings = %q/%v, want the untouched defaults", shared.PriorityMode, shared.Priority)
+	}
+}
+
+// TestTheLanguageStaysGlobal checks that the interface language is not
+// per-account.
+func TestTheLanguageStaysGlobal(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	service := services.From(ctx).Miner
+
+	settings, err := service.Settings(ctx, defaultAccountID(t, client))
+	if err != nil {
+		t.Fatalf("Settings() error = %v", err)
+	}
+
+	settings.Language = "zh-CN"
+	if err := service.UpdateSettings(ctx, defaultAccountID(t, client), settings); err != nil {
+		t.Fatalf("UpdateSettings() error = %v", err)
+	}
+
+	secondSettings, err := service.Settings(ctx, secondAccount(t, client, "Second").ID)
+	if err != nil {
+		t.Fatalf("Settings() error = %v", err)
+	}
+
+	if secondSettings.Language != "zh-CN" {
+		t.Fatalf("language = %q, want the global zh-CN", secondSettings.Language)
+	}
+
+	if service.Language(ctx) != "zh-CN" {
+		t.Fatalf("Language() = %q, want zh-CN", service.Language(ctx))
+	}
+}

@@ -1,0 +1,347 @@
+package miner
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/url"
+	"strings"
+)
+
+// Inventory is the parsed state of the account's drops.
+type Inventory struct {
+	Campaigns []Campaign
+	// SkippedDetails counts campaigns whose detail query Twitch refused.
+	SkippedDetails int
+}
+
+// FetchInventory loads the in-progress campaigns, the available campaigns, and
+// the details of each campaign.
+func (c *Client) FetchInventory(ctx context.Context) (Inventory, error) {
+	inventoryData, err := c.GQLOne(ctx, opInventory)
+	if err != nil {
+		return Inventory{}, err
+	}
+
+	dashboardData, err := c.GQLOne(ctx, opCampaigns)
+	if err != nil {
+		return Inventory{}, err
+	}
+
+	details, skipped, err := c.fetchCampaignDetails(ctx, dashboardData, inventoryData)
+	if err != nil {
+		return Inventory{}, err
+	}
+
+	campaigns, err := ParseInventoryResponses(inventoryData, dashboardData, details)
+	if err != nil {
+		return Inventory{}, err
+	}
+
+	return Inventory{Campaigns: campaigns, SkippedDetails: skipped}, nil
+}
+
+// ParseInventoryResponses is the pure half of FetchInventory, exported for
+// tests.
+func ParseInventoryResponses(inventory, dashboard map[string]any, details []map[string]any) ([]Campaign, error) {
+	return parseInventory(inventory, dashboard, details)
+}
+
+// fetchCampaignDetails requests the detail object of every active or upcoming
+// campaign, in chunks so each request stays small.
+func (c *Client) fetchCampaignDetails(ctx context.Context, dashboard, inventory map[string]any) (details []map[string]any, skipped int, err error) {
+	userID := c.identity.UserID
+
+	ids := []string{}
+	seen := map[string]bool{}
+
+	collect := func(campaigns []map[string]any) {
+		for _, campaign := range campaigns {
+			id, _ := campaign["id"].(string)
+			if id == "" || seen[id] {
+				continue
+			}
+
+			seen[id] = true
+			ids = append(ids, id)
+		}
+	}
+
+	collect(nestedList(inventory, "currentUser", "inventory", "dropCampaignsInProgress"))
+
+	for _, campaign := range nestedList(dashboard, "currentUser", "dropCampaigns") {
+		status, _ := campaign["status"].(string)
+		if status == "ACTIVE" || status == "UPCOMING" {
+			collect([]map[string]any{campaign})
+		}
+	}
+
+	for start := 0; start < len(ids); start += 10 {
+		end := min(start+10, len(ids))
+
+		ops := make([]gqlOperation, 0, end-start)
+		for _, id := range ids[start:end] {
+			ops = append(ops, opCampaignDetails(userID, id))
+		}
+
+		data, failures, err := c.GQLPartial(ctx, ops...)
+		if err != nil {
+			return nil, skipped, err
+		}
+
+		details = append(details, data...)
+		skipped += len(failures)
+	}
+
+	return details, skipped, nil
+}
+
+// GameDirectory returns live channels that play the given game slug.
+func (c *Client) GameDirectory(ctx context.Context, slug string, limit int) ([]Channel, error) {
+	if limit <= 0 {
+		limit = 30
+	}
+
+	data, err := c.GQLOne(ctx, opGameDirectory(slug, limit))
+	if err != nil {
+		return nil, err
+	}
+
+	game, ok := data["game"].(map[string]any)
+	if !ok || game == nil {
+		return nil, nil
+	}
+
+	streams, _ := nestedMap(game, "streams")
+	channels := []Channel{}
+
+	for _, edge := range listOf(streams["edges"]) {
+		node, ok := edge["node"].(map[string]any)
+		if !ok {
+			continue
+		}
+
+		broadcaster, ok := node["broadcaster"].(map[string]any)
+		if !ok || broadcaster == nil {
+			continue
+		}
+
+		channels = append(channels, Channel{
+			ID:          stringOr(broadcaster["id"]),
+			Login:       stringOr(broadcaster["login"]),
+			DisplayName: stringOr(broadcaster["displayName"]),
+			Game:        parseGame(node["game"]),
+			Viewers:     intOf(node["viewersCount"]),
+			Online:      true,
+		})
+	}
+
+	return channels, nil
+}
+
+// ChannelStream checks whether a channel is live and which game it plays.
+func (c *Client) ChannelStream(ctx context.Context, login string) (Channel, error) {
+	data, err := c.GQLOne(ctx, opStreamInfo(login))
+	if err != nil {
+		return Channel{}, err
+	}
+
+	user, ok := data["user"].(map[string]any)
+	if !ok || user == nil {
+		return Channel{}, errors.New("channel not found")
+	}
+
+	channel := Channel{
+		ID:          stringOr(user["id"]),
+		Login:       stringOr(user["login"]),
+		DisplayName: stringOr(user["displayName"]),
+		Online:      false,
+	}
+
+	if stream, ok := user["stream"].(map[string]any); ok && stream != nil {
+		channel.Online = true
+		channel.Viewers = intOf(stream["viewersCount"])
+		channel.Game = parseGame(stream["game"])
+	}
+
+	return channel, nil
+}
+
+// playbackToken reads the stream playback access token for a channel.
+func (c *Client) playbackToken(ctx context.Context, login string) (value, signature string, err error) {
+	data, err := c.GQLOne(ctx, opPlaybackToken(login))
+	if err != nil {
+		return "", "", err
+	}
+
+	token, ok := data["streamPlaybackAccessToken"].(map[string]any)
+	if !ok || token == nil {
+		return "", "", fmt.Errorf("no playback token for %s", login)
+	}
+
+	return stringOr(token["value"]), stringOr(token["signature"]), nil
+}
+
+// PlaylistURL returns the master playlist URL of a live channel, and the
+// lowest quality variant URL inside it.
+func (c *Client) PlaylistURL(ctx context.Context, login string) (master, variant string, err error) {
+	value, signature, err := c.playbackToken(ctx, login)
+	if err != nil {
+		return "", "", err
+	}
+
+	master = c.usherURL + login + ".m3u8?sig=" +
+		url.QueryEscape(signature) + "&token=" + url.QueryEscape(value)
+
+	body, status, err := c.do(ctx, "GET", master, map[string]string{"Connection": "close"})
+	if err != nil {
+		return "", "", err
+	}
+
+	if status >= 400 {
+		return "", "", fmt.Errorf("playlist request: status %d", status)
+	}
+
+	played := string(body)
+	if strings.HasPrefix(strings.TrimSpace(played), "{") {
+		return "", "", fmt.Errorf("playlist error: %s", truncate(body, 200))
+	}
+
+	lines := strings.Split(played, "\n")
+	for i := len(lines) - 1; i >= 0; i-- {
+		line := strings.TrimSpace(lines[i])
+		if strings.HasPrefix(line, "http") {
+			return master, line, nil
+		}
+	}
+
+	return master, "", errors.New("playlist has no variant")
+}
+
+// SendWatch performs the watch heartbeat for a channel: it reads the variant
+// playlist and sends a HEAD request for each listed segment.
+func (c *Client) SendWatch(ctx context.Context, login string) error {
+	_, variant, err := c.PlaylistURL(ctx, login)
+	if err != nil {
+		return err
+	}
+
+	body, status, err := c.do(ctx, "GET", variant, map[string]string{"Connection": "close"})
+	if err != nil {
+		return err
+	}
+
+	if status >= 400 {
+		return fmt.Errorf("variant request: status %d", status)
+	}
+
+	segments := 0
+	for _, line := range strings.Split(string(body), "\n") {
+		line = strings.TrimSpace(line)
+		if !strings.HasPrefix(line, "http") {
+			continue
+		}
+
+		if _, status, err := c.do(ctx, "HEAD", line, nil); err != nil || status != 200 {
+			if err != nil {
+				return err
+			}
+
+			return fmt.Errorf("segment request: status %d", status)
+		}
+
+		segments++
+	}
+
+	if segments == 0 {
+		return errors.New("variant playlist has no segments")
+	}
+
+	return nil
+}
+
+// AvailableDrops returns the IDs of the campaigns Twitch lists for a channel,
+// which is what the available drops check matches a campaign against.
+func (c *Client) AvailableDrops(ctx context.Context, channelID string) ([]string, error) {
+	data, err := c.GQLOne(ctx, opAvailableDrops(channelID))
+	if err != nil {
+		return nil, err
+	}
+
+	channel, ok := nestedMap(data, "channel")
+	if !ok || channel == nil {
+		return nil, nil
+	}
+
+	ids := []string{}
+	for _, campaign := range listOf(channel["viewerDropCampaigns"]) {
+		if id := stringOr(campaign["id"]); id != "" {
+			ids = append(ids, id)
+		}
+	}
+
+	return ids, nil
+}
+
+// CurrentDrop returns the drop Twitch is counting progress for on a channel.
+// It reports ok=false when no drop is in progress.
+func (c *Client) CurrentDrop(ctx context.Context, channelID string) (dropID string, minutes int, ok bool, err error) {
+	data, err := c.GQLOne(ctx, opCurrentDrop(channelID))
+	if err != nil {
+		return "", 0, false, err
+	}
+
+	session, isMap := nestedMap(data, "currentUser", "dropCurrentSession")
+	if !isMap || session == nil {
+		return "", 0, false, nil
+	}
+
+	dropID = stringOr(session["dropID"])
+	if dropID == "" {
+		return "", 0, false, nil
+	}
+
+	return dropID, intOf(session["currentMinutesWatched"]), true, nil
+}
+
+// DeleteNotification removes an on-site notification, so Twitch stops
+// reminding about a reward that was already collected.
+func (c *Client) DeleteNotification(ctx context.Context, id string) error {
+	if id == "" {
+		return nil
+	}
+
+	_, err := c.GQLOne(ctx, opNotificationsDelete(id))
+
+	return err
+}
+
+// ClaimDrop claims a finished drop. It reports whether the claim succeeded.
+func (c *Client) ClaimDrop(ctx context.Context, claimID string) (bool, error) {
+	data, err := c.GQLOne(ctx, opClaimDrop(claimID))
+	if err != nil {
+		var gqlErr *GQLError
+		if errors.As(err, &gqlErr) {
+			// Twitch still counted the claim when it reports it already happened.
+			for _, message := range gqlErr.Messages {
+				if strings.Contains(message, "ALREADY_CLAIMED") {
+					return true, nil
+				}
+			}
+		}
+
+		return false, err
+	}
+
+	claim, ok := data["claimDropRewards"].(map[string]any)
+	if !ok || claim == nil {
+		return false, nil
+	}
+
+	switch stringOr(claim["status"]) {
+	case "ELIGIBLE_FOR_ALL", "DROP_INSTANCE_ALREADY_CLAIMED":
+		return true, nil
+	default:
+		return false, nil
+	}
+}

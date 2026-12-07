@@ -1,0 +1,402 @@
+# Contributor and agent guide
+
+tdmgo is a Twitch Drops miner written in Go. Users install and run it. This file
+holds what you need to change it. User instructions live in `README.md`.
+
+## The first rule: one fact, one home
+
+This is the project law. Every other rule in this file follows from it.
+
+A fact is a value, a name, a rule, or a reason. One fact has one home. A second
+copy is a bug, because a change reaches one copy and not the other. A comment
+that restates the code is a second copy. A paragraph that repeats `README.md`
+is a second copy. A constant repeated in three pages is a second copy.
+
+Where a fact lives:
+
+| Kind of fact | Home |
+| --- | --- |
+| Install, run, pm2, cookies, configuration, API list, troubleshooting | `README.md` |
+| Layout, developer commands, miner behavior, invariants, conventions | this file |
+| A local rule or a non-obvious reason | the nearest code comment |
+| Screenshots | `docs/` |
+
+The law, applied:
+
+- Before writing, name the home of the fact. If no home fits, put it in the
+  closest one. Never create a third.
+- When a fact changes, change its home and delete every other copy in the same
+  commit. A commit that leaves a stale copy is not finished.
+- A file that needs a fact from another home links to it. It does not repeat it.
+- In code, the home of a value is one declaration. Pages and handlers import
+  it. Two pages with their own copy of the same string is a bug.
+- In the interface, one measurement lives in `resources/js/components/ui.tsx`.
+  A page imports the token and never writes the number again.
+- Review rejects a duplicate fact, a stale copy, and a sentence that restates
+  the code.
+- Delete what is no longer true. An old rule kept "for history" is a trap. Git
+  remembers it.
+- Nothing about the machine this runs on enters the repository. The section
+  below lists what that means.
+
+## Nothing about the person who runs it
+
+This repository is public, and the machine it was built on is not. A fact about
+a deployment never enters it: not in a file, not in a test fixture, not in a
+screenshot, not in a commit message, not in a commit author line. Git keeps a
+message forever, and a force push is the only way back.
+
+Never write:
+
+- A domain, a subdomain, a public address or a certificate name. Use
+  `tdm.example.com`.
+- An IP address, a port forward, or a Cloudflare, proxy or tunnel identifier.
+  Use `203.0.113.7`, the range reserved for documentation.
+- A user name or a home directory. Use `/home/<user>`.
+- A token, a key, a cookie jar, a password, an account login or a user ID.
+- A hostname, a panel URL, a backup path, or the name of a private repository.
+
+The rule covers commit messages and commit authors as much as files. A commit
+that names the deployment is a bug of the same kind as a screenshot that shows
+an account, and it is fixed the same way: rewrite it before anyone reads it.
+
+`README.md`, `deploy/` and the screenshots are read by strangers. Write them for
+a reader whose server is not this one.
+
+## Screenshots
+
+A screenshot sits in a public README, so it follows four rules. `npm run
+screenshots` enforces all four, and `scripts/screenshots.mjs` holds the numbers:
+the size budget, the colour count, the frame sizes and the list of pages.
+
+- The interface is in English.
+- The account is gone. The script reads the login and the user ID from
+  `/api/status` and replaces them with `demo`, then refuses to write a frame in
+  which either one survives. Real identifiers never enter the repository, not
+  even in the capture script.
+- The frame is one viewport, not the whole page, because the inventory runs to
+  thousands of pixels.
+- The file is compressed for a README, not archived at full quality.
+
+The script writes into `docs/`, which is the only home for screenshots, and
+`README.md` embeds them from there. Run it after a change that a screenshot
+shows, so the picture and the interface stay the same fact.
+
+## Layout
+
+- `miner/`: the engine. It imports no part of the web framework, so its tests
+  run with plain `go test`.
+  - `client.go`: token validation, GraphQL transport, rate limits, retries.
+  - `gql_ops.go`: operations and persisted-query hashes, copied from
+    upstream TwitchDropsMiner. Update a hash when Twitch rotates it.
+  - `api.go`: typed Twitch calls (inventory, details, directory, playback
+    token, watch heartbeat, claim, current drop).
+  - `inventory.go`: maps Twitch JSON onto the `model.go` types.
+  - `engine.go`: the state machine. Refresh, rank, channel pick, heartbeat,
+    progress, claim. Settings, priority modes, claim dedupe and `OnClaim` live
+    here.
+  - `cookies.go`: reads the aiohttp cookie jar.
+  - `login.go`: the Twitch device-code login and the token revoke.
+  - `log.go`: ring buffer and watchers for the log stream.
+  - `websocket.go`: live connection pool for drop progress, claims, notifications, and
+    channel state.
+  - `testdata/`: captured GraphQL fixtures.
+- Settings hold `Proxy`, which the client and the websocket dialer both use for
+  every request. It applies on the next login or reload, which is what the
+  Refresh button does.
+- `internal/access/`: the guard. Token minting and digests, the cookie, the
+  role split, and the refusal lines fail2ban reads.
+- `internal/minerapp/service.go`: application layer. Manages one engine per
+  account, builds each client from the account's stored cookie jar, starts and
+  stops the engines, persists per-account settings and claims, and answers the
+  handlers with snapshots.
+- `internal/minerapp/accounts.go`: account CRUD with default-account
+  resolution and promotion, and the dashboard overview.
+- `internal/minerapp/jars.go`: the `account_jars` store: read, store, delete,
+  and the diagnostics facts.
+- `internal/minerapp/runtime.go`: one account's engine, log buffer, and mining
+  loop.
+- `handlers/`: one package per page, plus `api/` for the JSON endpoints and
+  `gate/` for the page a caller without a token lands on.
+- `routes/web.go` renders Inertia pages. `routes/api.go` serves `/api/*`.
+- `resources/js/pages/`: Dashboard, Inventory, Games, Logs, Settings.
+- `resources/js/lib/api.ts`: typed client for `/api/*`. Components use ui-sdk
+  and Tailwind.
+- `resources/js/lang/index.ts`: the message catalog. `en` holds the keys and every
+  other language is typed as `Record<MessageKey, string>`, so a missing or stale
+  key fails the build. Add a language to `languages`, `languageNames` and the
+  backend `miner.Settings` allowed set.
+- `resources/js/i18n.tsx`: the provider and the `useT()` hook.
+- `database/migrations/`: sessions, cache, jobs, and the miner tables
+  (`settings`, `claims`).
+- `tests/feature/`: HTTP tests through `tests.New(t)`. Without `DATABASE_URL`
+  the suite uses the app's SQLite database.
+
+## Commands
+
+Developer commands only. Build, run and pm2 steps live in `README.md`.
+
+- Tests: `go test -race ./...`
+- Vet and format: `go vet ./...`, `gofmt -w .`
+- Frontend checks: `npm run check`, then `npm run check:fix` to apply.
+
+## How the miner works
+
+1. Login reads `auth-token` from the stored cookie jar and asks
+   `id.twitch.tv/oauth2/validate` which account it belongs to. A 401 logs the
+   miner out and waits for a new jar. The interface can also sign in with the
+   Twitch device-code flow: the miner asks for a code, polls for the grant, and
+   writes the synthesized jar; signing out revokes the token and removes the
+   jar. One device login runs at a time. The device grant is issued to Twitch's
+   public clients only, and Twitch refuses it for the Android app client this
+   miner sends to GraphQL, so the login asks as the mobile web client with that
+   client's user agent, origin and referer. The token a grant returns carries no
+   client of ours, which is why it works with the GraphQL client as a pasted
+   browser jar does.
+2. Inventory comes from three GraphQL calls: campaigns in progress, the drops
+   dashboard, and one detail query for each active or upcoming campaign. A
+   detail query that Twitch refuses is skipped. A campaign Twitch still lists as
+   in progress is kept even when its status says expired, so its unclaimed drops
+   can be claimed. A "service error" or "PersistedQueryNotFound" is retried
+   once; "service timeout", "request cancelled", "service unavailable" and
+   "context deadline exceeded" are retried on the request loop's later
+   attempts; a "server error" keeps the response with the error path set to
+   nil, so one broken field does not fail the whole call.
+3. Each refresh ranks the campaigns that can still be earned: the priority list
+   in the user's order, then the selected mode. The list accepts any game name,
+   even one without a campaign right now. A campaign that cannot pay out for this
+   account is never mined: an unlinked one, or a badge and emote campaign while
+   `EnableBadgesEmotes` is off. The engine walks the list until a campaign has a
+   live channel. A special game is earned in a channel that plays any game.
+4. Mining is a playlist heartbeat. Every 20 seconds the engine asks for a
+   playback token, fetches a variant playlist, and sends a HEAD request for each
+   segment, which is what Twitch counts as watching. The same beat reads the
+   current drop back from GraphQL.
+5. A drop is claimed only when Twitch issues a `dropInstanceID`, and each drop
+   ID is claimed once. Drops Twitch grants by itself appear as a claim-state
+   flip and are recorded once, on the flip. A drop that runs
+   `MaxExtraMinutes` past its requirement without confirmation is given up on
+   until the next refresh, so the miner does not wait for minutes that never
+   arrive.
+6. Claim events reach storage through `EngineOptions.OnClaim`, never through
+   log text.
+6a. While signed in, a pool of websockets to `wss://pubsub-edge.twitch.tv/v1`
+   subscribes to `user-drop-events`, `onsite-notifications`, and one pair of
+   topics per tracked channel (`video-playback-by-id`,
+   `broadcast-settings-update`). Twitch allows 50 topics per connection, so the
+   pool opens one connection per 50 topics, up to eight; the account topics
+   always live on the first connection. Progress minutes arrive in real time, a
+   `drop-claim` event claims the drop at once instead of waiting for a refresh,
+   and a drop reward reminder forces a refresh and deletes the notification.
+   Liveness comes from a ping every 3 minutes with a 10 second pong timeout,
+   never from a read deadline, because Twitch is silent while a drop is not
+   progressing.
+6b. Each refresh rebuilds the tracked channel set: the channels a ranked campaign
+   names, or the busiest channels of its game, capped at `maxTrackedChannels`.
+   The cap is the topic budget of the eight-connection pool, the same 199
+   channels upstream reaches. The engine picks the best tracked channel, so
+   leaving one costs no request. The dashboard lists the set; a manual switch is
+   accepted only for a live channel that can earn a ranked campaign. A channel
+   that goes offline, or that switches to another game, is left at once. Only a
+   channel that is not being watched can trigger a switch, because a viewer
+   change on the watched channel is not news and would loop. A stream-up event
+   waits `onlineDelay` (two minutes) and a real stream check before the channel
+   counts as online, because Twitch sends the event before the stream is live;
+   a stream-down cancels the pending check and takes the channel offline at
+   once. When `AvailableDropsCheck` is on, a channel only survives the scan
+   after Twitch lists the campaign among the ones the channel can pay out.
+7. Two rate limits keep Twitch happy: 5 requests per second for GraphQL and 20
+   per second for playlist traffic.
+8. Failed steps back off from 15 seconds up to 5 minutes. The wait ends early
+   when the miner stops.
+9. One Service runs one engine per account. Claims and the cookie jar belong
+   to the account. The jar lives in the `account_jars` table, never in a file
+   and never on `models.Account` JSON. Settings split by what they describe.
+   The proxy, the stream quality, the refresh interval, the interface language
+   and the device ID describe this machine and its network, so they are shared:
+   they live in the settings bucket of account ID 0, which no account row
+   occupies, and a save deletes the copy an older version left in the account
+   bucket. Ranking, the priority list, the excluded games, badge campaigns and
+   the available-drops check describe one Twitch account, so each account keeps
+   its own. A shared save reaches every running engine. The `is_default` flag names the account the
+   interface opens; every account, the default one included, can be deleted,
+   and deleting the default promotes the oldest remaining account in the same
+   transaction. Zero accounts is a valid state: `DefaultAccountID` returns a
+   not-found error, JSON endpoints answer 404, and pages bounce to the
+   Accounts page. `Start` starts every account, and one account stops alone.
+   A device-code login runs one at a time across all accounts and signs in the
+   account it started for. N engines are N times the Twitch traffic from one
+   IP: each engine keeps its own rate limiters, and there is no global
+   limiter. Jars live only in the `account_jars` table: login is a pasted jar
+   or the device-code flow, and no code reads a jar file from disk. A
+   `DefaultAccountID` error other than not-found means the database is not
+   ready (a fresh install before `migrate`).
+
+10. Access control. `internal/access` guards every route in the global stack.
+    With no token stored the miner is open, which is the local default. The
+    first token closes it: that token is forced to admin and its response
+    carries the session cookie, so the person who turns access on is not the
+    first one locked out. A token's text is `tdmgo_admin_` or `tdmgo_guest_`
+    plus 160 random bits, shown once and stored only as a SHA-256 digest. The
+    browser keeps that digest in an HttpOnly cookie named after it, and scripts
+    send the text as `Authorization: Bearer`. That cookie is exempt from
+    `EncryptCookies`, because the guard reads it before the web stack runs and
+    an encrypted value cannot be compared. A guest may read and nothing else:
+    a write from a guest is 403. Every refusal writes one line, shaped
+    `access denied ip=<host> reason=<why> path=<path>`, because fail2ban reads
+    those lines; six refusals from one address add a ten-minute 429. The system
+    log repeats warnings and errors on stderr, so the lines reach the pm2 log
+    file the filter reads. Behind a proxy the client address comes from
+    `CF-Connecting-IP`, then `X-Forwarded-For`, then `X-Real-IP`, and only when
+    the peer is local or private.
+
+## Releasing
+
+The project owner says "release". That means three steps, in this order:
+
+1. Pick the version: the next tag above the last one, `vMAJOR.MINOR.PATCH`.
+2. `git tag -a vX.Y.Z -m "vX.Y.Z"` and `git push origin vX.Y.Z`.
+3. Watch the Release workflow. It builds and attaches every archive.
+
+`.github/workflows/release.yml` holds the matrix and the archive layout, so this
+file does not repeat them. A release build stamps the tag into the binary:
+`GET /api/diagnostics` reports it, and a binary built from a checkout reports
+`(devel)`.
+
+The migration history is one file, `2026_12_07_000000_init`. A schema change is
+a new migration beside it, never an edit to it: installs already recorded it.
+
+## Guards
+
+Each rule in "How the miner works" has a test. This list maps a rule to the test
+that fails when it breaks, without restating the rule.
+
+- Rule 1, a rejected token logs out: `miner/client_test.go`.
+- Rule 2, one refused detail does not stop a refresh: `miner/client_test.go`.
+- Rule 2, transient GQL errors retry and a server error keeps partial data:
+  `miner/client_test.go`.
+- Rule 3, a campaign without a stream does not idle the miner:
+  `miner/channel_pick_test.go`.
+- Rule 3, a campaign that cannot pay out is never mined: `miner/choose_test.go`.
+- Rule 3, a special game is earned in any channel: `miner/choose_test.go`.
+- Rule 3, the priority list keeps the user's order: `miner/choose_test.go`.
+- Rule 6b, a manual switch needs a live channel that earns a campaign:
+  `miner/engine_test.go`.
+- Rule 6a, the connection pool grows with the topic count and subscribes each
+  topic once: `miner/websocket_test.go`.
+- Rule 6b, the tracked channel cap fills the pool exactly: `miner/websocket_test.go`.
+- Rule 6b, a stream-up event waits for the real stream check: `miner/channel_pick_test.go`.
+- Rule 6b, the available drops check filters the scan: `miner/channel_pick_test.go`.
+- Rule 5, an overrunning drop is dropped until the next refresh:
+  `miner/engine_test.go`.
+- Rule 4, a channel that stops reporting drops is left:
+  `miner/engine_test.go`.
+- Rule 5, a claim needs an issued ID and happens once: `miner/engine_test.go`.
+- Rule 5, a grant is counted once: `miner/engine_test.go`.
+- Rule 8, backoff growth and early exit on stop: `miner/engine_test.go`.
+- Rule 9, `Start` covers every account and one account stops alone:
+  `tests/feature/accounts_test.go`.
+- Rule 9, settings and claims stay per account: `tests/feature/accounts_test.go`.
+- Rule 9, the language is stored once for all accounts:
+  `tests/feature/accounts_test.go`.
+- Rule 9, a shared setting reaches every account and a per-account setting does
+  not: `tests/feature/accounts_test.go`.
+- Rule 9, the default account can be renamed, and deleting it promotes the
+  oldest remaining account: `tests/feature/accounts_test.go`.
+- Rule 9, zero accounts is a valid state, and the first new account becomes
+  the default: `tests/feature/accounts_test.go`.
+- Rule 9, a jar is stored once per account, never serialized, and logout
+  clears the row: `tests/feature/jars_test.go`.
+- Rule 9, the database file that stores jars is tightened to mode `0600`:
+  `database/migrations/migrations_test.go`.
+- Rule 9, a claim write is stamped with its account:
+  `internal/minerapp/service_test.go`.
+- Snapshots copy their data, so readers never race the writer:
+  `miner/engine_test.go`.
+- A claim write uses the application context, and a panicking handler is
+  recovered: `internal/minerapp/service_test.go`, `miner/engine_test.go`.
+- A slow log watcher cannot block the engine: `miner/log_test.go`.
+- A pasted jar is validated before it replaces the working one:
+  `miner/client_test.go`, `tests/feature/jars_test.go`.
+- The device login signs the miner in and a sign-out revokes and clears the
+  jar row: `tests/feature/device_login_test.go`.
+- No HTTP failure stays silent: `tests/feature/logging_test.go`.
+- A refused paste logs without the body: `tests/feature/logging_test.go`.
+- Account CRUD and the default promotion log into the system stream:
+  `tests/feature/logging_test.go`.
+- Rule 10, the miner is open until a token exists: `tests/feature/access_test.go`.
+- Rule 10, the first token is admin and signs its creator in:
+  `tests/feature/access_test.go`.
+- Rule 10, a guest reads and cannot write: `tests/feature/access_test.go`.
+- Rule 10, a refusal answers 401 and logs a line fail2ban can read:
+  `tests/feature/access_test.go`.
+- Rule 10, a token can be renamed without disturbing its text:
+  `tests/feature/access_test.go`.
+- Rule 10, a link hands its token to the sign-in page, and the address keeps
+  it so a reload does not lose it: `tests/feature/access_test.go`.
+- Rule 10, a refused sign-in is counted and blocked like any other refusal:
+  `tests/feature/access_test.go`.
+
+## Secrets
+
+A cookie jar is a credential, and so is the SQLite database now that jars live
+in it: the migration sets its file to mode `0600` and every start tightens it
+again. Never print the token or jar contents, never paste them into an issue,
+never add them to a test fixture. Diagnostics report the jar's byte size and
+update time, never the contents. Where the files live and what is ignored is
+listed in `README.md`.
+
+## Logging
+
+Every critical path logs one line, so a bug report can be reconstructed from
+the log stream alone. This is a project rule, not a preference.
+
+- Levels: `INFO` for state transitions and lifecycle events, `CALL` for
+  per-beat details, `WARNING` for refused or degraded operations, `ERROR`
+  for failures that need attention.
+- Account events log into the account's own stream. Cross-account events
+  (account CRUD, failed HTTP requests, boot facts) log into the system
+  stream, account `0`, read with `GET /api/logs?account=0`.
+- One line per event: what happened, to what, and the numbers (bytes,
+  minutes, status). A refused paste explains itself without echoing the
+  body; the token and jar contents never reach a log line.
+- A critical path that fails silently is a bug: validation refusals, jar
+  stores and deletes, login outcomes, default promotion, backoff,
+  reconnects, and failed HTTP requests all log.
+
+The HTTP failure middleware lives in `internal/httplog`; the guard tests in
+`tests/feature/logging_test.go`.
+
+## Conventions
+
+- Check the installed framework docs first. Never guess Laravel for Go APIs from
+  Laravel PHP or other Go frameworks. Use the `writing-laravel-go-apps` skill to
+  find the exact Markdown docs for the installed `go.laravel.com` version.
+- Match the sibling files before adding code. Keep folders by domain. Keep a
+  model's policy beside the model. Group small sets of events or listeners
+  instead of giving each type its own file.
+- Keep handlers lean and resource-oriented, using standard actions (`Index`,
+  `Show`, `Store`, `Update`, `Destroy`). When an operation does not fit those
+  verbs, make a focused sub-resource package.
+- Write direct, idiomatic Go. Prefer clear domain names, short functions, and
+  shallow structure over speculative abstraction. Comment the non-obvious
+  reason, never the code itself.
+- Test app behavior, not framework behavior. Use HTTP feature tests for
+  endpoints and direct tests for jobs, listeners, and engine rules.
+- Write documentation, code comments, and commit messages in English.
+
+## Skills
+
+Load the skill under `.agents/skills/` that matches your task:
+
+- `writing-laravel-go-apps`: version-matched framework docs, structure,
+  handlers, Go style.
+- `database-and-models`: models, queries, relationships, migrations, factories.
+- `validation-and-input`: `r.Validate`, `r.Query`, `validation.For`, custom
+  rules.
+- `auth-and-authorization`: sessions, `models.CurrentUser`, `auth.Ability`.
+- `queues-and-workflows`: jobs, workflows, events, listeners, scheduled tasks.
+- `testing-laravel-go-apps`: feature tests, factories, fakes, scheduled code.
+- `inertia-frontend`: Inertia pages, forms, shared props, Vite Plus assets.
+- `upgrading-laravel-go`: upgrading `go.laravel.com` and applying upstream
+  changes.

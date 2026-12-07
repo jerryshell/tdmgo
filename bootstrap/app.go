@@ -1,0 +1,139 @@
+package bootstrap
+
+import (
+	"context"
+	"strings"
+	"time"
+
+	laravel "go.laravel.com"
+	"go.laravel.com/auth"
+	"go.laravel.com/config"
+	"go.laravel.com/db"
+	"go.laravel.com/db/sqlite"
+	"go.laravel.com/inertia"
+	"go.laravel.com/middleware"
+	"go.laravel.com/web"
+
+	"app/commands"
+	"app/database/migrations"
+	"app/database/schema"
+	"app/database/seeders"
+	"app/handlers/gate"
+	"app/internal/access"
+	"app/internal/compress"
+	"app/internal/httplog"
+	"app/jobs"
+	"app/listeners"
+	"app/miner"
+	"app/models"
+	"app/resources"
+	"app/routes"
+	"app/services"
+)
+
+func Options() laravel.Options {
+	return laravel.Options{
+		Routes: laravel.Routes{
+			Web:      routes.Web,
+			API:      routes.API,
+			Channels: routes.Channels,
+			Health:   "/up",
+		},
+		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
+			// The miner is reached from the local machine and from the LAN,
+			// so accept common local hosts in addition to APP_URL.
+			hosts := strings.TrimPrefix(strings.TrimPrefix(cfg.App.URL, "http://"), "https://")
+			if host, _, ok := strings.Cut(hosts, ":"); ok {
+				hosts = host
+			}
+
+			m.Replace(middleware.TrustHosts{Hosts: []string{
+				"localhost", "127.0.0.1", "::1", hosts, "*." + hosts,
+			}})
+
+			// JSON pages are polled and large, so gzip them for every route.
+			m.Global.Append(compress.Middleware{})
+
+			// The guard runs before anything else answers: a request without a
+			// valid token never reaches a handler.
+			m.Global.Append(access.Middleware{})
+			m.Global.Append(httplog.Middleware{})
+
+			// The access cookie carries the digest of a token, and the guard
+			// reads it before the web stack runs, so it stays plain: encrypting
+			// it would hand the guard a value it cannot compare.
+			// Both are plain on purpose: the guard reads the access cookie before
+			// the web stack runs, and the sign-in page's language is written by a
+			// script that has no key.
+			m.Web.Replace(middleware.EncryptCookies{Except: []string{access.CookieName, gate.LanguageCookie}})
+
+			m.Web.Append(auth.Session[models.User]{})
+
+			m.Web.Append(inertia.Middleware{
+				Share:     share,
+				ErrorPage: "Error",
+			})
+		},
+		Views: resources.Views,
+
+		Drivers:    []db.Driver{sqlite.Driver},
+		Migrations: migrations.All,
+		Schema:     schema.Dumps,
+		Seeders:    seeders.All,
+
+		Commands:  commands.All,
+		Schedule:  commands.Schedule,
+		Listeners: listeners.All,
+		Jobs:      jobs.All,
+
+		Services: laravel.BuildServices(services.New),
+
+		Ticks: []laravel.Tick{
+			{
+				Name:        "miner-run",
+				Every:       time.Hour,
+				Immediately: true,
+				Run:         runMiner,
+			},
+		},
+	}
+}
+
+// runMiner starts the mining engine and keeps it running. The tick returns
+// at once; the engine owns its own goroutine and stops when the process ends.
+func runMiner(ctx context.Context) error {
+	// A token whose text this key cannot read cannot be handed out again, so it
+	// is revoked at boot and replaced, never carried along.
+	if revoked, ok := access.PurgeUnreadable(ctx); ok {
+		services.From(ctx).Miner.SystemLog().Warn(
+			"%d access token(s) revoked: their text cannot be read with this key; create a new one",
+			revoked,
+		)
+	}
+
+	services.From(ctx).Miner.Start(ctx)
+
+	return nil
+}
+
+func share(r *web.Request) (inertia.Props, error) {
+	service := services.From(r).Miner
+
+	// The language is shared with every page, so the interface can translate
+	// without each handler passing it along. A reader's own choice, kept in a
+	// cookie, wins over the stored setting: it needs no permission and it
+	// follows the person, not the account.
+	language := service.Language(r)
+	if cookie, err := r.Cookie(gate.LanguageCookie); err == nil && miner.KnownLanguage(cookie.Value) {
+		language = cookie.Value
+	}
+
+	// The account summaries feed the switcher and the dashboard strip.
+	return inertia.Props{
+		"name":     config.From(r).App.Name,
+		"access":   access.Shared(r),
+		"status":   r.Session().Get("status"),
+		"language": language,
+		"accounts": service.Overview(r),
+	}, nil
+}

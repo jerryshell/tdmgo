@@ -1,0 +1,397 @@
+package miner
+
+import (
+	"context"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+func TestPickAnyChannelFallsBackWhenTheTopCampaignHasNoStream(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+
+		if strings.Contains(string(body), "slug-live") {
+			_, _ = w.Write([]byte(`[{"data": {"game": {"streams": {"edges": [
+				{"node": {
+					"broadcaster": {"id": "1", "login": "live_channel", "displayName": "Live Channel"},
+					"game": {"id": "2", "name": "Live Game", "slug": "slug-live"},
+					"viewersCount": 42
+				}}
+			]}}}}]`))
+
+			return
+		}
+
+		// The dead campaign's game has no live stream.
+		_, _ = w.Write([]byte(`[{"data": {"game": {"streams": {"edges": []}}}}]`))
+	}))
+	defer server.Close()
+
+	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
+	client.gqlURL = server.URL
+
+	engine := NewEngine(EngineOptions{Settings: Settings{PriorityMode: PriorityEndingSoonest}})
+	dead := testCampaign("dead", "Dead Game", 30*time.Minute, 120, 0)
+	live := testCampaign("live", "Live Game", 60*time.Minute, 120, 0)
+	engine.ranked = []Campaign{dead, live}
+
+	channel, campaign, drop, err := engine.pickAnyChannel(context.Background(), client)
+	if err != nil {
+		t.Fatalf("pickAnyChannel() error = %v", err)
+	}
+
+	if channel == nil || campaign == nil || drop == nil {
+		t.Fatalf("pickAnyChannel() = %v, %v, %v, want the live campaign", channel, campaign, drop)
+	}
+
+	if campaign.ID != "live" || channel.Login != "live_channel" {
+		t.Fatalf("picked campaign %q on channel %q, want the live one", campaign.ID, channel.Login)
+	}
+}
+
+func TestPickAnyChannelReportsNoStreamWhenEveryCampaignIsOffline(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`[{"data": {"game": {"streams": {"edges": []}}}}]`))
+	}))
+	defer server.Close()
+
+	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
+	client.gqlURL = server.URL
+
+	engine := NewEngine(EngineOptions{})
+	engine.ranked = []Campaign{
+		testCampaign("one", "One", 30*time.Minute, 120, 0),
+		testCampaign("two", "Two", 60*time.Minute, 120, 0),
+	}
+
+	channel, campaign, drop, err := engine.pickAnyChannel(context.Background(), client)
+	if err != nil {
+		t.Fatalf("pickAnyChannel() error = %v", err)
+	}
+
+	if channel != nil || campaign != nil || drop != nil {
+		t.Fatalf("pickAnyChannel() = %v, %v, %v, want nothing", channel, campaign, drop)
+	}
+}
+
+func TestAChannelThatSwitchedGameIsLeft(t *testing.T) {
+	t.Parallel()
+
+	engine := NewEngine(EngineOptions{})
+	now := time.Now()
+
+	active := Campaign{
+		ID: "campaign-1", Game: Game{ID: "1", Name: "Fortnite", Slug: "fortnite"},
+		Status: "ACTIVE", Linked: true, StartsAt: now.Add(-time.Hour), EndsAt: now.Add(time.Hour),
+		Drops: []Drop{{ID: "drop-1", StartsAt: now.Add(-time.Hour), EndsAt: now.Add(time.Hour), RequiredMinutes: 60}},
+	}
+
+	watched := Channel{
+		ID: "1", Login: "someone", DisplayName: "Someone",
+		Game: Game{ID: "1", Name: "Fortnite", Slug: "fortnite"}, Online: true, Viewers: 500,
+	}
+
+	engine.campaign = &active
+	engine.channel = &watched
+	engine.channels = map[string]Channel{watched.ID: watched}
+
+	// The channel starts streaming another game, with no slug, so it can no
+	// longer earn the campaign.
+	engine.ChannelGame(Channel{ID: "1", Game: Game{ID: "2", Name: "Chess"}})
+
+	if !engine.takeSwitchRequest() {
+		t.Fatal("the engine did not ask for another channel after the game change")
+	}
+
+	// The recorded channel carries the new game with no slug, so it can no
+	// longer earn the campaign.
+	recorded, ok := engine.channels[watched.ID]
+	if !ok {
+		t.Fatal("the channel disappeared from the tracked set")
+	}
+
+	if recorded.Game.Name != "Chess" {
+		t.Fatalf("recorded game = %q, want Chess", recorded.Game.Name)
+	}
+
+	if engine.channelEarns(recorded, active) {
+		t.Fatal("a channel that switched game must not earn the campaign")
+	}
+}
+
+func TestAStreamUpEventConfirmsTheStreamBeforeItCounts(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+
+		if strings.Contains(string(body), "VideoPlayerStreamInfoOverlayChannel") {
+			_, _ = w.Write([]byte(`[{"data": {"user": {
+				"id": "2", "login": "better", "displayName": "Better",
+				"stream": {"id": "9", "viewersCount": 100,
+					"game": {"id": "2", "displayName": "Overwatch", "slug": "overwatch"}}
+			}}}]`))
+
+			return
+		}
+
+		_, _ = w.Write([]byte(`[{"data": {}}]`))
+	}))
+	defer server.Close()
+
+	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
+	client.gqlURL = server.URL
+
+	engine := NewEngine(EngineOptions{
+		Settings: Settings{
+			PriorityMode: PriorityEndingSoonest,
+			Priority:     []string{"Overwatch", "Fortnite"},
+		},
+		OnlineDelay: 20 * time.Millisecond,
+	})
+	engine.client = client
+
+	// The watched channel plays the second game on the priority list.
+	watched := Channel{
+		ID: "1", Online: true, Viewers: 500,
+		Game: Game{ID: "1", Name: "Fortnite", Slug: "fortnite"},
+	}
+	// This one plays the first game, so it outranks the watched channel once it
+	// is really live.
+	better := Channel{
+		ID: "2", Login: "better", DisplayName: "Better",
+		Game: Game{ID: "2", Name: "Overwatch", Slug: "overwatch"},
+	}
+
+	engine.channel = &watched
+	engine.channels = map[string]Channel{watched.ID: watched, better.ID: better}
+
+	engine.ChannelState(Channel{ID: better.ID, Online: true})
+
+	if tracked(engine, better.ID).Online {
+		t.Fatal("a stream-up event marked the channel online at once")
+	}
+
+	waitFor(t, func() bool { return tracked(engine, better.ID).Online })
+
+	if got := tracked(engine, better.ID).Viewers; got != 100 {
+		t.Fatalf("viewers = %d, want the checked stream's 100", got)
+	}
+
+	if !engine.takeSwitchRequest() {
+		t.Fatal("the confirmed channel did not ask for a switch")
+	}
+}
+
+// tracked returns a copy of a tracked channel, so a test never reads the
+// engine's map without its lock.
+func tracked(engine *Engine, id string) Channel {
+	for _, channel := range engine.Channels() {
+		if channel.ID == id {
+			return channel
+		}
+	}
+
+	return Channel{}
+}
+
+func TestAStreamDownEventCancelsThePendingCheck(t *testing.T) {
+	t.Parallel()
+
+	var checks atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		checks.Add(1)
+		_, _ = w.Write([]byte(`[{"data": {}}]`))
+	}))
+	defer server.Close()
+
+	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
+	client.gqlURL = server.URL
+
+	engine := NewEngine(EngineOptions{OnlineDelay: 40 * time.Millisecond})
+	engine.client = client
+
+	channel := Channel{ID: "1", Login: "one", DisplayName: "One"}
+	engine.channels = map[string]Channel{channel.ID: channel}
+
+	engine.ChannelState(Channel{ID: channel.ID, Online: true})
+	engine.ChannelState(Channel{ID: channel.ID, Online: false})
+
+	// Longer than the delay: the check must never run.
+	time.Sleep(150 * time.Millisecond)
+
+	if tracked(engine, channel.ID).Online {
+		t.Fatal("the channel came online after its stream ended")
+	}
+
+	if checks.Load() != 0 {
+		t.Fatalf("stream checks = %d, want 0", checks.Load())
+	}
+}
+
+func TestAWatchedChannelGoingOfflineAsksForASwitch(t *testing.T) {
+	t.Parallel()
+
+	engine := NewEngine(EngineOptions{})
+
+	watched := Channel{ID: "1", DisplayName: "Someone", Online: true, Game: Game{ID: "1", Name: "Fortnite", Slug: "fortnite"}}
+
+	engine.channel = &watched
+	engine.channels = map[string]Channel{watched.ID: watched}
+
+	engine.ChannelState(Channel{ID: "1", Online: false})
+
+	if !engine.takeSwitchRequest() {
+		t.Fatal("the watched channel going offline did not ask for a switch")
+	}
+}
+
+func TestALowerPriorityChannelDoesNotAskForASwitch(t *testing.T) {
+	t.Parallel()
+
+	engine := NewEngine(EngineOptions{Settings: Settings{
+		PriorityMode: PriorityEndingSoonest,
+		Priority:     []string{"Overwatch", "Fortnite"},
+	}})
+
+	watched := Channel{ID: "1", Online: true, Viewers: 100, Game: Game{ID: "1", Name: "Overwatch", Slug: "overwatch"}}
+	other := Channel{ID: "2", Online: true, Viewers: 900, Game: Game{ID: "2", Name: "Fortnite", Slug: "fortnite"}}
+
+	engine.channel = &watched
+	engine.channels = map[string]Channel{watched.ID: watched, other.ID: other}
+
+	// More viewers, but a lower priority game: no switch.
+	engine.ChannelState(other)
+
+	if engine.takeSwitchRequest() {
+		t.Fatal("a lower priority channel asked for a switch")
+	}
+}
+
+func TestAViewerChangeOnTheWatchedChannelDoesNotSwitch(t *testing.T) {
+	t.Parallel()
+
+	engine := NewEngine(EngineOptions{})
+
+	watched := Channel{
+		ID: "1", DisplayName: "Someone", Online: true, Viewers: 500,
+		Game: Game{ID: "1", Name: "Fortnite", Slug: "fortnite"},
+	}
+
+	engine.channel = &watched
+	engine.channels = map[string]Channel{watched.ID: watched}
+
+	// The event payload carries no game, only the viewer count.
+	engine.ChannelState(Channel{ID: "1", Online: true, Viewers: 900})
+
+	if engine.takeSwitchRequest() {
+		t.Fatal("a viewer change on the watched channel asked for a switch")
+	}
+
+	engine.ChannelState(Channel{ID: "1", Online: true, Viewers: 900})
+
+	if engine.takeSwitchRequest() {
+		t.Fatal("a second viewer change asked for a switch")
+	}
+}
+
+func TestTheAvailableDropsCheckFiltersChannels(t *testing.T) {
+	t.Parallel()
+
+	newServer := func(calls *atomic.Int32) *httptest.Server {
+		return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			calls.Add(1)
+
+			body, _ := io.ReadAll(r.Body)
+
+			if strings.Contains(string(body), "DropsHighlightService_AvailableDrops") {
+				// Only the busy channel pays out the campaign.
+				if strings.Contains(string(body), `"channelID":"1"`) {
+					_, _ = w.Write([]byte(`[{"data": {"channel": {"viewerDropCampaigns": [{"id": "campaign-1"}]}}}]`))
+
+					return
+				}
+
+				_, _ = w.Write([]byte(`[{"data": {"channel": {"viewerDropCampaigns": []}}}]`))
+
+				return
+			}
+
+			_, _ = w.Write([]byte(`[{"data": {"game": {"streams": {"edges": [
+				{"node": {
+					"broadcaster": {"id": "2", "login": "quiet", "displayName": "Quiet"},
+					"game": {"id": "9", "displayName": "Game", "slug": "game"},
+					"viewersCount": 10
+				}},
+				{"node": {
+					"broadcaster": {"id": "1", "login": "busy", "displayName": "Busy"},
+					"game": {"id": "9", "displayName": "Game", "slug": "game"},
+					"viewersCount": 50
+				}}
+			]}}}}]`))
+		}))
+	}
+
+	campaign := testCampaign("campaign-1", "Game", 60*time.Minute, 60, 0)
+
+	// With the setting off, the channels pass as they are and no check runs.
+	var offCalls atomic.Int32
+	offServer := newServer(&offCalls)
+	defer offServer.Close()
+
+	offClient := NewClient("token", ClientOptions{HTTPClient: offServer.Client()})
+	offClient.gqlURL = offServer.URL
+
+	engine := NewEngine(EngineOptions{Settings: Settings{PriorityMode: PriorityEndingSoonest}})
+	engine.client = offClient
+
+	channels, err := engine.channelsForCampaign(context.Background(), offClient, campaign)
+	if err != nil {
+		t.Fatalf("channelsForCampaign() error = %v", err)
+	}
+
+	if len(channels) != 2 {
+		t.Fatalf("channels = %d, want both without the check", len(channels))
+	}
+
+	if offCalls.Load() != 1 {
+		t.Fatalf("requests = %d, want the directory call only", offCalls.Load())
+	}
+
+	// With the setting on, only the channel Twitch lists the campaign under
+	// survives, and the check costs one call per candidate.
+	var onCalls atomic.Int32
+	onServer := newServer(&onCalls)
+	defer onServer.Close()
+
+	onClient := NewClient("token", ClientOptions{HTTPClient: onServer.Client()})
+	onClient.gqlURL = onServer.URL
+
+	engine = NewEngine(EngineOptions{Settings: Settings{
+		PriorityMode:        PriorityEndingSoonest,
+		AvailableDropsCheck: true,
+	}})
+	engine.client = onClient
+
+	channels, err = engine.channelsForCampaign(context.Background(), onClient, campaign)
+	if err != nil {
+		t.Fatalf("channelsForCampaign() error = %v", err)
+	}
+
+	if len(channels) != 1 || channels[0].Login != "busy" {
+		t.Fatalf("channels = %v, want only the paying channel", channels)
+	}
+
+	if onCalls.Load() != 3 {
+		t.Fatalf("requests = %d, want the directory plus one check per channel", onCalls.Load())
+	}
+}

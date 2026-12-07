@@ -1,0 +1,2059 @@
+package miner
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/url"
+	"slices"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Interface languages.
+const (
+	LanguageEnglish = "en"
+	LanguageChinese = "zh-CN"
+)
+
+// DefaultLanguage is the language used before one is picked.
+const DefaultLanguage = LanguageEnglish
+
+// KnownLanguage reports whether an interface language exists. One list decides,
+// so a new language is added in one place.
+func KnownLanguage(code string) bool {
+	switch code {
+	case LanguageEnglish, LanguageChinese:
+		return true
+	default:
+		return false
+	}
+}
+
+// Priority modes decide which campaign the miner works on first. They match the
+// upstream Python miner.
+const (
+	// PriorityEndingSoonest works on the campaign that ends first.
+	PriorityEndingSoonest = "ending_soonest"
+	// PriorityLowAvailability works on the campaign with the least time left
+	// for the minutes it still needs.
+	PriorityLowAvailability = "low_availability"
+	// PriorityOnly works only on games the user marked as priority.
+	PriorityOnly = "priority_only"
+)
+
+// States reported by the engine.
+const (
+	StateLoggedOut = "logged_out"
+	StateIdle      = "idle"
+	StateFetching  = "fetching"
+	StateWatching  = "watching"
+	StatePaused    = "paused"
+	StateError     = "error"
+)
+
+// Errors a manual channel switch can report.
+var (
+	// ErrChannelUnknown reports a channel the engine does not track.
+	ErrChannelUnknown = errors.New("channel is not tracked")
+	// ErrChannelOffline reports a tracked channel that is not live.
+	ErrChannelOffline = errors.New("channel is offline")
+	// ErrChannelNoCampaign reports a live channel that cannot progress any
+	// campaign the settings allow.
+	ErrChannelNoCampaign = errors.New("no campaign can be earned on this channel")
+)
+
+// Settings are the user-chosen mining options.
+type Settings struct {
+	PriorityMode        string   `json:"priority_mode"`
+	Language            string   `json:"language"`
+	Proxy               string   `json:"proxy"`
+	Priority            []string `json:"priority"`
+	Exclude             []string `json:"exclude"`
+	EnableBadgesEmotes  bool     `json:"enable_badges_emotes"`
+	AvailableDropsCheck bool     `json:"available_drops_check"`
+	ConnectionQuality   int      `json:"connection_quality"`
+	RefreshInterval     int      `json:"refresh_interval"`
+}
+
+// DefaultSettings returns the settings a new install starts with.
+func DefaultSettings() Settings {
+	return Settings{
+		PriorityMode:       PriorityLowAvailability,
+		Language:           DefaultLanguage,
+		Proxy:              "",
+		Priority:           []string{},
+		Exclude:            []string{},
+		EnableBadgesEmotes: false,
+		ConnectionQuality:  1,
+		RefreshInterval:    60,
+	}
+}
+
+// Normalize fills in missing or invalid values.
+func (s Settings) Normalize() Settings {
+	out := s
+
+	switch out.PriorityMode {
+	case PriorityEndingSoonest, PriorityLowAvailability, PriorityOnly:
+	default:
+		out.PriorityMode = PriorityLowAvailability
+	}
+
+	if out.RefreshInterval < 15 {
+		out.RefreshInterval = 60
+	}
+
+	if out.ConnectionQuality < 1 {
+		out.ConnectionQuality = 1
+	}
+
+	if out.ConnectionQuality > 6 {
+		out.ConnectionQuality = 6
+	}
+
+	if !KnownLanguage(out.Language) {
+		out.Language = LanguageEnglish
+	}
+
+	if out.Proxy != "" {
+		if parsed, err := url.Parse(out.Proxy); err != nil || parsed.Host == "" {
+			out.Proxy = ""
+		}
+	}
+
+	if out.Priority == nil {
+		out.Priority = []string{}
+	}
+
+	if out.Exclude == nil {
+		out.Exclude = []string{}
+	}
+
+	return out
+}
+
+// Snapshot is a copy of the engine state for the web UI.
+type Snapshot struct {
+	State         string     `json:"state"`
+	Detail        string     `json:"detail"`
+	Login         string     `json:"login"`
+	UserID        string     `json:"user_id"`
+	Channel       *Channel   `json:"channel"`
+	Campaign      *Campaign  `json:"campaign"`
+	Drop          *Drop      `json:"drop"`
+	Campaigns     []Campaign `json:"campaigns"`
+	Games         []Game     `json:"games"`
+	ClaimedTotal  int        `json:"claimed_total"`
+	ClaimedToday  int        `json:"claimed_today"`
+	LastHeartbeat time.Time  `json:"last_heartbeat"`
+	LastRefresh   time.Time  `json:"last_refresh"`
+	LastError     string     `json:"last_error"`
+	Paused        bool       `json:"paused"`
+	Settings      Settings   `json:"settings"`
+	UpdatedAt     time.Time  `json:"updated_at"`
+}
+
+// ClaimEvent describes a drop the engine claimed.
+type ClaimEvent struct {
+	DropID     string    `json:"drop_id"`
+	DropName   string    `json:"drop_name"`
+	CampaignID string    `json:"campaign_id"`
+	Game       string    `json:"game"`
+	Rewards    string    `json:"rewards"`
+	ClaimedAt  time.Time `json:"claimed_at"`
+}
+
+// Engine runs the miner state machine. It is safe for concurrent use.
+type Engine struct {
+	client *Client
+
+	mu            sync.RWMutex
+	settings      Settings
+	state         string
+	detail        string
+	identity      Identity
+	campaigns     []Campaign
+	ranked        []Campaign
+	channel       *Channel
+	campaign      *Campaign
+	drop          *Drop
+	claimedTotal  int
+	claimedToday  int
+	claimedDay    string
+	lastHeartbeat time.Time
+	lastRefresh   time.Time
+	lastError     string
+	paused        bool
+
+	onClaim func(ClaimEvent)
+	// claimedIDs holds the drop IDs already claimed, so a re-login or a
+	// refresh cannot count the same drop twice.
+	claimedIDs map[string]bool
+	// previousClaimed holds the claim state seen at the last refresh.
+	previousClaimed map[string]bool
+	progressMisses  int
+	channels        map[string]Channel
+	pendingOnline   map[string]*time.Timer
+	// onlineDelay is how long a stream-up event waits before the channel is
+	// checked for real.
+	onlineDelay     time.Duration
+	switchRequested bool
+	// live is the websocket the engine owns, nil while signed out.
+	live     *Websocket
+	liveCtx  context.Context
+	liveStop context.CancelFunc
+	failures int
+
+	log *LogBuffer
+
+	wake chan struct{}
+}
+
+// EngineOptions configures an Engine.
+type EngineOptions struct {
+	// Client is a validated Twitch client. It may be nil, as when the app
+	// starts without valid cookies.
+	Client *Client
+	// Settings are normalized before they reach the engine.
+	Settings Settings
+	// Log receives engine messages. A new buffer is created when nil.
+	Log *LogBuffer
+	// OnClaim is called after a drop is claimed. It may be nil.
+	OnClaim func(ClaimEvent)
+	// OnlineDelay overrides how long a stream-up event waits before the
+	// channel is checked for real. Zero uses the production delay.
+	OnlineDelay time.Duration
+}
+
+// defaultOnlineDelay is how long a stream-up event waits before the channel is
+// checked for real.
+const defaultOnlineDelay = 2 * time.Minute
+
+// NewEngine returns an engine in the idle state.
+func NewEngine(opts EngineOptions) *Engine {
+	logBuffer := opts.Log
+	if logBuffer == nil {
+		logBuffer = NewLogBuffer(500)
+	}
+
+	onlineDelay := opts.OnlineDelay
+	if onlineDelay <= 0 {
+		onlineDelay = defaultOnlineDelay
+	}
+
+	engine := &Engine{
+		client:          opts.Client,
+		settings:        opts.Settings.Normalize(),
+		state:           StateLoggedOut,
+		detail:          "waiting for login",
+		log:             logBuffer,
+		wake:            make(chan struct{}, 1),
+		onClaim:         opts.OnClaim,
+		claimedIDs:      map[string]bool{},
+		previousClaimed: map[string]bool{},
+		pendingOnline:   map[string]*time.Timer{},
+		onlineDelay:     onlineDelay,
+	}
+
+	if opts.Client != nil {
+		engine.identity = opts.Client.Identity()
+		if engine.identity.UserID != "" {
+			engine.state = StateIdle
+			engine.detail = "ready"
+		}
+	}
+
+	return engine
+}
+
+// Log returns the engine's log buffer.
+func (e *Engine) Log() *LogBuffer { return e.log }
+
+// Client returns the Twitch client, which is nil before login.
+func (e *Engine) Client() *Client {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+
+	return e.client
+}
+
+// SetClient installs a validated client and clears the previous inventory.
+func (e *Engine) SetClient(client *Client) {
+	e.mu.Lock()
+	e.client = client
+	e.identity = client.Identity()
+	e.state = StateIdle
+	e.detail = "ready"
+	e.lastError = ""
+	e.campaigns = nil
+	e.ranked = nil
+	e.campaign = nil
+	e.drop = nil
+	e.channel = nil
+	e.channels = map[string]Channel{}
+	e.clearPendingOnlineLocked()
+	// A new client may be a new account, so the next step must refresh at once
+	// instead of waiting for the interval.
+	e.lastRefresh = time.Time{}
+	e.mu.Unlock()
+
+	e.log.Info("login successful, user ID: %s", client.Identity().UserID)
+
+	// The subscription carries the account's token and user ID, so a new login
+	// replaces the old connection.
+	e.startLive(e.runContext())
+	e.setTopics()
+
+	e.Kick()
+}
+
+// runContext returns the context Run was given, or a plain one before it runs.
+func (e *Engine) runContext() context.Context {
+	e.mu.RLock()
+	ctx := e.liveCtx
+	e.mu.RUnlock()
+
+	if ctx == nil {
+		return context.Background()
+	}
+
+	return ctx
+}
+
+// SetLoggedOut records that no valid client is available.
+func (e *Engine) SetLoggedOut(reason string) {
+	e.mu.Lock()
+	e.client = nil
+	e.identity = Identity{}
+	e.state = StateLoggedOut
+	e.detail = reason
+	e.channel = nil
+	e.channels = map[string]Channel{}
+	e.clearPendingOnlineLocked()
+	e.mu.Unlock()
+
+	e.stopLive()
+	e.log.Warn("not logged in: %s", reason)
+}
+
+// Settings returns the current settings.
+func (e *Engine) Settings() Settings {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+
+	return e.settings
+}
+
+// UpdateSettings replaces the settings and wakes the engine so the change
+// takes effect at once.
+func (e *Engine) UpdateSettings(settings Settings) {
+	normalized := settings.Normalize()
+
+	e.mu.Lock()
+	e.settings = normalized
+	// The ranking depends on the settings, so refresh on the next step instead
+	// of waiting for the interval.
+	e.lastRefresh = time.Time{}
+	e.mu.Unlock()
+
+	e.log.Info("settings updated: mode=%s priority=%s exclude=%s", normalized.PriorityMode,
+		strings.Join(normalized.Priority, ","), strings.Join(normalized.Exclude, ","))
+	e.Kick()
+}
+
+// Pause stops mining but keeps the last inventory.
+func (e *Engine) Pause() {
+	e.mu.Lock()
+	e.paused = true
+	e.state = StatePaused
+	e.detail = "paused"
+	e.mu.Unlock()
+
+	e.log.Info("miner paused")
+	e.Kick()
+}
+
+// Resume continues mining.
+func (e *Engine) Resume() {
+	e.mu.Lock()
+	e.paused = false
+	e.state = StateIdle
+	e.detail = "resuming"
+	e.mu.Unlock()
+
+	e.log.Info("miner resumed")
+	e.Kick()
+}
+
+// Paused reports whether the engine is paused.
+func (e *Engine) Paused() bool {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+
+	return e.paused
+}
+
+// Kick wakes the engine loop so it re-evaluates its work.
+func (e *Engine) Kick() {
+	select {
+	case e.wake <- struct{}{}:
+	default:
+	}
+}
+
+// Snapshot returns a copy of the current state.
+func (e *Engine) Snapshot() Snapshot {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+
+	snapshot := Snapshot{
+		State:         e.state,
+		Detail:        e.detail,
+		Login:         e.identity.Login,
+		UserID:        e.identity.UserID,
+		Campaigns:     cloneCampaigns(e.campaigns),
+		ClaimedTotal:  e.claimedTotal,
+		ClaimedToday:  e.claimedToday,
+		LastHeartbeat: e.lastHeartbeat,
+		LastRefresh:   e.lastRefresh,
+		LastError:     e.lastError,
+		Paused:        e.paused,
+		Settings:      e.settings,
+		UpdatedAt:     time.Now(),
+	}
+
+	if e.channel != nil {
+		channel := *e.channel
+		snapshot.Channel = &channel
+	}
+
+	if e.campaign != nil {
+		campaign := *e.campaign
+		campaign.Drops = append([]Drop(nil), e.campaign.Drops...)
+		snapshot.Campaign = &campaign
+	}
+
+	if e.drop != nil {
+		drop := *e.drop
+		snapshot.Drop = &drop
+	}
+
+	snapshot.Games = collectGames(e.campaigns)
+
+	return snapshot
+}
+
+// cloneCampaigns copies campaigns and their drop slices, so a snapshot stays
+// valid while the engine writes progress into its own copies.
+func cloneCampaigns(campaigns []Campaign) []Campaign {
+	if campaigns == nil {
+		return nil
+	}
+
+	out := make([]Campaign, len(campaigns))
+	for index, campaign := range campaigns {
+		out[index] = campaign
+		out[index].Drops = append([]Drop(nil), campaign.Drops...)
+	}
+
+	return out
+}
+
+func collectGames(campaigns []Campaign) []Game {
+	seen := map[string]bool{}
+	games := []Game{}
+
+	for _, campaign := range campaigns {
+		if campaign.Game.Name == "" || seen[campaign.Game.Name] {
+			continue
+		}
+
+		seen[campaign.Game.Name] = true
+		games = append(games, campaign.Game)
+	}
+
+	sort.Slice(games, func(i, j int) bool { return games[i].Name < games[j].Name })
+
+	return games
+}
+
+// Run mines until ctx ends.
+func (e *Engine) Run(ctx context.Context) {
+	e.startLive(ctx)
+
+	for ctx.Err() == nil {
+		select {
+		case <-ctx.Done():
+			return
+		default:
+		}
+
+		err := e.step(ctx)
+		if err == nil {
+			e.failures = 0
+		} else {
+			if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+				return
+			}
+
+			e.fail(ctx, err)
+		}
+
+		if !e.sleep(ctx, 3*time.Second) {
+			return
+		}
+	}
+}
+
+// startLive opens the account's websocket, replacing any previous connection.
+func (e *Engine) startLive(ctx context.Context) {
+	e.stopLive()
+
+	client := e.Client()
+	if client == nil {
+		return
+	}
+
+	identity := client.Identity()
+	if identity.UserID == "" {
+		return
+	}
+
+	liveCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
+	socket := NewWebsocket(WebsocketOptions{
+		Token:  client.Token(),
+		UserID: identity.UserID,
+		On:     e,
+		Log:    e.log,
+		Proxy:  e.Settings().Proxy,
+	})
+
+	e.mu.Lock()
+	e.live = socket
+	e.liveCtx = liveCtx
+	e.liveStop = cancel
+	e.mu.Unlock()
+
+	go socket.Run(liveCtx)
+}
+
+// stopLive closes the account's websocket, if one is open.
+func (e *Engine) stopLive() {
+	e.mu.Lock()
+	socket, cancel := e.live, e.liveStop
+	e.live, e.liveStop, e.liveCtx = nil, nil, nil
+	e.mu.Unlock()
+
+	if cancel != nil {
+		cancel()
+	}
+
+	_ = socket
+}
+
+// setTopics pushes the tracked channel list to the websocket.
+func (e *Engine) setTopics() {
+	e.mu.RLock()
+	socket := e.live
+	e.mu.RUnlock()
+
+	if socket != nil {
+		socket.SetTopics(e.channelIDs())
+	}
+}
+
+// sleep waits for delay, or until Kick is called. It reports false when the
+// context ended.
+func (e *Engine) sleep(ctx context.Context, delay time.Duration) bool {
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
+
+	select {
+	case <-ctx.Done():
+		return false
+	case <-timer.C:
+		return true
+	case <-e.wake:
+		return true
+	}
+}
+
+func (e *Engine) step(ctx context.Context) error {
+	if e.Paused() {
+		e.setState(StatePaused, "paused")
+		e.sleep(ctx, 15*time.Second)
+
+		return nil
+	}
+
+	client := e.Client()
+	if client == nil {
+		e.setState(StateLoggedOut, "waiting for a cookie jar")
+		e.sleep(ctx, 30*time.Second)
+
+		return nil
+	}
+
+	if e.needsRefresh() {
+		return e.refresh(ctx, client)
+	}
+
+	campaign, _ := e.activeCampaign()
+	if campaign == nil {
+		e.setState(StateIdle, "no campaign available")
+		e.clearWatching()
+		e.sleep(ctx, 30*time.Second)
+
+		return nil
+	}
+
+	switchRequested := e.takeSwitchRequest()
+
+	channel := e.watchingChannel()
+	if !switchRequested && channel != nil && e.channelEarns(*channel, *campaign) {
+		return e.mine(ctx, client)
+	}
+
+	// A tracked channel that a live event says is online comes first, so a
+	// channel switch costs no GraphQL call.
+	next, nextCampaign, drop := e.bestTrackedChannel()
+	if next == nil {
+		var err error
+
+		next, nextCampaign, drop, err = e.pickAnyChannel(ctx, client)
+		if err != nil {
+			return err
+		}
+	}
+
+	if next == nil {
+		e.setState(StateIdle, "no live channel found")
+		e.clearWatching()
+		e.sleep(ctx, 60*time.Second)
+
+		return nil
+	}
+
+	e.switchChannel(*next, *nextCampaign, drop)
+
+	return e.mine(ctx, client)
+}
+
+func (e *Engine) setState(state, detail string) {
+	e.mu.Lock()
+	changed := e.state != state || e.detail != detail
+	e.state = state
+	e.detail = detail
+	e.mu.Unlock()
+
+	// Log each change, so the state trail survives a bug report.
+	if changed {
+		e.log.Info("state: %s (%s)", state, detail)
+	}
+}
+
+func (e *Engine) fail(ctx context.Context, err error) {
+	e.log.Error("%s", err.Error())
+
+	if errors.Is(err, ErrUnauthorized) {
+		e.SetLoggedOut("Twitch rejected the token; paste a new cookie jar")
+
+		return
+	}
+
+	e.mu.Lock()
+	e.state = StateError
+	e.detail = err.Error()
+	e.lastError = err.Error()
+	e.mu.Unlock()
+
+	// Back off so a failing endpoint is not hammered during an outage.
+	e.failures++
+	e.sleep(ctx, failureBackoff(e.failures))
+}
+
+func failureBackoff(failures int) time.Duration {
+	const (
+		base = 15 * time.Second
+		max  = 5 * time.Minute
+	)
+
+	if failures < 1 {
+		return base
+	}
+
+	delay := base
+	for range failures - 1 {
+		delay *= 2
+		if delay >= max {
+			return max
+		}
+	}
+
+	return delay
+}
+
+func (e *Engine) needsRefresh() bool {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+
+	if e.lastRefresh.IsZero() {
+		return true
+	}
+
+	return time.Since(e.lastRefresh) >= time.Duration(e.settings.RefreshInterval)*time.Second
+}
+
+func (e *Engine) watchingChannel() *Channel {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+
+	if e.channel == nil {
+		return nil
+	}
+
+	channel := *e.channel
+
+	return &channel
+}
+
+func (e *Engine) activeCampaign() (*Campaign, *Drop) {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+
+	if e.campaign == nil {
+		return nil, nil
+	}
+
+	campaign := *e.campaign
+	campaign.Drops = append([]Drop(nil), e.campaign.Drops...)
+
+	var drop *Drop
+	if e.drop != nil {
+		copied := *e.drop
+		drop = &copied
+	}
+
+	return &campaign, drop
+}
+
+func (e *Engine) clearWatching() {
+	e.mu.Lock()
+	e.channel = nil
+	e.drop = nil
+	e.mu.Unlock()
+}
+
+// channelEarns reports whether the campaign can be progressed on the channel.
+func (e *Engine) channelEarns(channel Channel, campaign Campaign) bool {
+	if !campaign.CanEarn(time.Now()) {
+		return false
+	}
+
+	if len(campaign.AllowChannels) == 0 {
+		if campaign.Game.IsSpecial() {
+			return true
+		}
+
+		// A channel whose game is not known cannot earn a plain campaign, so a
+		// game change on the channel parks the miner until it switches.
+		if channel.Game.ID != "" && campaign.Game.ID != "" {
+			return channel.Game.ID == campaign.Game.ID
+		}
+
+		return channel.Game.Slug != "" && channel.Game.Slug == campaign.Game.Slug
+	}
+
+	for _, allowed := range campaign.AllowChannels {
+		if allowed.ID == channel.ID {
+			return true
+		}
+	}
+
+	return false
+}
+
+// gatherChannels rebuilds the tracked channel set from the ranked campaigns,
+// so a channel that no longer qualifies drops out of the websocket
+// subscription.
+func (e *Engine) gatherChannels(ctx context.Context, client *Client, ranked []Campaign) {
+	fresh := map[string]Channel{}
+
+	for _, campaign := range ranked {
+		if len(fresh) >= maxTrackedChannels {
+			break
+		}
+
+		channels, err := e.channelsForCampaign(ctx, client, campaign)
+		if err != nil {
+			e.log.Warn("channel scan for %s failed: %s", campaign.Game.Name, err.Error())
+
+			continue
+		}
+
+		for _, channel := range channels {
+			if len(fresh) >= maxTrackedChannels {
+				break
+			}
+
+			if _, exists := fresh[channel.ID]; exists {
+				continue
+			}
+
+			fresh[channel.ID] = channel
+		}
+	}
+
+	// The channel being watched stays tracked even when the scan missed it, so
+	// its events keep arriving until the next refresh replaces it.
+	e.mu.Lock()
+	// The tracked set was rebuilt, so delayed checks for dropped channels have
+	// nothing left to confirm.
+	e.clearPendingOnlineLocked()
+
+	if watching := e.channel; watching != nil {
+		if _, exists := fresh[watching.ID]; !exists {
+			// The watching channel takes precedence over a scanned one, so the
+			// pool stays within its topic budget.
+			if len(fresh) >= maxTrackedChannels {
+				for id := range fresh {
+					delete(fresh, id)
+
+					break
+				}
+			}
+
+			fresh[watching.ID] = *watching
+		}
+	}
+
+	e.channels = fresh
+	e.mu.Unlock()
+
+	e.setTopics()
+
+	e.log.Call("tracking %d channel(s) for drop progress", len(fresh))
+}
+
+// channelsForCampaign returns the live channels a campaign can be earned on: the
+// channels it names, or the busiest channels of its game.
+func (e *Engine) channelsForCampaign(ctx context.Context, client *Client, campaign Campaign) ([]Channel, error) {
+	if len(campaign.AllowChannels) > 0 {
+		candidates := campaign.AllowChannels
+		if len(candidates) > 4 {
+			candidates = candidates[:4]
+		}
+
+		out := make([]Channel, 0, len(candidates))
+
+		for _, candidate := range candidates {
+			channel, err := client.ChannelStream(ctx, candidate.Login)
+			if err != nil || !channel.Online {
+				continue
+			}
+
+			channel.Game = campaign.Game
+			channel.ACL = true
+
+			if !e.available(ctx, client, campaign, channel) {
+				continue
+			}
+
+			out = append(out, channel)
+		}
+
+		return out, nil
+	}
+
+	if campaign.Game.Slug == "" {
+		return nil, nil
+	}
+
+	channels, err := client.GameDirectory(ctx, campaign.Game.Slug, 10)
+	if err != nil {
+		return nil, err
+	}
+
+	sort.SliceStable(channels, func(i, j int) bool {
+		return channels[i].Viewers > channels[j].Viewers
+	})
+
+	if len(channels) > 3 {
+		channels = channels[:3]
+	}
+
+	for index := range channels {
+		channels[index].Game = campaign.Game
+	}
+
+	return e.filterAvailable(ctx, client, campaign, channels), nil
+}
+
+// available reports whether Twitch lists the campaign among the ones a channel
+// can pay out. The call costs one GraphQL request per channel, so it runs only
+// when the setting is on.
+func (e *Engine) available(ctx context.Context, client *Client, campaign Campaign, channel Channel) bool {
+	if !e.Settings().AvailableDropsCheck {
+		return true
+	}
+
+	ids, err := client.AvailableDrops(ctx, channel.ID)
+	if err != nil {
+		e.log.Warn("available drops check for %s failed: %s", channel.Login, err.Error())
+
+		return false
+	}
+
+	return slices.Contains(ids, campaign.ID)
+}
+
+// filterAvailable keeps the channels the available drops check approves.
+func (e *Engine) filterAvailable(ctx context.Context, client *Client, campaign Campaign, channels []Channel) []Channel {
+	if !e.Settings().AvailableDropsCheck {
+		return channels
+	}
+
+	kept := make([]Channel, 0, len(channels))
+	for _, channel := range channels {
+		if e.available(ctx, client, campaign, channel) {
+			kept = append(kept, channel)
+		}
+	}
+
+	return kept
+}
+
+// refresh fetches the inventory, claims finished drops, and selects the
+// campaign to work on.
+func (e *Engine) refresh(ctx context.Context, client *Client) error {
+	e.setState(StateFetching, "fetching campaigns")
+	e.log.Info("fetching inventory")
+
+	inventory, err := client.FetchInventory(ctx)
+	if err != nil {
+		return err
+	}
+
+	e.log.Info("inventory: %d campaign(s)", len(inventory.Campaigns))
+
+	if inventory.SkippedDetails > 0 {
+		e.log.Warn("%d campaign detail(s) were unavailable and were skipped", inventory.SkippedDetails)
+	}
+
+	claimed := e.claimFinished(ctx, client, inventory.Campaigns)
+
+	granted := e.grantedSinceInventory(inventory.Campaigns)
+	for _, event := range granted {
+		e.log.Info("drop granted: %s (%s)", event.DropName, event.Game)
+	}
+
+	total := claimed + len(granted)
+	if total > 0 {
+		e.noteClaims(total)
+	}
+
+	// A refresh forgives a drop that ran over its minutes, because Twitch may
+	// have confirmed it in the meantime.
+	for index := range inventory.Campaigns {
+		for dropIndex := range inventory.Campaigns[index].Drops {
+			inventory.Campaigns[index].Drops[dropIndex].OverrunMinutes = 0
+		}
+	}
+
+	ranked := e.rankedCampaigns(inventory.Campaigns)
+	campaign, drop := e.chooseCampaign(inventory.Campaigns)
+
+	e.gatherChannels(ctx, client, ranked)
+
+	e.mu.Lock()
+	e.campaigns = inventory.Campaigns
+	e.ranked = ranked
+	e.campaign = campaign
+	e.drop = drop
+	e.lastRefresh = time.Now()
+	e.lastError = ""
+	if campaign != nil {
+		e.detail = fmt.Sprintf("working on %s", campaign.Game.Name)
+	} else {
+		e.detail = "no campaign available"
+	}
+	e.mu.Unlock()
+
+	if campaign != nil {
+		e.log.Info("campaign selected: %s (%s), %d minute(s) remaining",
+			campaign.Name, campaign.Game.Name, campaign.RemainingMinutes())
+	} else {
+		e.log.Info("no campaign can be progressed right now")
+	}
+
+	return nil
+}
+
+// grantedSinceInventory reports the drops that became claimed since the last
+// refresh and emits them through onClaim. A drop seen for the first time is
+// recorded as a baseline, not reported, so a restart does not replay history.
+func (e *Engine) grantedSinceInventory(campaigns []Campaign) []ClaimEvent {
+	e.mu.Lock()
+	previous := e.previousClaimed
+	state := make(map[string]bool, len(previous))
+
+	var events []ClaimEvent
+
+	for _, campaign := range campaigns {
+		for _, drop := range campaign.Drops {
+			state[drop.ID] = drop.Claimed
+
+			wasClaimed, seen := previous[drop.ID]
+			if !seen || wasClaimed || !drop.Claimed {
+				continue
+			}
+
+			if !e.markClaimedLocked(drop.ID) {
+				continue
+			}
+
+			events = append(events, ClaimEvent{
+				DropID:     drop.ID,
+				DropName:   drop.Name,
+				CampaignID: campaign.ID,
+				Game:       campaign.Game.Name,
+				Rewards:    drop.Rewards(),
+				ClaimedAt:  time.Now().UTC(),
+			})
+		}
+	}
+
+	e.previousClaimed = state
+	e.mu.Unlock()
+
+	for _, event := range events {
+		e.emitClaim(event)
+	}
+
+	return events
+}
+
+// emitClaim hands a claim to the application. A panic there must not kill the
+// mining loop, so it is recovered and logged.
+func (e *Engine) emitClaim(event ClaimEvent) {
+	if e.onClaim == nil {
+		return
+	}
+
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			e.log.Error("claim handler panicked: %v", recovered)
+		}
+	}()
+
+	e.onClaim(event)
+}
+
+// ProgressReported applies minutes Twitch pushed over the websocket, so the
+// dashboard does not wait for the next refresh.
+func (e *Engine) ProgressReported(dropID string, current, required int) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+
+	for index := range e.campaigns {
+		for dropIndex := range e.campaigns[index].Drops {
+			drop := &e.campaigns[index].Drops[dropIndex]
+			if drop.ID != dropID || drop.CurrentMinutes == current {
+				continue
+			}
+
+			drop.CurrentMinutes = current
+			if required > 0 {
+				drop.RequiredMinutes = required
+			}
+
+			// Twitch counted the drop, so it is not overrunning any more.
+			drop.OverrunMinutes = 0
+
+			e.log.Call("Drop progress from websocket: %s (%s, %d/%d)",
+				drop.Name, e.campaigns[index].Game.Name, current, drop.RequiredMinutes)
+
+			if e.drop != nil && e.drop.ID == dropID {
+				copied := *drop
+				e.drop = &copied
+			}
+
+			return
+		}
+	}
+}
+
+// ClaimIDReported claims a drop whose claim ID Twitch pushed over the
+// websocket.
+func (e *Engine) ClaimIDReported(dropID, claimID string) {
+	client := e.Client()
+	if client == nil || claimID == "" {
+		return
+	}
+
+	if !e.markClaimed(dropID) {
+		return
+	}
+
+	event, found := e.claimEvent(dropID)
+	if !found {
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	ok, err := client.ClaimDrop(ctx, claimID)
+	if err != nil {
+		e.unmarkClaimed(dropID)
+		e.log.Warn("claim from websocket failed: %s", err.Error())
+
+		return
+	}
+
+	if !ok {
+		e.unmarkClaimed(dropID)
+
+		return
+	}
+
+	e.markClaimedInInventory(dropID)
+	e.noteClaims(1)
+	e.log.Info("claimed drop: %s (%s)", event.DropName, event.Game)
+	e.emitClaim(event)
+}
+
+// NotificationReceived handles a reminder that Twitch sends when a reward is
+// ready. Deleting the notification stops Twitch sending it again.
+func (e *Engine) NotificationReceived(id, kind string) {
+	switch kind {
+	case "user_drop_reward_reminder_notification",
+		"quests_viewer_reward_campaign_earned_emote":
+	default:
+		return
+	}
+
+	e.log.Info("Twitch reports a ready drop, refreshing the inventory")
+
+	// Force the next step to refresh, so claimFinished runs now.
+	e.mu.Lock()
+	e.lastRefresh = time.Time{}
+	e.mu.Unlock()
+
+	e.Kick()
+
+	client := e.Client()
+	if client == nil || id == "" {
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	if err := client.DeleteNotification(ctx, id); err != nil {
+		e.log.Warn("could not delete the notification: %s", err.Error())
+	}
+}
+
+// ChannelState applies a channel going online, going offline, or a viewer
+// count change. The engine only re-picks a channel when the change matters.
+func (e *Engine) ChannelState(channel Channel) {
+	e.mu.Lock()
+	known, exists := e.channels[channel.ID]
+	if !exists {
+		e.mu.Unlock()
+
+		return
+	}
+
+	if !channel.Online {
+		e.cancelPendingOnlineLocked(channel.ID)
+
+		known.Online = false
+		known.Viewers = 0
+		e.channels[channel.ID] = known
+
+		watching := e.channel
+		watchingThis := watching != nil && watching.ID == channel.ID
+		e.mu.Unlock()
+
+		if watchingThis {
+			e.log.Info("%s went offline, picking another channel", known.DisplayName)
+			e.requestSwitch()
+		}
+
+		return
+	}
+
+	if known.Online {
+		// The channel is already live, so the event only refreshes the viewer
+		// count; a stream-up for it is not news.
+		if channel.Viewers > 0 {
+			known.Viewers = channel.Viewers
+			e.channels[channel.ID] = known
+		}
+
+		e.mu.Unlock()
+
+		return
+	}
+
+	// stream-up arrives before the stream is live, so wait and confirm it.
+	if e.pendingOnline[channel.ID] == nil {
+		e.pendingOnline[channel.ID] = time.AfterFunc(e.onlineDelay, func() {
+			e.confirmOnline(channel.ID)
+		})
+	}
+	e.mu.Unlock()
+}
+
+// cancelPendingOnlineLocked stops the delayed check for a channel. e.mu is held.
+func (e *Engine) cancelPendingOnlineLocked(id string) {
+	if timer, ok := e.pendingOnline[id]; ok {
+		timer.Stop()
+		delete(e.pendingOnline, id)
+	}
+}
+
+// clearPendingOnlineLocked stops every delayed check. e.mu is held.
+func (e *Engine) clearPendingOnlineLocked() {
+	for id, timer := range e.pendingOnline {
+		timer.Stop()
+		delete(e.pendingOnline, id)
+	}
+}
+
+// confirmOnline re-checks a channel onlineDelay after its stream-up event and
+// applies what Twitch reports, so a stream that is still warming up does not
+// win the channel pick.
+func (e *Engine) confirmOnline(id string) {
+	e.mu.Lock()
+	channel, found := e.channels[id]
+	if !found || channel.Online {
+		delete(e.pendingOnline, id)
+		e.mu.Unlock()
+
+		return
+	}
+	e.mu.Unlock()
+
+	client := e.Client()
+	if client == nil {
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	fresh, err := client.ChannelStream(ctx, channel.Login)
+	if err != nil {
+		e.log.Warn("stream check for %s failed: %s", channel.DisplayName, err.Error())
+		e.mu.Lock()
+		delete(e.pendingOnline, id)
+		e.mu.Unlock()
+
+		return
+	}
+
+	// The fetch answered with the channel's own identity; the tracked ID is
+	// the one the topics use.
+	fresh.ID = id
+
+	e.mu.Lock()
+	known, found := e.channels[id]
+	if !found {
+		e.mu.Unlock()
+
+		return
+	}
+
+	delete(e.pendingOnline, id)
+
+	known.Online = fresh.Online
+	known.Viewers = fresh.Viewers
+	if fresh.Game.ID != "" || fresh.Game.Slug != "" {
+		known.Game = fresh.Game
+	}
+
+	if fresh.DisplayName != "" {
+		known.DisplayName = fresh.DisplayName
+	}
+
+	e.channels[id] = known
+
+	watching := e.channel
+	watchingThis := watching != nil && watching.ID == id
+	e.mu.Unlock()
+
+	if watchingThis && !known.Online {
+		e.log.Info("%s never went live, picking another channel", known.DisplayName)
+		e.requestSwitch()
+
+		return
+	}
+
+	// A channel that ranks above the watched one is worth a switch.
+	if !watchingThis && known.Online && (watching == nil || e.channelBetter(known, *watching)) {
+		e.log.Info("%s is online and outranks %s", known.DisplayName, watchingName(watching))
+		e.requestSwitch()
+	}
+}
+
+func watchingName(watching *Channel) string {
+	if watching == nil {
+		return "nothing"
+	}
+
+	return watching.DisplayName
+}
+
+// ChannelGame applies a channel switching to another game. A channel that no
+// longer plays the mined game cannot earn drops, so the engine leaves it.
+func (e *Engine) ChannelGame(channel Channel) {
+	e.mu.Lock()
+	known, exists := e.channels[channel.ID]
+	if !exists {
+		e.mu.Unlock()
+
+		return
+	}
+
+	changed := known.Game.ID != channel.Game.ID
+	// The event carries the game name and ID but no slug, so the slug is left
+	// empty and the channel stops earning until the next refresh re-gathers it.
+	known.Game = Game{ID: channel.Game.ID, Name: channel.Game.Name}
+	e.channels[channel.ID] = known
+
+	watching := e.channel
+	mined := watching != nil && watching.ID == channel.ID
+	e.mu.Unlock()
+
+	if changed && mined {
+		e.log.Info("%s now plays %s, picking another channel", known.DisplayName, known.Game.Name)
+		e.requestSwitch()
+	}
+}
+
+// channelBetter reports whether a should be watched instead of b: the game's
+// place in the priority list first, then a channel an allowed-channel campaign
+// names, then the viewer count.
+func (e *Engine) channelBetter(a, b Channel) bool {
+	settings := e.Settings()
+
+	rankA := priorityRank(settings.Priority, a.Game.Name)
+	rankB := priorityRank(settings.Priority, b.Game.Name)
+	if rankA != rankB {
+		return rankA < rankB
+	}
+
+	if a.ACL != b.ACL {
+		return a.ACL
+	}
+
+	return a.Viewers > b.Viewers
+}
+
+// Channels returns the tracked channels, live ones first and then by viewers.
+func (e *Engine) Channels() []Channel {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+
+	channels := make([]Channel, 0, len(e.channels))
+	for _, channel := range e.channels {
+		channels = append(channels, channel)
+	}
+
+	sort.SliceStable(channels, func(i, j int) bool {
+		if channels[i].Online != channels[j].Online {
+			return channels[i].Online
+		}
+
+		if channels[i].Viewers != channels[j].Viewers {
+			return channels[i].Viewers > channels[j].Viewers
+		}
+
+		return channels[i].DisplayName < channels[j].DisplayName
+	})
+
+	return channels
+}
+
+// WatchChannel switches to a tracked channel by ID or login.
+func (e *Engine) WatchChannel(id string) error {
+	lookup := strings.TrimSpace(id)
+	if lookup == "" {
+		return ErrChannelUnknown
+	}
+
+	// The write lock keeps a refresh from replacing the channel set between the
+	// checks and the switch.
+	e.mu.Lock()
+
+	channel, known := e.channels[lookup]
+	if !known {
+		for _, candidate := range e.channels {
+			if strings.EqualFold(candidate.Login, lookup) || strings.EqualFold(candidate.DisplayName, lookup) {
+				channel, known = candidate, true
+
+				break
+			}
+		}
+	}
+
+	if !known {
+		e.mu.Unlock()
+
+		return ErrChannelUnknown
+	}
+
+	if !channel.Online {
+		e.mu.Unlock()
+
+		return ErrChannelOffline
+	}
+
+	now := time.Now()
+
+	for _, campaign := range e.ranked {
+		if !e.channelEarns(channel, campaign) {
+			continue
+		}
+
+		drop, ok := campaign.EarnableDrop(now)
+		if !ok {
+			continue
+		}
+
+		selected := campaign
+
+		e.channel = &channel
+		e.campaign = &selected
+		e.drop = &drop
+		e.progressMisses = 0
+		e.switchRequested = false
+		e.mu.Unlock()
+
+		e.log.Info("manual switch to %s (%s) for %s", channel.DisplayName, campaign.Game.Name, campaign.Name)
+		e.Kick()
+
+		return nil
+	}
+
+	e.mu.Unlock()
+
+	return ErrChannelNoCampaign
+}
+
+// requestSwitch asks the loop to re-pick a channel.
+func (e *Engine) requestSwitch() {
+	e.mu.Lock()
+	e.switchRequested = true
+	e.mu.Unlock()
+
+	e.Kick()
+}
+
+// takeSwitchRequest reports whether a live event asked for a new channel.
+func (e *Engine) takeSwitchRequest() bool {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+
+	if !e.switchRequested {
+		return false
+	}
+
+	e.switchRequested = false
+
+	return true
+}
+
+// channelIDs returns the IDs of the tracked channels, sorted.
+func (e *Engine) channelIDs() []string {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+
+	return e.channelIDsLocked()
+}
+
+// channelIDsLocked returns the tracked channel IDs. e.mu is held.
+func (e *Engine) channelIDsLocked() []string {
+	ids := make([]string, 0, len(e.channels))
+	for id := range e.channels {
+		ids = append(ids, id)
+	}
+
+	sort.Strings(ids)
+
+	return ids
+}
+
+// claimEvent builds the claim event for a drop in the current inventory.
+func (e *Engine) claimEvent(dropID string) (ClaimEvent, bool) {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+
+	for _, campaign := range e.campaigns {
+		for _, drop := range campaign.Drops {
+			if drop.ID != dropID {
+				continue
+			}
+
+			return ClaimEvent{
+				DropID:     drop.ID,
+				DropName:   drop.Name,
+				CampaignID: campaign.ID,
+				Game:       campaign.Game.Name,
+				Rewards:    drop.Rewards(),
+				ClaimedAt:  time.Now().UTC(),
+			}, true
+		}
+	}
+
+	return ClaimEvent{}, false
+}
+
+// markClaimedInInventory records a claim the websocket reported, so the
+// dashboard shows the drop as claimed.
+func (e *Engine) markClaimedInInventory(dropID string) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+
+	for index := range e.campaigns {
+		for dropIndex := range e.campaigns[index].Drops {
+			drop := &e.campaigns[index].Drops[dropIndex]
+			if drop.ID != dropID {
+				continue
+			}
+
+			drop.Claimed = true
+			drop.CurrentMinutes = drop.RequiredMinutes
+			drop.OverrunMinutes = 0
+
+			if e.drop != nil && e.drop.ID == dropID {
+				e.drop = nil
+				e.campaign = nil
+			}
+
+			return
+		}
+	}
+}
+
+// markClaimedLocked reserves a drop ID while e.mu is held.
+func (e *Engine) markClaimedLocked(dropID string) bool {
+	if dropID == "" {
+		return true
+	}
+
+	if e.claimedIDs[dropID] {
+		return false
+	}
+
+	e.claimedIDs[dropID] = true
+
+	return true
+}
+
+// claimFinished claims every drop Twitch reports as ready.
+func (e *Engine) claimFinished(ctx context.Context, client *Client, campaigns []Campaign) int {
+	now := time.Now()
+	claimed := 0
+
+	for _, campaign := range campaigns {
+		for _, drop := range campaign.Drops {
+			// Never invent a claim ID. CanClaim needs the one Twitch issued and
+			// an open claim window.
+			if !drop.CanClaim(now) {
+				continue
+			}
+
+			if !e.markClaimed(drop.ID) {
+				continue
+			}
+
+			ok, err := client.ClaimDrop(ctx, drop.ClaimID)
+			if err != nil {
+				e.unmarkClaimed(drop.ID)
+				e.log.Error("claim %s failed: %s", drop.Name, err.Error())
+
+				continue
+			}
+
+			if !ok {
+				e.unmarkClaimed(drop.ID)
+
+				continue
+			}
+
+			claimed++
+			e.log.Info("claimed drop: %s (%s)", drop.Name, campaign.Game.Name)
+
+			e.emitClaim(ClaimEvent{
+				DropID:     drop.ID,
+				DropName:   drop.Name,
+				CampaignID: campaign.ID,
+				Game:       campaign.Game.Name,
+				Rewards:    drop.Rewards(),
+				ClaimedAt:  time.Now().UTC(),
+			})
+		}
+	}
+
+	return claimed
+}
+
+// markClaimed reserves a drop ID, so a refresh or a re-login cannot claim and
+// count the same drop twice. It reports false when the drop was already claimed.
+func (e *Engine) markClaimed(dropID string) bool {
+	if dropID == "" {
+		return true
+	}
+
+	e.mu.Lock()
+	defer e.mu.Unlock()
+
+	if e.claimedIDs[dropID] {
+		return false
+	}
+
+	e.claimedIDs[dropID] = true
+
+	return true
+}
+
+// unmarkClaimed releases a reservation after a failed claim attempt.
+func (e *Engine) unmarkClaimed(dropID string) {
+	if dropID == "" {
+		return
+	}
+
+	e.mu.Lock()
+	defer e.mu.Unlock()
+
+	delete(e.claimedIDs, dropID)
+}
+
+func (e *Engine) noteClaims(count int) {
+	today := time.Now().Format(time.DateOnly)
+
+	e.mu.Lock()
+	defer e.mu.Unlock()
+
+	if e.claimedDay != today {
+		e.claimedDay = today
+		e.claimedToday = 0
+	}
+
+	e.claimedTotal += count
+	e.claimedToday += count
+}
+
+// priorityRank returns the index of name in list, or one past the end when the
+// list does not name it. A smaller rank is a higher priority.
+func priorityRank(list []string, name string) int {
+	for index, entry := range list {
+		if entry == name {
+			return index
+		}
+	}
+
+	return len(list) + 1
+}
+
+// rankedCampaigns returns the campaigns that can be earned right now, ordered
+// by the priority list and then by the settings' mode.
+func (e *Engine) rankedCampaigns(campaigns []Campaign) []Campaign {
+	now := time.Now()
+	settings := e.Settings()
+
+	earnable := make([]Campaign, 0, len(campaigns))
+	for _, campaign := range campaigns {
+		if campaign.Game.Name == "" || !campaign.CanEarn(now) {
+			continue
+		}
+
+		// A campaign that cannot pay out for this account is never mined, so
+		// time is not spent on rewards that will not arrive.
+		if !campaign.Eligible(settings.EnableBadgesEmotes) {
+			continue
+		}
+
+		if contains(settings.Exclude, campaign.Game.Name) {
+			continue
+		}
+
+		if settings.PriorityMode == PriorityOnly && !contains(settings.Priority, campaign.Game.Name) {
+			continue
+		}
+
+		earnable = append(earnable, campaign)
+	}
+
+	sort.SliceStable(earnable, func(i, j int) bool {
+		switch settings.PriorityMode {
+		case PriorityLowAvailability:
+			return earnable[i].Availability(now) < earnable[j].Availability(now)
+		default:
+			return earnable[i].EndsAt.Before(earnable[j].EndsAt)
+		}
+	})
+
+	sort.SliceStable(earnable, func(i, j int) bool {
+		return priorityRank(settings.Priority, earnable[i].Game.Name) <
+			priorityRank(settings.Priority, earnable[j].Game.Name)
+	})
+
+	return earnable
+}
+
+// chooseCampaign picks the first ranked campaign that still has an earnable
+// drop.
+func (e *Engine) chooseCampaign(campaigns []Campaign) (*Campaign, *Drop) {
+	now := time.Now()
+
+	for _, campaign := range e.rankedCampaigns(campaigns) {
+		if drop, ok := campaign.EarnableDrop(now); ok {
+			return &campaign, &drop
+		}
+	}
+
+	return nil, nil
+}
+
+// bestTrackedChannel returns the tracked channel that earns the active
+// campaign and ranks highest, or nil when no tracked channel works.
+func (e *Engine) bestTrackedChannel() (*Channel, *Campaign, *Drop) {
+	e.mu.RLock()
+	ranked := append([]Campaign(nil), e.ranked...)
+	channels := make([]Channel, 0, len(e.channels))
+	for _, channel := range e.channels {
+		channels = append(channels, channel)
+	}
+	current := e.channel
+	e.mu.RUnlock()
+
+	now := time.Now()
+
+	var (
+		best     *Channel
+		bestCamp *Campaign
+		bestDrop *Drop
+	)
+
+	for _, campaign := range ranked {
+		drop, ok := campaign.EarnableDrop(now)
+		if !ok {
+			continue
+		}
+
+		for index := range channels {
+			channel := channels[index]
+			if !channel.Online || !e.channelEarns(channel, campaign) {
+				continue
+			}
+
+			if best == nil || e.channelBetter(channel, *best) {
+				copied := channel
+				best, bestCamp, bestDrop = &copied, &campaign, &drop
+			}
+		}
+	}
+
+	_ = current
+
+	return best, bestCamp, bestDrop
+}
+
+// pickAnyChannel tries the ranked campaigns in order and returns the first live
+// channel. It keeps the miner working when the top campaign has no stream.
+func (e *Engine) pickAnyChannel(ctx context.Context, client *Client) (*Channel, *Campaign, *Drop, error) {
+	e.mu.RLock()
+	ranked := append([]Campaign(nil), e.ranked...)
+	e.mu.RUnlock()
+
+	now := time.Now()
+	var (
+		lastErr error
+		tried   int
+	)
+
+	for _, campaign := range ranked {
+		if !campaign.CanEarn(now) {
+			continue
+		}
+
+		drop, ok := campaign.EarnableDrop(now)
+		if !ok {
+			continue
+		}
+
+		tried++
+
+		channel, err := e.pickChannel(ctx, client, campaign)
+		if err != nil {
+			lastErr = err
+			e.log.Call("channel scan: %s failed: %s", campaign.Game.Name, err.Error())
+
+			continue
+		}
+
+		if channel == nil {
+			continue
+		}
+
+		return channel, &campaign, &drop, nil
+	}
+
+	if lastErr != nil {
+		e.log.Call("channel scan: %d campaign(s) tried, last error: %s", tried, lastErr.Error())
+	} else {
+		e.log.Call("channel scan: %d campaign(s) tried, no live stream", tried)
+	}
+
+	return nil, nil, nil, lastErr
+}
+
+// pickChannel finds a live channel that can progress the campaign.
+func (e *Engine) pickChannel(ctx context.Context, client *Client, campaign Campaign) (*Channel, error) {
+	if len(campaign.AllowChannels) > 0 {
+		candidates := campaign.AllowChannels
+		if len(candidates) > 6 {
+			candidates = candidates[:6]
+		}
+
+		for _, candidate := range candidates {
+			channel, err := client.ChannelStream(ctx, candidate.Login)
+			if err != nil || !channel.Online {
+				continue
+			}
+
+			channel.Game = campaign.Game
+			channel.ACL = true
+
+			if !e.available(ctx, client, campaign, channel) {
+				continue
+			}
+
+			return &channel, nil
+		}
+	}
+
+	if campaign.Game.Slug == "" {
+		return nil, nil
+	}
+
+	channels, err := client.GameDirectory(ctx, campaign.Game.Slug, 20)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(channels) == 0 {
+		return nil, nil
+	}
+
+	sort.SliceStable(channels, func(i, j int) bool {
+		return channels[i].Viewers > channels[j].Viewers
+	})
+
+	for index := range channels {
+		channels[index].Game = campaign.Game
+	}
+
+	channels = e.filterAvailable(ctx, client, campaign, channels)
+	if len(channels) == 0 {
+		return nil, nil
+	}
+
+	return &channels[0], nil
+}
+
+// switchChannel records the channel to watch.
+func (e *Engine) switchChannel(channel Channel, campaign Campaign, drop *Drop) {
+	e.mu.Lock()
+	e.channel = &channel
+	e.campaign = &campaign
+	e.drop = drop
+	// A new channel starts with a clean slate: a silent beat from the previous
+	// one must not count against it.
+	e.progressMisses = 0
+	e.mu.Unlock()
+
+	e.log.Info("watching %s (%s) for %s", channel.DisplayName, campaign.Game.Name, campaign.Name)
+}
+
+// mine sends one watch heartbeat, reads the progress Twitch counted, and waits
+// for the next beat. Twitch advances the watch time of the drop that is active
+// on the channel, which it reports through the current drop query.
+func (e *Engine) mine(ctx context.Context, client *Client) error {
+	channel := e.watchingChannel()
+	if channel == nil {
+		return nil
+	}
+
+	e.setState(StateWatching, fmt.Sprintf("watching %s", channel.DisplayName))
+
+	if err := client.SendWatch(ctx, channel.Login); err != nil {
+		e.log.Warn("watch heartbeat failed for %s: %s", channel.DisplayName, err.Error())
+		e.clearWatching()
+		e.sleep(ctx, 10*time.Second)
+
+		return nil
+	}
+
+	e.mu.Lock()
+	e.lastHeartbeat = time.Now()
+	e.mu.Unlock()
+
+	e.log.Call("Sending watch payload to: %s", channel.DisplayName)
+
+	ok, err := e.syncProgress(ctx, client, *channel)
+	if err != nil {
+		e.log.Warn("progress query failed: %s", err.Error())
+	}
+
+	if !ok && e.noteOverrun() {
+		e.sleep(ctx, 10*time.Second)
+
+		return nil
+	}
+
+	if e.noteProgress(*channel, ok) {
+		e.log.Info("%s no longer reports a drop, picking another channel", channel.DisplayName)
+		e.clearWatching()
+		e.sleep(ctx, 10*time.Second)
+
+		return nil
+	}
+
+	e.sleep(ctx, 20*time.Second)
+
+	return nil
+}
+
+// syncProgress asks Twitch which drop is gaining minutes on the channel and
+// applies the reported minutes to the local inventory.
+func (e *Engine) syncProgress(ctx context.Context, client *Client, channel Channel) (bool, error) {
+	dropID, minutes, ok, err := client.CurrentDrop(ctx, channel.ID)
+	if err != nil || !ok {
+		return false, err
+	}
+
+	e.mu.Lock()
+	defer e.mu.Unlock()
+
+	for index := range e.campaigns {
+		for dropIndex := range e.campaigns[index].Drops {
+			drop := &e.campaigns[index].Drops[dropIndex]
+			if drop.ID != dropID {
+				continue
+			}
+
+			if drop.CurrentMinutes != minutes {
+				drop.CurrentMinutes = minutes
+				e.log.Call("Drop progress from GQL: %s (%s, %d/%d)", drop.Name,
+					e.campaigns[index].Game.Name, minutes, drop.RequiredMinutes)
+			}
+
+			// Twitch confirmed the minutes, so the drop is not overrunning.
+			if drop.CurrentMinutes < drop.RequiredMinutes {
+				drop.OverrunMinutes = 0
+			}
+
+			if e.campaign != nil && e.campaign.ID == e.campaigns[index].ID {
+				copied := *drop
+				e.drop = &copied
+			}
+
+			return true, nil
+		}
+	}
+
+	return false, nil
+}
+
+// noteOverrun counts a beat that produced no confirmed minutes for the active
+// drop. Once the drop runs MaxExtraMinutes over its requirement the engine
+// gives up on it until the next refresh.
+func (e *Engine) noteOverrun() bool {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+
+	if e.drop == nil || e.campaign == nil {
+		return false
+	}
+
+	for index := range e.campaigns {
+		if e.campaigns[index].ID != e.campaign.ID {
+			continue
+		}
+
+		for dropIndex := range e.campaigns[index].Drops {
+			drop := &e.campaigns[index].Drops[dropIndex]
+			if drop.ID != e.drop.ID {
+				continue
+			}
+
+			drop.OverrunMinutes++
+
+			if drop.OverrunMinutes >= MaxExtraMinutes {
+				e.log.Warn("%s is %d minute(s) past its requirement; giving up until the next refresh",
+					drop.Name, drop.OverrunMinutes)
+				e.drop = nil
+				e.channel = nil
+
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
+// Twitch skips the drop report for a beat or two, and only counts a full
+// minute of watching. Two silent beats made the miner bounce between channels
+// without giving the minute time to land, so a longer streak holds the channel
+// before giving up on it.
+const (
+	// progressWarnMisses is the silent-beat count that logs a warning, because
+	// a streak this long usually means Twitch is not counting watch time.
+	progressWarnMisses = 3
+	// progressLeaveMisses is the silent-beat count that gives up on the
+	// channel, about three minutes of heartbeats.
+	progressLeaveMisses = 10
+)
+
+// noteProgress records whether Twitch reported a drop for the watched channel.
+// A silent streak means the channel no longer earns this campaign, so the
+// caller should pick another one.
+func (e *Engine) noteProgress(channel Channel, ok bool) bool {
+	if ok {
+		e.progressMisses = 0
+
+		return false
+	}
+
+	e.progressMisses++
+	if e.progressMisses == progressWarnMisses {
+		e.log.Warn("Twitch has not reported a drop for %s over %d beats; it may not be counting watch time right now, holding the channel", channel.DisplayName, e.progressMisses)
+	}
+	if e.progressMisses < progressLeaveMisses {
+		return false
+	}
+
+	e.progressMisses = 0
+
+	return true
+}
+
+func contains(values []string, wanted string) bool {
+	for _, value := range values {
+		if value == wanted {
+			return true
+		}
+	}
+
+	return false
+}

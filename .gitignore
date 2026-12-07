@@ -1,0 +1,19 @@
+# Build output
+/tdmgo
+/app
+/app-bin
+/node_modules
+/.vite
+/public/build
+/public/hot
+/bootstrap/ssr
+/storage/framework/air
+/storage/framework/air-queue
+
+# Environment and secrets
+.env
+
+# Runtime data: SQLite database, logs
+/storage/*.sqlite
+/storage/*.sqlite-*
+/storage/logs/*.log

@@ -1,0 +1,17 @@
+# fail2ban jail for tdmgo. Copy it to /etc/fail2ban/jail.d/tdmgo.local and set
+# logpath to the file the miner writes: warnings and errors go to stderr, which
+# pm2 keeps in ~/.pm2/logs/tdmgo-error.log and an init system captures on its
+# own. Replace <user> with the account that runs pm2, or point logpath at the
+# file your service manager writes.
+#
+# Six refused requests in a row already make the miner answer 429 for everyone
+# at that address. fail2ban adds the ban that outlives the ten-minute window.
+
+[tdmgo]
+enabled = true
+filter = tdmgo
+logpath = /home/<user>/.pm2/logs/tdmgo-error.log
+maxretry = 5
+findtime = 10m
+bantime = 1h
+port = http,https

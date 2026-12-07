@@ -1,0 +1,13 @@
+# fail2ban filter for tdmgo.
+#
+# The miner writes one line per refused request to its log, whatever the caller
+# tried. The shape never changes, so this pattern stays valid:
+#
+#   2026-12-07T06:52:33: time=… level=WARNING msg="access denied ip=203.0.113.7 reason=invalid path=/api/status"
+#
+# Copy this file to /etc/fail2ban/filter.d/tdmgo.conf, and the jail beside it to
+# the directory your distribution keeps jails in.
+
+[Definition]
+failregex = ^.*access denied ip=<HOST> reason=.*$
+ignoreregex =

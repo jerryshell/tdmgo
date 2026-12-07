@@ -1,0 +1,50 @@
+name: CI
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+
+jobs:
+    go:
+        name: Go
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: actions/setup-go@v5
+              with:
+                  go-version-file: go.mod
+                  cache: true
+
+            - name: Build
+              run: go build ./...
+
+            - name: Format check
+              run: test -z "$(gofmt -l .)" || (gofmt -l .; exit 1)
+
+            - name: Vet
+              run: go vet ./...
+
+            - name: Test
+              run: go test -race ./...
+
+    frontend:
+        name: Frontend
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 26
+                  cache: npm
+
+            - name: Install
+              run: npm ci
+
+            - name: Check
+              run: npm run check
+
+            - name: Build
+              run: npm run build

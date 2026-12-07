@@ -1,0 +1,954 @@
+{
+    "user": {
+        "__typename": "User",
+        "dropCampaign": {
+            "__typename": "DropCampaign",
+            "accountLinkURL": "https://account.battle.net/connections",
+            "allow": {
+                "__typename": "DropCampaignACL",
+                "channels": [
+                    {
+                        "__typename": "Channel",
+                        "displayName": "Skiesti",
+                        "id": "100587429",
+                        "name": "skiesti"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "Cooruja",
+                        "id": "102786914",
+                        "name": "cooruja"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "sooshi",
+                        "id": "104919208",
+                        "name": "sooshi"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "DamS_OW",
+                        "id": "106641137",
+                        "name": "dams_ow"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "tr33_ow",
+                        "id": "1071905605",
+                        "name": "tr33_ow"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "ashtrology",
+                        "id": "112351579",
+                        "name": "ashtrology"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "custa",
+                        "id": "114865766",
+                        "name": "custa"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "Hydron",
+                        "id": "120023112",
+                        "name": "hydron"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "hadi_ow",
+                        "id": "121202124",
+                        "name": "hadi_ow"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "TipsyKitty",
+                        "id": "122109365",
+                        "name": "tipsykitty"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "Rakattack",
+                        "id": "124994203",
+                        "name": "rakattack"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "Purpzuki",
+                        "id": "128158951",
+                        "name": "purpzuki"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "FroggerOW",
+                        "id": "131986952",
+                        "name": "froggerow"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "teetawatv3",
+                        "id": "136539915",
+                        "name": "teetawatv3"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "ow_esports",
+                        "id": "137512364",
+                        "name": "ow_esports"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "ow_uruca",
+                        "id": "137621174",
+                        "name": "ow_uruca"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "Apply",
+                        "id": "138498363",
+                        "name": "apply"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "Nitrao",
+                        "id": "139064318",
+                        "name": "nitrao"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "JWantedL",
+                        "id": "140575817",
+                        "name": "jwantedl"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "\ucabc\ubb3c\ub77d\ub099\uc9c0",
+                        "id": "140577538",
+                        "name": "jjonaklove"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "Flats",
+                        "id": "141429177",
+                        "name": "flats"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "ta1yo_tv",
+                        "id": "142720133",
+                        "name": "ta1yo_tv"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "MixedFreight",
+                        "id": "145308705",
+                        "name": "mixedfreight"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "ChristalRaine",
+                        "id": "146201410",
+                        "name": "christalraine"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "ZBRA",
+                        "id": "146593616",
+                        "name": "zbra"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "Tommathan",
+                        "id": "147487993",
+                        "name": "tommathan"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "Aspen",
+                        "id": "147927227",
+                        "name": "aspen"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "FefeGG",
+                        "id": "150716625",
+                        "name": "fefegg"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "LhCloudy27",
+                        "id": "150814235",
+                        "name": "lhcloudy27"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "CR_rion",
+                        "id": "151409846",
+                        "name": "cr_rion"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "Fareeha",
+                        "id": "159736397",
+                        "name": "fareeha"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "chosen_ow",
+                        "id": "162257460",
+                        "name": "chosen_ow"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "Frankiep423",
+                        "id": "163561262",
+                        "name": "frankiep423"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "Kayeosee",
+                        "id": "167355272",
+                        "name": "kayeosee"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "hiimsky",
+                        "id": "172390266",
+                        "name": "hiimsky"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "StelliosOW",
+                        "id": "172566876",
+                        "name": "stelliosow"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "ProfoundRice",
+                        "id": "174667965",
+                        "name": "profoundrice"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "Zaroide",
+                        "id": "183786127",
+                        "name": "zaroide"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "Bullskunk",
+                        "id": "185374923",
+                        "name": "bullskunk"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "August",
+                        "id": "194331558",
+                        "name": "august"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "CLEAR__OW",
+                        "id": "194464814",
+                        "name": "clear__ow"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "Peurle_ow",
+                        "id": "199037432",
+                        "name": "peurle_ow"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "gamelifeow",
+                        "id": "20632757",
+                        "name": "gamelifeow"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "durpee82",
+                        "id": "208808396",
+                        "name": "durpee82"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "tycho_ow2",
+                        "id": "211252862",
+                        "name": "tycho_ow2"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "BlackSwordz",
+                        "id": "221993698",
+                        "name": "blackswordz"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "Emongg",
+                        "id": "23220337",
+                        "name": "emongg"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "cowfee",
+                        "id": "251502475",
+                        "name": "cowfee"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "Toniki",
+                        "id": "26008371",
+                        "name": "toniki"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "CommanderX",
+                        "id": "27689704",
+                        "name": "commanderx"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "AngrodTralari",
+                        "id": "29470837",
+                        "name": "angrodtralari"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "HammerKick",
+                        "id": "30182559",
+                        "name": "hammerkick"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "gappo3",
+                        "id": "37849606",
+                        "name": "gappo3"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "Virtuspro",
+                        "id": "39585857",
+                        "name": "virtuspro"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "Txao",
+                        "id": "40634935",
+                        "name": "txao"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "dafran",
+                        "id": "41314239",
+                        "name": "dafran"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "Unter",
+                        "id": "42450967",
+                        "name": "unter"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "Sesuko",
+                        "id": "426336938",
+                        "name": "sesuko"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "KarQ",
+                        "id": "44158279",
+                        "name": "karq"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "owBRAIN",
+                        "id": "477111082",
+                        "name": "owbrain"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "POGstream",
+                        "id": "47909109",
+                        "name": "pogstream"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "Kajor_",
+                        "id": "481371524",
+                        "name": "kajor_"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "almost_poe",
+                        "id": "502969769",
+                        "name": "almost_poe"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "Noserino",
+                        "id": "51625280",
+                        "name": "noserino"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "mL7support",
+                        "id": "51929371",
+                        "name": "ml7support"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "Warn",
+                        "id": "53648099",
+                        "name": "warn"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "KssarPlayz",
+                        "id": "53863579",
+                        "name": "kssarplayz"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "putterow",
+                        "id": "54605982",
+                        "name": "putterow"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "kinapoppo",
+                        "id": "587350743",
+                        "name": "kinapoppo"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "supertf",
+                        "id": "59635827",
+                        "name": "supertf"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "PlayOverwatch",
+                        "id": "59980349",
+                        "name": "playoverwatch"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "bunnimoni",
+                        "id": "624879125",
+                        "name": "bunnimoni"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "hoshimi0000",
+                        "id": "63560956",
+                        "name": "hoshimi0000"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "conormcleod17",
+                        "id": "642078534",
+                        "name": "conormcleod17"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "beaver",
+                        "id": "64461192",
+                        "name": "beaver"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "BroYouWack",
+                        "id": "69776444",
+                        "name": "broyouwack"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "TwisMinds",
+                        "id": "702304589",
+                        "name": "twisminds"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "modchi23",
+                        "id": "712588812",
+                        "name": "modchi23"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "\u30e1\u30eb\u30c8\u30f3\u3081\u308b\u3068\u3093",
+                        "id": "806179236",
+                        "name": "meltonff"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "\u0648\u064a\u0644\u064a",
+                        "id": "817971043",
+                        "name": "w1llyv"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "Deku",
+                        "id": "82603912",
+                        "name": "deku"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "Somnus",
+                        "id": "86180772",
+                        "name": "somnus"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "pge4",
+                        "id": "86224100",
+                        "name": "pge4"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "pirate_ow_",
+                        "id": "864378313",
+                        "name": "pirate_ow_"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "DisguisedToast",
+                        "id": "87204022",
+                        "name": "disguisedtoast"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "OW_ESPORTS_JP",
+                        "id": "882546504",
+                        "name": "ow_esports_jp"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "PlayOfTheJames",
+                        "id": "89717260",
+                        "name": "playofthejames"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "\u5929\u7fbd\u8863_\u306a\u306a\u3057\u3044\u3093\u304f",
+                        "id": "900270922",
+                        "name": "amaui0915"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "Questron",
+                        "id": "90212346",
+                        "name": "questron"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "DanielFenner",
+                        "id": "9345718",
+                        "name": "danielfenner"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "Ocie_Casts",
+                        "id": "979983345",
+                        "name": "ocie_casts"
+                    },
+                    {
+                        "__typename": "Channel",
+                        "displayName": "MasterIanGamer",
+                        "id": "99084227",
+                        "name": "masteriangamer"
+                    }
+                ],
+                "isEnabled": true
+            },
+            "description": "Celebrate day 4 of the OWCS World Finals with special viewer rewards! Watch 30 minutes to get 200 Cheer, 1 hour to get the OWCS World Finals Guangzhou 2026 Sunset Icon, 1 1/2 hours to get 100 Competitive Points, 2 hours to get the OWCS Home Shion Skin, 2 1/2 hours to get the OWCS Away Shion Skin, 3 hours to get an Esports Loot Box, 3 1/2 hours to get the Bao Zai Fan Spray, 4 hours to get an Esports Loot Box, 4 1/2 hours to get the OWCS World Finals Guangzhou 2026 Sunset Name Card, and 5 hours to get an Esports Loot Box.",
+            "detailsURL": "https://esports.overwatch.com/en-us/rewards",
+            "endAt": "2026-12-06T03:29:59.999Z",
+            "eventBasedDrops": [],
+            "game": {
+                "__typename": "Game",
+                "displayName": "Overwatch",
+                "id": "515025",
+                "slug": "overwatch-2"
+            },
+            "id": "694ea622-d01a-4fce-9a03-527662299f6d",
+            "imageURL": "https://static-cdn.jtvnw.net/twitch-quests-assets/CAMPAIGN/cb8a190d-39da-49a3-ba2b-0e513f1a4649.png",
+            "name": "World Finals Day 4",
+            "owner": {
+                "__typename": "Organization",
+                "id": "9620a89d-b07c-4160-a851-ae832fa6985e",
+                "name": "Blizzard"
+            },
+            "self": {
+                "__typename": "DropCampaignSelfEdge",
+                "isAccountConnected": true
+            },
+            "startAt": "2026-12-05T03:30:00Z",
+            "status": "ACTIVE",
+            "timeBasedDrops": [
+                {
+                    "__typename": "TimeBasedDrop",
+                    "benefitEdges": [
+                        {
+                            "__typename": "DropBenefitEdge",
+                            "benefit": {
+                                "__typename": "DropBenefit",
+                                "createdAt": "2026-11-29T20:59:52.861Z",
+                                "distributionType": "DIRECT_ENTITLEMENT",
+                                "entitlementLimit": 1,
+                                "game": {
+                                    "__typename": "Game",
+                                    "id": "515025",
+                                    "name": "Overwatch"
+                                },
+                                "id": "9620a89d-b07c-4160-a851-ae832fa6985e_CUSTOM_ID_2133464",
+                                "imageAssetURL": "https://static-cdn.jtvnw.net/twitch-quests-assets/REWARD/29a6768e-c10e-47d0-b1a7-2d56d5ba1505.png",
+                                "isIosAvailable": false,
+                                "name": "OWCS Home Shion",
+                                "ownerOrganization": {
+                                    "__typename": "Organization",
+                                    "id": "9620a89d-b07c-4160-a851-ae832fa6985e",
+                                    "name": "Blizzard"
+                                }
+                            },
+                            "entitlementLimit": 1
+                        }
+                    ],
+                    "endAt": "2026-12-06T03:29:59.999Z",
+                    "id": "0501edab-ec50-11f1-b96e-0a58a9feac02",
+                    "name": "OWCS Home Shion Skin",
+                    "preconditionDrops": null,
+                    "requiredMinutesWatched": 120,
+                    "requiredSubs": 0,
+                    "startAt": "2026-12-05T03:30:00Z"
+                },
+                {
+                    "__typename": "TimeBasedDrop",
+                    "benefitEdges": [
+                        {
+                            "__typename": "DropBenefitEdge",
+                            "benefit": {
+                                "__typename": "DropBenefit",
+                                "createdAt": "2026-11-29T21:00:22.187Z",
+                                "distributionType": "DIRECT_ENTITLEMENT",
+                                "entitlementLimit": 1,
+                                "game": {
+                                    "__typename": "Game",
+                                    "id": "515025",
+                                    "name": "Overwatch"
+                                },
+                                "id": "9620a89d-b07c-4160-a851-ae832fa6985e_CUSTOM_ID_2133463",
+                                "imageAssetURL": "https://static-cdn.jtvnw.net/twitch-quests-assets/REWARD/139d1c42-5d56-4e40-ab54-914dc23bc6a2.png",
+                                "isIosAvailable": false,
+                                "name": "OWCS Away Shion",
+                                "ownerOrganization": {
+                                    "__typename": "Organization",
+                                    "id": "9620a89d-b07c-4160-a851-ae832fa6985e",
+                                    "name": "Blizzard"
+                                }
+                            },
+                            "entitlementLimit": 1
+                        }
+                    ],
+                    "endAt": "2026-12-06T03:29:59.999Z",
+                    "id": "161474eb-ec50-11f1-badf-0a58a9feac02",
+                    "name": "OWCS Away Shion Skin",
+                    "preconditionDrops": null,
+                    "requiredMinutesWatched": 150,
+                    "requiredSubs": 0,
+                    "startAt": "2026-12-05T03:30:00Z"
+                },
+                {
+                    "__typename": "TimeBasedDrop",
+                    "benefitEdges": [
+                        {
+                            "__typename": "DropBenefitEdge",
+                            "benefit": {
+                                "__typename": "DropBenefit",
+                                "createdAt": "2026-11-29T21:00:57.656Z",
+                                "distributionType": "DIRECT_ENTITLEMENT",
+                                "entitlementLimit": 1,
+                                "game": {
+                                    "__typename": "Game",
+                                    "id": "515025",
+                                    "name": "Overwatch"
+                                },
+                                "id": "9620a89d-b07c-4160-a851-ae832fa6985e_CUSTOM_ID_2152966",
+                                "imageAssetURL": "https://static-cdn.jtvnw.net/twitch-quests-assets/REWARD/dd438d7b-a6a6-4444-9828-d4444bec2a2c.png",
+                                "isIosAvailable": false,
+                                "name": "Esports Loot Box",
+                                "ownerOrganization": {
+                                    "__typename": "Organization",
+                                    "id": "9620a89d-b07c-4160-a851-ae832fa6985e",
+                                    "name": "Blizzard"
+                                }
+                            },
+                            "entitlementLimit": 1
+                        }
+                    ],
+                    "endAt": "2026-12-06T03:29:59.999Z",
+                    "id": "254e6820-ec50-11f1-96a5-0a58a9feac02",
+                    "name": "Esports Loot Box",
+                    "preconditionDrops": null,
+                    "requiredMinutesWatched": 180,
+                    "requiredSubs": 0,
+                    "startAt": "2026-12-05T03:30:00Z"
+                },
+                {
+                    "__typename": "TimeBasedDrop",
+                    "benefitEdges": [
+                        {
+                            "__typename": "DropBenefitEdge",
+                            "benefit": {
+                                "__typename": "DropBenefit",
+                                "createdAt": "2026-11-29T21:01:30.267Z",
+                                "distributionType": "DIRECT_ENTITLEMENT",
+                                "entitlementLimit": 1,
+                                "game": {
+                                    "__typename": "Game",
+                                    "id": "515025",
+                                    "name": "Overwatch"
+                                },
+                                "id": "9620a89d-b07c-4160-a851-ae832fa6985e_CUSTOM_ID_2139950",
+                                "imageAssetURL": "https://static-cdn.jtvnw.net/twitch-quests-assets/REWARD/f910a024-3d4d-4159-8757-e3726ae71115.png",
+                                "isIosAvailable": false,
+                                "name": "Bao Zai Fan Spray",
+                                "ownerOrganization": {
+                                    "__typename": "Organization",
+                                    "id": "9620a89d-b07c-4160-a851-ae832fa6985e",
+                                    "name": "Blizzard"
+                                }
+                            },
+                            "entitlementLimit": 1
+                        }
+                    ],
+                    "endAt": "2026-12-06T03:29:59.999Z",
+                    "id": "373c3136-ec50-11f1-a1e0-0a58a9feac02",
+                    "name": "Bao Zai Fan Spray",
+                    "preconditionDrops": null,
+                    "requiredMinutesWatched": 210,
+                    "requiredSubs": 0,
+                    "startAt": "2026-12-05T03:30:00Z"
+                },
+                {
+                    "__typename": "TimeBasedDrop",
+                    "benefitEdges": [
+                        {
+                            "__typename": "DropBenefitEdge",
+                            "benefit": {
+                                "__typename": "DropBenefit",
+                                "createdAt": "2026-11-29T21:02:00.884Z",
+                                "distributionType": "DIRECT_ENTITLEMENT",
+                                "entitlementLimit": 1,
+                                "game": {
+                                    "__typename": "Game",
+                                    "id": "515025",
+                                    "name": "Overwatch"
+                                },
+                                "id": "9620a89d-b07c-4160-a851-ae832fa6985e_CUSTOM_ID_2152985",
+                                "imageAssetURL": "https://static-cdn.jtvnw.net/twitch-quests-assets/REWARD/0b2e9499-cdda-4afd-9f3a-76952d03c8c2.png",
+                                "isIosAvailable": false,
+                                "name": "Esports Loot Box",
+                                "ownerOrganization": {
+                                    "__typename": "Organization",
+                                    "id": "9620a89d-b07c-4160-a851-ae832fa6985e",
+                                    "name": "Blizzard"
+                                }
+                            },
+                            "entitlementLimit": 1
+                        }
+                    ],
+                    "endAt": "2026-12-06T03:29:59.999Z",
+                    "id": "458440d0-ec50-11f1-9983-0a58a9feac02",
+                    "name": "Esports Loot Box",
+                    "preconditionDrops": null,
+                    "requiredMinutesWatched": 240,
+                    "requiredSubs": 0,
+                    "startAt": "2026-12-05T03:30:00Z"
+                },
+                {
+                    "__typename": "TimeBasedDrop",
+                    "benefitEdges": [
+                        {
+                            "__typename": "DropBenefitEdge",
+                            "benefit": {
+                                "__typename": "DropBenefit",
+                                "createdAt": "2026-11-29T21:02:37.96Z",
+                                "distributionType": "DIRECT_ENTITLEMENT",
+                                "entitlementLimit": 1,
+                                "game": {
+                                    "__typename": "Game",
+                                    "id": "515025",
+                                    "name": "Overwatch"
+                                },
+                                "id": "9620a89d-b07c-4160-a851-ae832fa6985e_CUSTOM_ID_2139864",
+                                "imageAssetURL": "https://static-cdn.jtvnw.net/twitch-quests-assets/REWARD/cae77e02-ae29-4e02-8955-7f992c1a8d2f.png",
+                                "isIosAvailable": false,
+                                "name": "Guangzhou 26 Sunset NC",
+                                "ownerOrganization": {
+                                    "__typename": "Organization",
+                                    "id": "9620a89d-b07c-4160-a851-ae832fa6985e",
+                                    "name": "Blizzard"
+                                }
+                            },
+                            "entitlementLimit": 1
+                        }
+                    ],
+                    "endAt": "2026-12-06T03:29:59.999Z",
+                    "id": "5dcb58ea-ec50-11f1-a947-0a58a9feac02",
+                    "name": "OWCS World Finals Guangzhou 2026 Sunset Name Card",
+                    "preconditionDrops": null,
+                    "requiredMinutesWatched": 270,
+                    "requiredSubs": 0,
+                    "startAt": "2026-12-05T03:30:00Z"
+                },
+                {
+                    "__typename": "TimeBasedDrop",
+                    "benefitEdges": [
+                        {
+                            "__typename": "DropBenefitEdge",
+                            "benefit": {
+                                "__typename": "DropBenefit",
+                                "createdAt": "2026-11-29T21:03:38.298Z",
+                                "distributionType": "DIRECT_ENTITLEMENT",
+                                "entitlementLimit": 1,
+                                "game": {
+                                    "__typename": "Game",
+                                    "id": "515025",
+                                    "name": "Overwatch"
+                                },
+                                "id": "9620a89d-b07c-4160-a851-ae832fa6985e_CUSTOM_ID_2152970",
+                                "imageAssetURL": "https://static-cdn.jtvnw.net/twitch-quests-assets/REWARD/577772e1-f34a-417b-b540-e43a56e89a4e.png",
+                                "isIosAvailable": false,
+                                "name": "Esports Loot Box",
+                                "ownerOrganization": {
+                                    "__typename": "Organization",
+                                    "id": "9620a89d-b07c-4160-a851-ae832fa6985e",
+                                    "name": "Blizzard"
+                                }
+                            },
+                            "entitlementLimit": 1
+                        }
+                    ],
+                    "endAt": "2026-12-06T03:29:59.999Z",
+                    "id": "69f8e35d-ec50-11f1-a947-0a58a9feac02",
+                    "name": "Esports Loot Box",
+                    "preconditionDrops": null,
+                    "requiredMinutesWatched": 300,
+                    "requiredSubs": 0,
+                    "startAt": "2026-12-05T03:30:00Z"
+                },
+                {
+                    "__typename": "TimeBasedDrop",
+                    "benefitEdges": [
+                        {
+                            "__typename": "DropBenefitEdge",
+                            "benefit": {
+                                "__typename": "DropBenefit",
+                                "createdAt": "2026-11-29T20:46:01.8Z",
+                                "distributionType": "DIRECT_ENTITLEMENT",
+                                "entitlementLimit": 1,
+                                "game": {
+                                    "__typename": "Game",
+                                    "id": "515025",
+                                    "name": "Overwatch"
+                                },
+                                "id": "9620a89d-b07c-4160-a851-ae832fa6985e_CUSTOM_ID_2154439",
+                                "imageAssetURL": "https://static-cdn.jtvnw.net/twitch-quests-assets/REWARD/e972f30b-f921-4f1b-9124-a1cedc37b47a.png",
+                                "isIosAvailable": false,
+                                "name": "200 Cheer",
+                                "ownerOrganization": {
+                                    "__typename": "Organization",
+                                    "id": "9620a89d-b07c-4160-a851-ae832fa6985e",
+                                    "name": "Blizzard"
+                                }
+                            },
+                            "entitlementLimit": 1
+                        }
+                    ],
+                    "endAt": "2026-12-06T03:29:59.999Z",
+                    "id": "d6fe21ed-ec4f-11f1-b3b8-0a58a9feac02",
+                    "name": "200 Cheer",
+                    "preconditionDrops": null,
+                    "requiredMinutesWatched": 30,
+                    "requiredSubs": 0,
+                    "startAt": "2026-12-05T03:30:00Z"
+                },
+                {
+                    "__typename": "TimeBasedDrop",
+                    "benefitEdges": [
+                        {
+                            "__typename": "DropBenefitEdge",
+                            "benefit": {
+                                "__typename": "DropBenefit",
+                                "createdAt": "2026-11-29T20:58:44.542Z",
+                                "distributionType": "DIRECT_ENTITLEMENT",
+                                "entitlementLimit": 1,
+                                "game": {
+                                    "__typename": "Game",
+                                    "id": "515025",
+                                    "name": "Overwatch"
+                                },
+                                "id": "9620a89d-b07c-4160-a851-ae832fa6985e_CUSTOM_ID_2139795",
+                                "imageAssetURL": "https://static-cdn.jtvnw.net/twitch-quests-assets/REWARD/1c1c644c-eac6-4fa9-b85e-0286f3b1cf41.png",
+                                "isIosAvailable": false,
+                                "name": "Guangzhou 26 Sunset Icon",
+                                "ownerOrganization": {
+                                    "__typename": "Organization",
+                                    "id": "9620a89d-b07c-4160-a851-ae832fa6985e",
+                                    "name": "Blizzard"
+                                }
+                            },
+                            "entitlementLimit": 1
+                        }
+                    ],
+                    "endAt": "2026-12-06T03:29:59.999Z",
+                    "id": "ea448107-ec4f-11f1-a0f3-0a58a9feac02",
+                    "name": "OWCS World Finals Guangzhou 2026 Sunset Icon",
+                    "preconditionDrops": null,
+                    "requiredMinutesWatched": 60,
+                    "requiredSubs": 0,
+                    "startAt": "2026-12-05T03:30:00Z"
+                },
+                {
+                    "__typename": "TimeBasedDrop",
+                    "benefitEdges": [
+                        {
+                            "__typename": "DropBenefitEdge",
+                            "benefit": {
+                                "__typename": "DropBenefit",
+                                "createdAt": "2026-11-29T20:59:20.825Z",
+                                "distributionType": "DIRECT_ENTITLEMENT",
+                                "entitlementLimit": 1,
+                                "game": {
+                                    "__typename": "Game",
+                                    "id": "515025",
+                                    "name": "Overwatch"
+                                },
+                                "id": "9620a89d-b07c-4160-a851-ae832fa6985e_CUSTOM_ID_2152979",
+                                "imageAssetURL": "https://static-cdn.jtvnw.net/twitch-quests-assets/REWARD/c5432c4e-f718-4221-ada9-51022941fa1e.png",
+                                "isIosAvailable": false,
+                                "name": "100 Competitive Points",
+                                "ownerOrganization": {
+                                    "__typename": "Organization",
+                                    "id": "9620a89d-b07c-4160-a851-ae832fa6985e",
+                                    "name": "Blizzard"
+                                }
+                            },
+                            "entitlementLimit": 1
+                        }
+                    ],
+                    "endAt": "2026-12-06T03:29:59.999Z",
+                    "id": "f7be2456-ec4f-11f1-9d29-0a58a9feac02",
+                    "name": "100 Competitive Points",
+                    "preconditionDrops": null,
+                    "requiredMinutesWatched": 90,
+                    "requiredSubs": 0,
+                    "startAt": "2026-12-05T03:30:00Z"
+                }
+            ]
+        },
+        "id": "USER"
+    }
+}

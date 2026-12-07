@@ -1,0 +1,36 @@
+import { Progress, ProgressIndicator, ProgressTrack } from '@ui-sdk/react/progress';
+
+import { useT } from '../i18n';
+
+interface Props {
+    current: number;
+    required: number;
+    claimed?: boolean;
+    compact?: boolean;
+}
+
+/** A drop progress bar with its minute count. */
+export default function DropProgress({ current, required, claimed = false, compact = false }: Props) {
+    const t = useT();
+    const percent = claimed ? 100 : required > 0 ? Math.min(100, Math.round((current / required) * 100)) : 0;
+
+    return (
+        <Progress value={percent} aria-label={t('drop.minutesAria', { current, required })} className="w-full">
+            <div className="mb-1.5 flex items-baseline justify-between gap-2 text-xs tabular-nums">
+                <span className={claimed ? 'font-medium text-success-ink' : 'text-ink-soft'}>
+                    {claimed
+                        ? t('drop.claimed')
+                        : t('drop.minutes', { current: Math.min(current, required), required })}
+                </span>
+                {!compact ? <span className="text-ink-faint">{percent}%</span> : null}
+            </div>
+            <ProgressTrack className="h-1.5 w-full overflow-hidden rounded-full bg-line">
+                <ProgressIndicator
+                    className={`block h-full rounded-full motion-safe:transition-[width] motion-safe:duration-300 ${
+                        claimed ? 'bg-success' : percent > 0 ? 'bg-accent' : 'bg-stone-300'
+                    }`}
+                />
+            </ProgressTrack>
+        </Progress>
+    );
+}

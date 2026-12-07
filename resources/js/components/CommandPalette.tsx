@@ -1,0 +1,232 @@
+import { router, usePage } from '@inertiajs/react';
+import {
+    Command,
+    CommandEmpty,
+    CommandGroup,
+    CommandGroupLabel,
+    CommandInput,
+    CommandItem,
+    CommandList,
+} from '@ui-sdk/react/command';
+import { useEffect, useRef } from 'react';
+
+import { Icon } from './ui';
+import { useLanguage } from '../i18n';
+import { useAccess } from '../lib/access';
+import { languages, type MessageKey } from '../lang';
+import { api, type AccountSummary } from '../lib/api';
+import { rememberLanguage } from '../lib/language';
+
+/** Every place the interface can go, in the order the header shows them. */
+const destinations: { href: string; icon: string; key: MessageKey }[] = [
+    { href: '/', icon: 'dashboard', key: 'nav.dashboard' },
+    { href: '/inventory', icon: 'inventory', key: 'nav.inventory' },
+    { href: '/games', icon: 'games', key: 'nav.games' },
+    { href: '/logs', icon: 'logs', key: 'nav.logs' },
+    { href: '/settings', icon: 'settings', key: 'nav.settings' },
+    { href: '/accounts', icon: 'accounts', key: 'nav.accounts' },
+];
+
+/** A command palette: one field over every destination and every action, so a
+ * keyboard reaches anything without a tour of the page. */
+export default function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
+    const { t, language, setLanguage } = useLanguage();
+    const { canWrite, enabled: accessOn } = useAccess();
+    const { accounts } = usePage().props as unknown as { accounts?: AccountSummary[] };
+    const input = useRef<HTMLDivElement>(null);
+
+    // Escape closes, and focus starts in the field.
+    useEffect(() => {
+        if (!open) {
+            return;
+        }
+
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                onClose();
+            }
+        };
+
+        window.addEventListener('keydown', onKey);
+        const timer = window.setTimeout(() => {
+            input.current?.querySelector('input')?.focus();
+        }, 30);
+
+        return () => {
+            window.removeEventListener('keydown', onKey);
+            window.clearTimeout(timer);
+        };
+    }, [open, onClose]);
+
+    if (!open) {
+        return null;
+    }
+
+    const run = (value: string) => {
+        const [kind, rest] = value.split(':');
+
+        switch (kind) {
+            case 'go':
+                router.visit(rest);
+                break;
+            case 'account':
+                router.visit(`/?account=${rest}`);
+                break;
+            case 'pause':
+                void api.pause();
+                break;
+            case 'resume':
+                void api.start();
+                break;
+            case 'reload':
+                void api.refresh();
+                break;
+            case 'language':
+                rememberLanguage(rest);
+                setLanguage(rest);
+                break;
+            case 'signout':
+                void api.signOut().then(() => router.visit('/access'));
+                break;
+        }
+
+        onClose();
+    };
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[12vh]">
+            <button
+                type="button"
+                aria-label={t('common.close')}
+                onClick={onClose}
+                className="fixed inset-0 bg-ink/25 backdrop-blur-[2px]"
+            />
+
+            <div
+                ref={input}
+                className="relative w-full max-w-lg overflow-hidden rounded-2xl border border-line bg-surface shadow-[var(--shadow-pop)]"
+            >
+                <Command onAction={run} autoHighlight className="block">
+                    <div className="flex items-center gap-2 border-b border-line-soft px-3.5">
+                        <Icon name="search" className="size-4 shrink-0 text-ink-faint" />
+                        <CommandInput
+                            aria-label={t('command.search')}
+                            placeholder={t('command.search')}
+                            className="h-12 w-full bg-transparent text-sm text-ink outline-none placeholder:text-ink-faint"
+                        />
+                    </div>
+
+                    <CommandList className="max-h-[min(60vh,26rem)] overflow-y-auto p-2">
+                        <CommandEmpty className="px-3.5 py-6 text-center text-sm text-ink-soft">
+                            {t('command.empty')}
+                        </CommandEmpty>
+
+                        <CommandGroup>
+                            <CommandGroupLabel className="px-2.5 py-1.5 text-[11px] font-semibold tracking-[0.12em] text-ink-faint uppercase">
+                                {t('command.go')}
+                            </CommandGroupLabel>
+                            {destinations.map((item) => (
+                                <CommandItem
+                                    key={item.href}
+                                    value={`go:${item.href}`}
+                                    label={t(item.key)}
+                                    keywords={[item.href]}
+                                    className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-ink data-active:bg-canvas"
+                                >
+                                    <Icon name={item.icon} className="size-4 text-ink-faint" />
+                                    {t(item.key)}
+                                </CommandItem>
+                            ))}
+                        </CommandGroup>
+
+                        {canWrite ? (
+                            <>
+                                <CommandGroup>
+                                    <CommandGroupLabel className="px-2.5 py-1.5 text-[11px] font-semibold tracking-[0.12em] text-ink-faint uppercase">
+                                        {t('command.actions')}
+                                    </CommandGroupLabel>
+                                    <CommandItem
+                                        value="pause"
+                                        label={t('dashboard.pauseMining')}
+                                        className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-ink data-active:bg-canvas"
+                                    >
+                                        <Icon name="pause" className="size-4 text-ink-faint" />
+                                        {t('dashboard.pauseMining')}
+                                    </CommandItem>
+                                    <CommandItem
+                                        value="resume"
+                                        label={t('dashboard.resumeMining')}
+                                        className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-ink data-active:bg-canvas"
+                                    >
+                                        <Icon name="play" className="size-4 text-ink-faint" />
+                                        {t('dashboard.resumeMining')}
+                                    </CommandItem>
+                                    <CommandItem
+                                        value="reload"
+                                        label={t('dashboard.reload')}
+                                        className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-ink data-active:bg-canvas"
+                                    >
+                                        <Icon name="refresh" className="size-4 text-ink-faint" />
+                                        {t('dashboard.reload')}
+                                    </CommandItem>
+                                </CommandGroup>
+                            </>
+                        ) : null}
+
+                        {accounts && accounts.length > 1 ? (
+                            <CommandGroup>
+                                <CommandGroupLabel className="px-2.5 py-1.5 text-[11px] font-semibold tracking-[0.12em] text-ink-faint uppercase">
+                                    {t('command.accounts')}
+                                </CommandGroupLabel>
+                                {accounts.map((account) => (
+                                    <CommandItem
+                                        key={account.id}
+                                        value={`account:${account.id}`}
+                                        label={account.name}
+                                        className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-ink data-active:bg-canvas"
+                                    >
+                                        <Icon name="accounts" className="size-4 text-ink-faint" />
+                                        {account.name}
+                                    </CommandItem>
+                                ))}
+                            </CommandGroup>
+                        ) : null}
+
+                        <CommandGroup>
+                            <CommandGroupLabel className="px-2.5 py-1.5 text-[11px] font-semibold tracking-[0.12em] text-ink-faint uppercase">
+                                {t('common.language')}
+                            </CommandGroupLabel>
+                            {languages.map((item) => (
+                                <CommandItem
+                                    key={item.code}
+                                    value={`language:${item.code}`}
+                                    label={item.name}
+                                    className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-ink data-active:bg-canvas"
+                                >
+                                    <Icon name="settings" className="size-4 text-ink-faint" />
+                                    {item.name}
+                                    {item.code === language ? (
+                                        <Icon name="check" className="ml-auto size-4 text-accent" />
+                                    ) : null}
+                                </CommandItem>
+                            ))}
+                        </CommandGroup>
+
+                        {accessOn ? (
+                            <CommandGroup>
+                                <CommandItem
+                                    value="signout"
+                                    label={t('access.signOut')}
+                                    className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-ink data-active:bg-canvas"
+                                >
+                                    <Icon name="logout" className="size-4 text-ink-faint" />
+                                    {t('access.signOut')}
+                                </CommandItem>
+                            </CommandGroup>
+                        ) : null}
+                    </CommandList>
+                </Command>
+            </div>
+        </div>
+    );
+}

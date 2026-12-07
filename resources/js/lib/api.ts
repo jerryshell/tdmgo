@@ -1,0 +1,269 @@
+// Typed access to the miner's JSON API.
+import { currentAccount } from './account';
+
+export interface Game {
+    id: string;
+    name: string;
+    slug: string;
+    box_art_url: string;
+}
+
+export interface Benefit {
+    id: string;
+    name: string;
+    type: string;
+    image_url: string;
+}
+
+export interface Drop {
+    id: string;
+    name: string;
+    campaign_id: string;
+    game: string;
+    starts_at: string;
+    ends_at: string;
+    required_minutes: number;
+    current_minutes: number;
+    claimed: boolean;
+    benefits: Benefit[];
+}
+
+export interface Channel {
+    id: string;
+    login: string;
+    display_name: string;
+    game: Game;
+    viewers: number;
+    online: boolean;
+    acl: boolean;
+}
+
+export interface ChannelView extends Channel {
+    watching: boolean;
+}
+
+export interface Campaign {
+    id: string;
+    name: string;
+    game: Game;
+    status: string;
+    starts_at: string;
+    ends_at: string;
+    linked: boolean;
+    link_url: string;
+    has_badge_or_emote: boolean;
+    allow_channels: Channel[];
+    drops: Drop[];
+}
+
+export interface CampaignView extends Campaign {
+    claimed_drops: number;
+    total_drops: number;
+    remaining_minutes: number;
+    progress: number;
+    active: boolean;
+    upcoming: boolean;
+    excluded: boolean;
+    active_drop: Drop | null;
+}
+
+export interface Settings {
+    priority_mode: 'ending_soonest' | 'low_availability' | 'priority_only';
+    priority: string[];
+    exclude: string[];
+    enable_badges_emotes: boolean;
+    available_drops_check: boolean;
+    language: string;
+    proxy: string;
+    connection_quality: number;
+    refresh_interval: number;
+}
+
+export interface Status {
+    state: string;
+    detail: string;
+    login: string;
+    user_id: string;
+    channel: Channel | null;
+    campaign: Campaign | null;
+    drop: Drop | null;
+    paused: boolean;
+    running: boolean;
+    cookie_jar: boolean;
+    claimed_total: number;
+    claimed_today: number;
+    last_heartbeat: string;
+    last_refresh: string;
+    last_error: string;
+    settings: Settings;
+    channels: ChannelView[];
+}
+
+export interface Claim {
+    drop_id: string;
+    drop_name: string;
+    game: string;
+    rewards: string;
+    claimed_at: string;
+}
+
+export interface DeviceLoginState {
+    status: 'idle' | 'pending' | 'done' | 'error';
+    user_code?: string;
+    verification_uri?: string;
+    login?: string;
+    error?: string;
+}
+
+export interface AccountSummary {
+    id: number;
+    name: string;
+    default: boolean;
+    login: string;
+    state: string;
+    detail: string;
+    running: boolean;
+    paused: boolean;
+    game: string;
+    campaign: string;
+    claimed_today: number;
+    claimed_total: number;
+}
+
+export interface Account {
+    id: number;
+    name: string;
+}
+
+export interface LogEntry {
+    id: number;
+    time: string;
+    level: string;
+    message: string;
+}
+
+// withAccount scopes a call to the account the URL selected, so every page
+// passes ?account= to the API without repeating it at each call site.
+function withAccount(path: string): string {
+    const account = currentAccount();
+    if (!account) {
+        return path;
+    }
+
+    const join = path.includes('?') ? '&' : '?';
+
+    return `${path}${join}account=${encodeURIComponent(account)}`;
+}
+
+/** What a person reads when a request fails. The endpoint and the status stay
+ * in the console and in the server's log, where they help; the sentence only
+ * says what happened. */
+export class RequestError extends Error {
+    constructor(
+        message: string,
+        readonly status: number,
+        readonly detail: string,
+    ) {
+        super(message);
+    }
+}
+
+async function failure(path: string, response: Response): Promise<RequestError> {
+    const detail = `${path}: HTTP ${response.status}`;
+    let message = '';
+
+    try {
+        const body = (await response.json()) as { message?: string };
+        message = body.message ?? '';
+    } catch {
+        /* a response without JSON says nothing useful */
+    }
+
+    console.error(detail);
+
+    return new RequestError(message, response.status, detail);
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+    const headers = new Headers(init?.headers);
+    headers.set('Accept', 'application/json');
+    headers.set('Content-Type', 'application/json');
+    headers.set('X-Requested-With', 'XMLHttpRequest');
+
+    const response = await fetch(withAccount(path), {
+        ...init,
+        headers,
+        credentials: 'same-origin',
+    });
+
+    if (!response.ok) {
+        throw await failure(path, response);
+    }
+
+    return (await response.json()) as T;
+}
+
+export interface AccessToken {
+    id: number;
+    name: string;
+    role: 'admin' | 'guest';
+    created_at: string;
+    last_used_at: string | null;
+    /** The token's text, kept encrypted so it can be read again. Absent for a
+     * token minted before the text was stored. */
+    text?: string;
+}
+
+export const api = {
+    signIn: (token: string, next: string) =>
+        request<{ ok: boolean; next: string; role: string }>('/access', {
+            method: 'POST',
+            body: JSON.stringify({ token, next }),
+        }),
+    signOut: () => request<{ ok: boolean }>('/access/logout', { method: 'POST', body: JSON.stringify({}) }),
+    tokens: () => request<{ tokens: AccessToken[]; enabled: boolean }>('/api/tokens'),
+    createToken: (name: string, role: 'admin' | 'guest') =>
+        request<{ token: AccessToken; text: string }>('/api/tokens', {
+            method: 'POST',
+            body: JSON.stringify({ name, role }),
+        }),
+    renameToken: (id: number, name: string) =>
+        request<AccessToken>(`/api/tokens/${id}`, { method: 'PUT', body: JSON.stringify({ name }) }),
+    revokeToken: (id: number) => request<{ ok: boolean }>(`/api/tokens/${id}`, { method: 'DELETE' }),
+    status: () => request<Status>('/api/status'),
+    accounts: () => request<{ accounts: AccountSummary[] }>('/api/accounts'),
+    createAccount: (name: string) =>
+        request<Account>('/api/accounts', { method: 'POST', body: JSON.stringify({ name }) }),
+    renameAccount: (id: number, name: string) =>
+        request<Account>(`/api/accounts/${id}`, { method: 'PUT', body: JSON.stringify({ name }) }),
+    deleteAccount: (id: number) => request<{ ok: boolean }>(`/api/accounts/${id}`, { method: 'DELETE' }),
+    campaigns: () => request<{ campaigns: CampaignView[]; updated_at: string }>('/api/campaigns'),
+    claims: () => request<{ claims: Claim[] }>('/api/claims'),
+    games: () =>
+        request<{ games: (Game & { priority: boolean; excluded: boolean })[]; settings: Settings }>('/api/games'),
+    channels: () => request<{ channels: ChannelView[] }>('/api/channels'),
+    watchChannel: (id: string) =>
+        request<{ ok: boolean; error?: string }>('/api/channels/watch', {
+            method: 'POST',
+            body: JSON.stringify({ id }),
+        }),
+    settings: () => request<Settings>('/api/settings'),
+    // A partial write: the server merges it, so a page sends only the fields
+    // it owns and never puts a stale copy of the others back.
+    updateSettings: (settings: Partial<Settings>) =>
+        request<Settings>('/api/settings', { method: 'PUT', body: JSON.stringify(settings) }),
+    start: () => request<{ state: string }>('/api/miner/start', { method: 'POST' }),
+    pause: () => request<{ state: string }>('/api/miner/pause', { method: 'POST' }),
+    refresh: () => request<{ ok: boolean; error?: string }>('/api/miner/refresh', { method: 'POST' }),
+    logs: (after = 0) => request<{ entries: LogEntry[] }>(`/api/logs?after=${after}`),
+    cookies: (jar: string) =>
+        request<{ ok: boolean; login?: string; error?: string }>('/api/cookies', {
+            method: 'POST',
+            body: JSON.stringify({ cookie: jar }),
+        }),
+    startDeviceLogin: () =>
+        request<DeviceLoginState>('/api/login/device', { method: 'POST', body: JSON.stringify({}) }),
+    deviceLogin: () => request<DeviceLoginState>('/api/login/device'),
+    cancelDeviceLogin: () => request<DeviceLoginState>('/api/login/device', { method: 'DELETE' }),
+    logout: () => request<{ ok: boolean }>('/api/logout', { method: 'POST', body: JSON.stringify({}) }),
+};

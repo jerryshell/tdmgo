@@ -92,21 +92,25 @@ jobs:
         needs: build
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v7
-              with:
-                  ref: ${{ inputs.tag || github.ref_name }}
-
             - uses: actions/download-artifact@v8
               with:
                   path: dist
                   merge-multiple: true
 
-            # The words live in .github/release-body.md; the changelog line is
-            # computed, so a re-run never stacks two copies of the notes.
+            # The body is written here, not generated: generated notes run once
+            # per build, and a re-run stacks another copy on the release.
             - name: Write the release body
               run: |
                   set -euo pipefail
-                  cp .github/release-body.md "${RUNNER_TEMP}/notes.md"
+                  cat > "${RUNNER_TEMP}/notes.md" <<'EOF'
+                  Twitch Drops miner as a web app: one binary, one SQLite database,
+                  no display needed, so it runs on a server you already have.
+
+                  Every archive holds the binary, the built interface, `.env.example`
+                  and the README. Install, configuration and the failing cases are in
+                  the [README](https://github.com/jerryshell/tdmgo#readme).
+                  EOF
+
                   printf '\n**Full changelog**: https://github.com/%s/commits/%s\n' \
                       "${GITHUB_REPOSITORY}" "${VERSION}" >> "${RUNNER_TEMP}/notes.md"
 

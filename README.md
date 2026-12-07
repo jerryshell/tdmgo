@@ -304,9 +304,9 @@ resource at `/api/accounts`. Start at `/api/status`.
 ## Troubleshooting
 
 - `400 The host ... isn't trusted`: set `APP_URL` to the address you open.
-- Nothing answers from another machine: the server listens on `127.0.0.1` until
-  `SERVER_HOST=0.0.0.0` is set in `.env`, and the port must be open in the
-  firewall. Restart after the change.
+- Nothing answers from another machine: open the port in the firewall, and
+  check that `SERVER_HOST` is not pinned to `127.0.0.1` in `.env`. The default
+  answers every interface.
 - `logged_out`: the token expired or was revoked. Sign in again.
 - `idle` with "no live channel found": no channel streams that game now. The
   miner retries on the next refresh.

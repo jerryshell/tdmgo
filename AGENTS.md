@@ -3,36 +3,42 @@
 tdmgo is a Twitch Drops miner written in Go. Users install and run it. This file
 holds what you need to change it. User instructions live in `README.md`.
 
-## The first rule: one fact, one home
+## The iron law: one source of truth (SSOT)
 
-This is the project law. Every other rule in this file follows from it.
+This is the project law. Every other rule in this file follows from it, and no
+rule overrides it.
 
-A fact is a value, a name, a rule, or a reason. One fact has one home. A second
-copy is a bug, because a change reaches one copy and not the other. A comment
-that restates the code is a second copy. A paragraph that repeats `README.md`
-is a second copy. A constant repeated in three pages is a second copy.
+A fact is a value, a name, a rule, or a reason. One fact has one source. A second
+copy is a bug: a change reaches one copy and not the other. A comment that
+restates the code is a second copy. A paragraph that repeats `README.md` is a
+second copy. A constant repeated in three pages is a second copy.
 
 Where a fact lives:
 
-| Kind of fact | Home |
+| Kind of fact | Source |
 | --- | --- |
-| Install, run, pm2, cookies, configuration, API list, troubleshooting | `README.md` |
+| Install, run, upgrade, pm2, cookies, configuration, API list, troubleshooting | `README.md` |
 | Layout, developer commands, miner behavior, invariants, conventions | this file |
 | A local rule or a non-obvious reason | the nearest code comment |
+| A value the program acts on | its one declaration, in code or in `config` |
 | Screenshots | `docs/` |
 
 The law, applied:
 
-- Before writing, name the home of the fact. If no home fits, put it in the
-  closest one. Never create a third.
-- When a fact changes, change its home and delete every other copy in the same
-  commit. A commit that leaves a stale copy is not finished.
-- A file that needs a fact from another home links to it. It does not repeat it.
-- In code, the home of a value is one declaration. Pages and handlers import
-  it. Two pages with their own copy of the same string is a bug.
+- Name the source before writing. If none fits, use the closest one. Never add
+  a third.
+- When a fact changes, change its source and delete every other copy in the
+  same commit. A commit that leaves a stale copy is not finished.
+- A file that needs a fact from another source links to it. It does not repeat
+  it.
+- In code, a value has one declaration. Pages and handlers import it. Two
+  pages with their own copy of the same string is a bug.
 - In the interface, one measurement lives in `resources/js/components/ui.tsx`.
   A page imports the token and never writes the number again.
-- Review rejects a duplicate fact, a stale copy, and a sentence that restates
+- Generated text is a view of a source, not a copy of it. `./tdmgo llmstxt`
+  prints the facts it reads at run time, and the prose of `README.md`, so it
+  cannot drift from either.
+- Review rejects a duplicate fact, a stale copy, and a comment that restates
   the code.
 - Delete what is no longer true. An old rule kept "for history" is a trap. Git
   remembers it.
@@ -337,6 +343,8 @@ that fails when it breaks, without restating the rule.
   `tests/feature/pages_test.go`.
 - Every file `README.md` links to ships in a release archive:
   `tests/feature/release_test.go`, with the list in `deploy/archive.txt`.
+- `./tdmgo llmstxt` prints this install's facts, the README's words, and the
+  live routes: `tests/feature/llmstxt_test.go`.
 
 - Account CRUD and the default promotion log into the system stream:
   `tests/feature/logging_test.go`.
@@ -363,12 +371,10 @@ that fails when it breaks, without restating the rule.
 
 ## Secrets
 
-A cookie jar is a credential, and so is the SQLite database now that jars live
-in it: the migration sets its file to mode `0600` and every start tightens it
-again. Never print the token or jar contents, never paste them into an issue,
-never add them to a test fixture. Diagnostics report the jar's byte size and
-update time, never the contents. Where the files live and what is ignored is
-listed in `README.md`.
+A cookie jar is a credential, and so is the SQLite database that holds it.
+Never print the token or jar contents, never paste them into an issue, and
+never add them to a test fixture. The file mode, the diagnostics endpoint, and
+the ignore list are facts of `README.md`.
 
 ## Logging
 

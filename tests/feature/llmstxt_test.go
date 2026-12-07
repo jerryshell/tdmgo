@@ -18,7 +18,7 @@ func TestTheLLMsTxtCommandTeachesTheProject(t *testing.T) {
 	for _, want := range []string{
 		"# TDM Go",
 		"## Run it",
-		"## Update it",
+		"### Upgrade",
 		"## API",
 		"./tdmgo serve",
 		"pm2 restart tdmgo",

@@ -137,6 +137,12 @@ function CampaignCard({ campaign }: { campaign: CampaignView }) {
     const drops = open ? campaign.drops : campaign.drops.slice(0, 3);
     const finished = campaign.total_drops > 0 && campaign.claimed_drops >= campaign.total_drops;
 
+    // A channel with no name at all has nothing to show, so it is left out
+    // instead of becoming an empty entry in the list.
+    const allowed = (campaign.allow_channels ?? [])
+        .map((channel) => channel.display_name || channel.login)
+        .filter((name) => name !== '');
+
     return (
         <Card className="flex h-full flex-col">
             <div className={`flex flex-1 flex-col ${cardBody}`}>
@@ -218,13 +224,9 @@ function CampaignCard({ campaign }: { campaign: CampaignView }) {
                     <p className="mt-3 text-xs text-danger-ink">{t('inventory.excludedHint')}</p>
                 ) : null}
 
-                {campaign.allow_channels?.length ? (
+                {allowed.length > 0 ? (
                     <p className="mt-3 truncate text-xs text-ink-faint">
-                        {t('inventory.allowedChannels', {
-                            channels: campaign.allow_channels
-                                .map((channel) => channel.display_name || channel.login)
-                                .join(', '),
-                        })}
+                        {t('inventory.allowedChannels', { channels: allowed.join(', ') })}
                     </p>
                 ) : null}
 
@@ -261,7 +263,7 @@ function CampaignCard({ campaign }: { campaign: CampaignView }) {
             <div className={`flex items-center justify-between gap-3 text-xs text-ink-faint tabular-nums ${cardFoot}`}>
                 <span>
                     {t('inventory.drops', { claimed: campaign.claimed_drops, total: campaign.total_drops })}
-                    {` · ${t('common.timeLeft', { time: duration(campaign.remaining_minutes) })}`}
+                    {` · ${t('common.timeLeft', { time: duration(campaign.remaining_minutes, t) })}`}
                 </span>
                 <span className="shrink-0">{t('inventory.ends', { time: stamp(campaign.ends_at) })}</span>
             </div>

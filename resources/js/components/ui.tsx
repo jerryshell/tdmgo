@@ -3,7 +3,7 @@ import { Button } from '@ui-sdk/react/button';
 import { toast } from '@ui-sdk/react/toast';
 import { cloneElement, isValidElement, useState, type ReactElement, type ReactNode } from 'react';
 
-import { useLanguage, useT } from '../i18n';
+import { useLanguage, useT, type Translate } from '../i18n';
 import { languages, stateKey } from '../lang';
 import { useAccess } from '../lib/access';
 import { rememberLanguage } from '../lib/language';
@@ -205,8 +205,10 @@ export const fieldLabel = 'mb-1.5 block text-xs font-medium text-ink-soft';
 /** Multi-line text. It grows with its content, then scrolls at the limit. */
 export const textarea =
     'w-full min-w-0 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm leading-relaxed text-ink placeholder:text-ink-faint focus:border-accent/60 [field-sizing:content] max-h-80 resize-none';
-/** A caption that sits beside a checkbox or a switch, not above a field. */
-export const controlLabel = 'flex cursor-pointer items-center gap-1.5 text-xs font-medium text-ink-soft';
+/** A caption that sits beside a checkbox or a switch, not above a field. The
+ *  vertical padding makes the whole caption a finger target, because the label
+ *  is what a tap actually lands on. */
+export const controlLabel = '-my-1 flex cursor-pointer items-center gap-1.5 py-1 text-xs font-medium text-ink-soft';
 /** A two- or three-way choice, drawn as a track with one raised item. */
 export const segmented = 'flex w-full rounded-lg border border-line bg-stone-100 p-1';
 export const segmentedItem =
@@ -245,12 +247,14 @@ export function AccessBadge({ className = '' }: { className?: string }) {
         <div className={`flex items-center gap-2 ${className}`}>
             <RoleBadge role={role} title={name} />
 
+            {/* The text is 16px tall, which is half a finger. Padding carries
+                the target and the negative margin keeps the row's height. */}
             <button
                 type="button"
                 onClick={() => void leave()}
                 disabled={busy}
                 title={t('access.signOutHint')}
-                className="shrink-0 text-xs whitespace-nowrap text-ink-faint underline-offset-2 transition-colors hover:text-ink hover:underline disabled:opacity-60"
+                className="-my-2 shrink-0 py-2 text-xs whitespace-nowrap text-ink-faint underline-offset-2 transition-colors hover:text-ink hover:underline disabled:opacity-60"
             >
                 {t('access.signOut')}
             </button>
@@ -684,11 +688,15 @@ export function SiteFooter({ className = '' }: { className?: string }) {
             className={`flex flex-col gap-3 border-t border-line pt-6 text-xs text-ink-faint sm:flex-row sm:items-center sm:justify-between ${className}`}
         >
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                {/* A footer link is still a finger target: -my-2 with py-2
+                    keeps the line as short as the text while giving the tap a
+                    full size. The negative margin cancels the padding's
+                    height, so the page does not move. */}
                 <a
                     href={repository}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 underline-offset-2 hover:text-ink hover:underline"
+                    className="-my-2 inline-flex items-center gap-1.5 py-2 underline-offset-2 hover:text-ink hover:underline"
                 >
                     <Icon name="github" className="size-3.5" />
                     {repository.replace('https://github.com/', '')}
@@ -697,7 +705,7 @@ export function SiteFooter({ className = '' }: { className?: string }) {
                     href={`${repository}/blob/main/LICENSE`}
                     target="_blank"
                     rel="noreferrer"
-                    className="underline-offset-2 hover:text-ink hover:underline"
+                    className="-my-2 py-2 underline-offset-2 hover:text-ink hover:underline"
                 >
                     {t('app.license')}
                 </a>
@@ -707,16 +715,22 @@ export function SiteFooter({ className = '' }: { className?: string }) {
     );
 }
 
-/** Formats minutes as "2h 15m". */
-export function duration(minutes: number): string {
+/** Formats minutes as "2h 15m", in the language's own units. The unit is a
+ *  word, so it comes from the catalog like every other word: a Chinese reader
+ *  gets 2 小时 15 分钟, not Latin letters in the middle of a sentence. */
+export function duration(minutes: number, t: Translate): string {
+    const unit = (key: 'common.hoursShort' | 'common.minutesShort', value: number) => t(key, { value });
+
     if (!Number.isFinite(minutes) || minutes <= 0) {
-        return '0m';
+        return unit('common.minutesShort', 0);
     }
 
     const hours = Math.floor(minutes / 60);
     const rest = Math.round(minutes % 60);
 
-    return hours > 0 ? `${hours}h ${rest}m` : `${rest}m`;
+    return hours > 0
+        ? `${unit('common.hoursShort', hours)} ${unit('common.minutesShort', rest)}`
+        : unit('common.minutesShort', rest);
 }
 
 /** Formats an ISO timestamp for display in the local time zone. */

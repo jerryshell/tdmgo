@@ -267,11 +267,30 @@ func parseAllowChannels(raw any) []Channel {
 	}
 
 	channels := []Channel{}
+
 	for _, data := range listOf(allow["channels"]) {
+		// Two queries describe an allow list and they name a channel
+		// differently: the campaign details answer carries displayName and
+		// name, the inventory answer carries name and url. Reading one spelling
+		// left every channel of the second kind blank.
+		login := stringOr(data["name"])
+		if login == "" {
+			login = stringOr(data["login"])
+		}
+
+		if login == "" {
+			continue
+		}
+
+		display := stringOr(data["displayName"])
+		if display == "" {
+			display = login
+		}
+
 		channels = append(channels, Channel{
 			ID:          stringOr(data["id"]),
-			Login:       stringOr(data["login"]),
-			DisplayName: stringOr(data["displayName"]),
+			Login:       login,
+			DisplayName: display,
 			ACL:         true,
 		})
 	}

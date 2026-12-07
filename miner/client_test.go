@@ -569,3 +569,58 @@ func TestValidateAcceptsTheDeviceClient(t *testing.T) {
 		t.Fatalf("Login = %q, want someone", identity.Login)
 	}
 }
+
+// TestAllowChannelsCarryTheNameWhateverTheQueryCallsIt checks the two shapes
+// Twitch answers with. The campaign details query names a channel displayName
+// and name; the inventory query names it name and url. A list read from the
+// second one used to arrive with every name blank.
+func TestAllowChannelsCarryTheNameWhateverTheQueryCallsIt(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]string{
+		"details":   `{"channels": [{"id": "1", "name": "skiesti", "displayName": "Skiesti"}]}`,
+		"inventory": `{"channels": [{"id": "1", "name": "skiesti", "url": "https://www.twitch.tv/skiesti"}]}`,
+		"login key": `{"channels": [{"id": "1", "login": "skiesti", "displayName": "Skiesti"}]}`,
+	}
+
+	for name, raw := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			var allow map[string]any
+			if err := json.Unmarshal([]byte(raw), &allow); err != nil {
+				t.Fatalf("parse fixture: %v", err)
+			}
+
+			channels := parseAllowChannels(allow)
+			if len(channels) != 1 {
+				t.Fatalf("channels = %v, want one", channels)
+			}
+
+			if channels[0].Login != "skiesti" {
+				t.Fatalf("login = %q, want skiestic", channels[0].Login)
+			}
+
+			if channels[0].DisplayName == "" {
+				t.Fatal("the channel has no name to show")
+			}
+		})
+	}
+}
+
+// TestAllowChannelsSkipWhatCannotBeWatched checks the empty entries the old
+// reader produced: a channel with no name cannot be opened, so it is dropped
+// instead of sitting in the list as a comma.
+func TestAllowChannelsSkipWhatCannotBeWatched(t *testing.T) {
+	t.Parallel()
+
+	var allow map[string]any
+	if err := json.Unmarshal([]byte(`{"channels": [{"id": "1"}, {"id": "2", "name": "ok"}]}`), &allow); err != nil {
+		t.Fatalf("parse fixture: %v", err)
+	}
+
+	channels := parseAllowChannels(allow)
+	if len(channels) != 1 || channels[0].Login != "ok" {
+		t.Fatalf("channels = %+v, want only the named one", channels)
+	}
+}

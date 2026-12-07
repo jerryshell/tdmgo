@@ -401,6 +401,7 @@ export default function Dashboard({ status: initial }: Props) {
                                                         sum + Math.max(0, item.required_minutes - item.current_minutes),
                                                     0,
                                                 ),
+                                                t,
                                             ),
                                         })}
                                     </span>

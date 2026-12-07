@@ -2,6 +2,13 @@
 
 What changed in each release, in the words a person reads before upgrading. The release workflow prints the section for a tag as that release's notes, so a tag without a section here fails its build.
 
+## v0.5.2
+
+- The allowed-channel line on an inventory card shows the channel names. Two of Twitch's answers name a channel differently, and the reader only knew one spelling, so the line read `Allowed channels: , , , ,`.
+- A channel with no name at all is left out of that line instead of becoming an empty entry.
+- A switch, a footer link and the sign-out link now take a finger tap, not a pinpoint. Their text is small, so the target is padded and the page does not move.
+- A duration reads in the interface's own units: `2 小时 15 分钟` in Chinese, not `2h 15m` in the middle of a Chinese sentence.
+
 ## v0.5.1
 
 - A field marks keyboard focus with its own border and a soft halo instead of the browser outline, which drew a purple frame outside the field and made a card look broken.

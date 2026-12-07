@@ -80,14 +80,20 @@ function Toggle({
                 <span className="block text-sm font-medium text-ink">{label}</span>
                 <span className="mt-0.5 block text-xs leading-relaxed text-ink-soft">{hint}</span>
             </span>
-            <Switch
-                checked={checked}
-                onCheckedChange={onChange}
-                disabled={readOnly}
-                className="inline-flex h-5 w-9 shrink-0 items-center rounded-full bg-stone-300 px-0.5 transition-colors data-checked:bg-accent"
-            >
-                <SwitchThumb className="size-4 rounded-full bg-white shadow-xs transition-transform data-checked:translate-x-4" />
-            </Switch>
+            {/* The track is 20px tall. The wrapper makes the touch target a
+                finger tall without moving the switch off the label's baseline;
+                WebKit draws the box-shadow over the track, so it stays a ring
+                only where it is wanted. */}
+            <span className="-my-3 flex shrink-0 items-center py-3">
+                <Switch
+                    checked={checked}
+                    onCheckedChange={onChange}
+                    disabled={readOnly}
+                    className="inline-flex h-5 w-9 shrink-0 items-center rounded-full bg-stone-300 px-0.5 transition-colors data-checked:bg-accent"
+                >
+                    <SwitchThumb className="size-4 rounded-full bg-white shadow-xs transition-transform data-checked:translate-x-4" />
+                </Switch>
+            </span>
         </label>
     );
 }

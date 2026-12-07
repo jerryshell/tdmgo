@@ -107,6 +107,50 @@ pm2 startup
 Start pm2 from the folder that holds the binary. `GET /up` answers health
 checks.
 
+### Upgrade
+
+The [release page](https://github.com/jerryshell/tdmgo/releases) lists every
+version. An upgrade replaces the binary and the interface, and keeps the two
+files that hold your data.
+
+1. Read the version you run now. The boot line names it:
+
+   ```bash
+   pm2 logs tdmgo --lines 50 --nostream | grep "TDM Go"
+   ```
+
+2. Download the new archive on the machine, into the folder pm2 runs from. The
+   file name follows the table above, with the new version in it:
+
+   ```bash
+   cd ~/tdmgo
+   curl -LO https://github.com/jerryshell/tdmgo/releases/download/v0.3.1/tdmgo_v0.3.1_linux_amd64.tar.gz
+   tar -xzf tdmgo_v0.3.1_linux_amd64.tar.gz
+   ```
+
+3. Replace the binary and the interface. Leave `.env` and `storage/` alone:
+
+   ```bash
+   cp tdmgo_v0.3.1_linux_amd64/tdmgo .
+   rm -rf public && cp -r tdmgo_v0.3.1_linux_amd64/public .
+   ```
+
+4. Restart. The new binary applies its own migrations on start:
+
+   ```bash
+   pm2 restart tdmgo
+   ```
+
+5. The boot line names the new version:
+
+   ```bash
+   pm2 logs tdmgo --lines 50 --nostream | grep "TDM Go"
+   ```
+
+`storage/` holds the database and the application key, and `.env` holds the
+settings you changed. The archive carries neither, so do not delete them. To
+go back, download the older tag and repeat these steps.
+
 ### Reach it from another machine
 
 The default already answers on the network. Three things can still block it:

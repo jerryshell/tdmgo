@@ -18,6 +18,7 @@ import (
 	"app/database/migrations"
 	"app/database/schema"
 	"app/database/seeders"
+	"app/handlers/api"
 	"app/handlers/gate"
 	"app/internal/access"
 	"app/internal/compress"
@@ -139,6 +140,8 @@ func runMiner(ctx context.Context) error {
 			"the miner is open: no access token exists, so anyone who reaches %s:%d can change it; open Access and create one",
 			config.From(ctx).Server.Host, config.From(ctx).Server.Port)
 	}
+
+	services.From(ctx).Miner.SystemLog().Info("TDM Go %s", api.Version())
 
 	services.From(ctx).Miner.Start(ctx)
 

@@ -404,7 +404,9 @@ The HTTP failure middleware lives in `internal/httplog`. The guard tests live in
   reason, never the code itself.
 - Test app behavior, not framework behavior. Use HTTP feature tests for
   endpoints and direct tests for jobs, listeners, and engine rules.
-- Write documentation, code comments, and commit messages in English.
+- Write documentation, code comments, and commit messages in English. Chinese
+  copy uses Twitch's own words: 掉宝 for Drops, 挂机 for mining. Never 挖矿 or
+  矿机, which a vendor's filter reads as crypto mining.
 
 ## Skills
 

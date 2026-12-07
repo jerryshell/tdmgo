@@ -1042,6 +1042,14 @@ func NoAccounts(r *web.Request) bool {
 // -ldflags "-X app/handlers/api.version=v1.2.3".
 var version string
 
+// Version is the version this binary reports: the tag a release was built from,
+// or the module version of a build from a checkout.
+func Version() string {
+	info := buildInfo()
+
+	return info["version"]
+}
+
 func buildInfo() map[string]string {
 	info := map[string]string{}
 

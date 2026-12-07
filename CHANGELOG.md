@@ -2,49 +2,16 @@
 
 What changed in each release, in the words a person reads before upgrading. The release workflow prints the section for a tag as that release's notes, so a tag without a section here fails its build.
 
-## v0.5.2
+## Unreleased
 
+- Signing in with Twitch works again. Twitch's device-code grant is issued only to its mobile web client, and GraphQL refuses the token that grant returns, so the flow could never sign an account in. The Settings page opens Twitch's login page in a browser, and the sign-in takes the address it lands on, which carries a token GraphQL accepts.
+- A sign-in stands open on the Settings page while an account is signed out: three numbered steps, the field, and the button. Signed in, replacing the token stays behind one click.
+- The stored credential is the token, in a table of its own (`account_tokens`) instead of a whole aiohttp jar, and a pasted cookie jar is no longer accepted. An upgrade copies the token out of each stored jar and drops the jar table, so no one has to sign in again.
+- `POST /api/cookies` became `POST /api/sign-in`, with `{"token": "…"}`. The per-account route is `POST /api/accounts/{account}/sign-in`, `cookie_jar` in the status payload became `signed_in`, and diagnostics reports `sign_in`.
+- A field marks keyboard focus with its own border and a soft halo instead of the browser outline, which drew a purple frame outside the field.
 - The allowed-channel line on an inventory card shows the channel names. Two of Twitch's answers name a channel differently, and the reader only knew one spelling, so the line read `Allowed channels: , , , ,`.
-- A channel with no name at all is left out of that line instead of becoming an empty entry.
-- A switch, a footer link and the sign-out link now take a finger tap, not a pinpoint. Their text is small, so the target is padded and the page does not move.
-- A duration reads in the interface's own units: `2 小时 15 分钟` in Chinese, not `2h 15m` in the middle of a Chinese sentence.
-
-## v0.5.1
-
-- A field marks keyboard focus with its own border and a soft halo instead of the browser outline, which drew a purple frame outside the field and made a card look broken.
-- The command palette marks focus on the row that holds its field, so the palette keeps one clean edge.
-
-## v0.5.0
-
-Breaking: a pasted cookie jar is no longer accepted. The sign-in takes a Twitch access token, or the address a browser sign-in lands on. It is the setup a browser gives you; another tool's jar file is not needed to mine.
-
-- The stored credential is the token, in a table of its own (`account_tokens`) instead of a whole aiohttp jar. An upgrade copies the token out of each stored jar and drops the jar table, so no one has to sign in again.
-- `POST /api/cookies` became `POST /api/sign-in`, with `{"token": "…"}`. The per-account route is `POST /api/accounts/{account}/sign-in`.
-- `cookie_jar` in the status payload is now `signed_in`. Diagnostics reports `sign_in`, never the size of a jar.
-
-## v0.4.7
-
-- The sign-in stands open on the Settings page while an account is signed out: three numbered steps, the field, and the button. It was hidden behind a collapsed row, which is where a rare action belongs, not the only way in.
-- Signed in, replacing the token stays behind one click.
-
-## v0.4.6
-
-- A pasted token is stored as a cookie jar, so the account stays signed in after a restart. The sign-in accepted the address Twitch redirected to but stored that text as it came, and the next start could not read a token out of it.
-
-## v0.4.5
-
-- The sign-in field shows the shape it wants, an address ending in `#access_token=…`, instead of a cookie jar. The file picker is gone with it: one field, one button.
-
-## v0.4.4
-
-- Signing in with Twitch works again. Twitch's device-code grant is issued only to its mobile web client, and GraphQL refuses the token that grant returns, so the flow could never sign an account in. The Setting page now opens Twitch's login page in a browser, and the sign-in takes the address it lands on, which carries a token GraphQL accepts.
-- The sign-in field accepts a bare access token, that address, or a cookie jar.
-- The database, the API and the page stop offering the device-code endpoints.
-
-## v0.4.3
-
-- The dashboard button now stops and starts mining, and a stopped account stays stopped after a restart. The stop is stored beside the account's settings; the start clears it.
-- The state reads `stopped` instead of `paused`, in the API and on the page.
+- A switch, a footer link and the sign-out link now take a finger tap. A duration reads in the interface's own units, so Chinese shows `2 小时 15 分钟`.
+- The dashboard button stops and starts mining, and a stopped account stays stopped after a restart. The state reads `stopped` instead of `paused`.
 
 ## v0.4.2
 

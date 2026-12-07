@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -75,10 +76,12 @@ func archived(path string, paths []string) bool {
 	return false
 }
 
-// TestTheChangelogCoversEveryVersion checks the source of the release notes:
-// one section per version, newest first. The workflow prints the section for a
-// tag, so a version without one stops the build.
-func TestTheChangelogCoversEveryVersion(t *testing.T) {
+// TestTheChangelogNamesOnlyReleasedVersions checks that a version number in the
+// changelog names a tag that exists. A version is a release, and a section for
+// a release that never happened tells a reader they can upgrade to something
+// they cannot download. Work that is not released yet belongs under
+// "Unreleased", which this test does not read.
+func TestTheChangelogNamesOnlyReleasedVersions(t *testing.T) {
 	root := filepath.Join("..", "..")
 
 	contents, err := os.ReadFile(filepath.Join(root, "CHANGELOG.md"))
@@ -98,4 +101,37 @@ func TestTheChangelogCoversEveryVersion(t *testing.T) {
 			t.Errorf("CHANGELOG.md has an empty section for %s", match[1])
 		}
 	}
+
+	// Every version must be a tag. A shallow clone has no tags, so the check
+	// reports nothing rather than failing a checkout that cannot answer.
+	tags := gitTags(t, root)
+	if len(tags) == 0 {
+		t.Skip("no tags in this checkout, so the changelog cannot be compared with them")
+	}
+
+	for _, match := range matches {
+		if !tags[match[1]] {
+			t.Errorf("CHANGELOG.md has a section for %s, which is not a tag", match[1])
+		}
+	}
+}
+
+// gitTags reports the tags this checkout knows, keyed by name.
+func gitTags(t *testing.T, root string) map[string]bool {
+	t.Helper()
+
+	out, err := exec.Command("git", "-C", root, "tag", "--list").Output()
+	if err != nil {
+		t.Skipf("git tag failed, so the changelog cannot be compared with the tags: %v", err)
+	}
+
+	tags := map[string]bool{}
+
+	for _, line := range strings.Split(string(out), "\n") {
+		if name := strings.TrimSpace(line); name != "" {
+			tags[name] = true
+		}
+	}
+
+	return tags
 }

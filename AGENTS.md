@@ -111,9 +111,11 @@ The install, run and pm2 steps and the commands to run before a commit live in `
 The project owner says "release". That means four steps, in this order:
 
 1. Pick the version: the next tag above the last one, `vMAJOR.MINOR.PATCH`.
-2. Write the section for it in `CHANGELOG.md`. The workflow prints that section as the release notes, and fails the build when it is missing.
+2. Rename the `## Unreleased` section of `CHANGELOG.md` to that version. The workflow prints the section for the tag as the release notes, and fails the build when it is missing.
 3. `git tag -a vX.Y.Z -m "vX.Y.Z"` and `git push origin vX.Y.Z`.
 4. Watch the Release workflow. It builds and attaches every archive.
+
+A version number in `CHANGELOG.md` belongs to a tag that exists. A commit that does work, without a release, appends to `## Unreleased` and names no version: `TestTheChangelogNamesOnlyReleasedVersions` fails a section whose tag is missing.
 
 `.github/workflows/release.yml` holds the matrix and the archive layout, so this file does not repeat them. A release build stamps the tag into the binary: `GET /api/diagnostics` reports it, and a binary built from a checkout reports `(devel)`.
 
@@ -159,6 +161,7 @@ Each rule in "How the miner works" has a test. This list maps a rule to the test
 - The logs page streams the account it rendered, never the system stream: `tests/feature/pages_test.go`.
 - Every file `README.md` links to ships in a release archive: `tests/feature/release_test.go`, with the list in `deploy/archive.txt`.
 - `./tdmgo llmstxt` prints this install's facts, the README's words, and the live routes: `tests/feature/llmstxt_test.go`.
+- A version section in `CHANGELOG.md` names a tag that exists: `tests/feature/release_test.go`.
 
 - Account CRUD and the default promotion log into the system stream: `tests/feature/logging_test.go`.
 - Rule 10, the miner is open until a token exists: `tests/feature/access_test.go`.

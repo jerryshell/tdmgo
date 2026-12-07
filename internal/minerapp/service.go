@@ -163,7 +163,6 @@ func (s *Service) StartAccount(ctx context.Context, accountID int64) {
 	rt := s.runtimeFor(ctx, accountID)
 	rt.engine.Start()
 	rt.start(ctx, rt.engine)
-	rt.log.Info("mining started")
 }
 
 // Stop ends every account's mining loop.
@@ -188,7 +187,6 @@ func (s *Service) StopAccount(ctx context.Context, accountID int64) {
 
 	if rt := s.runtimeByID(accountID); rt != nil {
 		rt.stop()
-		rt.log.Info("mining stopped")
 	}
 }
 

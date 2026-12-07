@@ -21,14 +21,20 @@ import (
 // configure fills in the settings an unpacked release would otherwise force
 // someone to write by hand. A downloaded binary then serves with no .env: it
 // keeps its database and its key in storage/ beside itself.
-func configure(cfg *config.Config, _ *config.Env) {
+func configure(cfg *config.Config, env *config.Env) {
 	root := cfg.App.BasePath
 
 	if strings.TrimSpace(cfg.Database.URL) == "" {
 		cfg.Database.URL = "sqlite:" + filepath.ToSlash(filepath.Join("storage", "database.sqlite"))
 	}
 
-	if strings.TrimSpace(cfg.App.URL) == "" {
+	// The framework fills these with its own defaults, so the check reads the
+	// environment rather than the value it already resolved.
+	if strings.TrimSpace(env.String("APP_NAME", "")) == "" {
+		cfg.App.Name = "TDM Go"
+	}
+
+	if strings.TrimSpace(env.String("APP_URL", "")) == "" {
 		cfg.App.URL = "http://localhost:8000"
 	}
 

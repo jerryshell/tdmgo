@@ -50,7 +50,7 @@ const (
 	StateIdle      = "idle"
 	StateFetching  = "fetching"
 	StateWatching  = "watching"
-	StatePaused    = "paused"
+	StateStopped   = "stopped"
 	StateError     = "error"
 )
 
@@ -76,6 +76,9 @@ type Settings struct {
 	AvailableDropsCheck bool     `json:"available_drops_check"`
 	ConnectionQuality   int      `json:"connection_quality"`
 	RefreshInterval     int      `json:"refresh_interval"`
+	// Stopped is stored beside the settings, so an account that was stopped
+	// stays stopped across a restart.
+	Stopped bool `json:"stopped"`
 }
 
 // DefaultSettings returns the settings a new install starts with.
@@ -151,7 +154,7 @@ type Snapshot struct {
 	LastHeartbeat time.Time  `json:"last_heartbeat"`
 	LastRefresh   time.Time  `json:"last_refresh"`
 	LastError     string     `json:"last_error"`
-	Paused        bool       `json:"paused"`
+	Stopped       bool       `json:"stopped"`
 	Settings      Settings   `json:"settings"`
 	UpdatedAt     time.Time  `json:"updated_at"`
 }
@@ -186,7 +189,7 @@ type Engine struct {
 	lastHeartbeat time.Time
 	lastRefresh   time.Time
 	lastError     string
-	paused        bool
+	stopped       bool
 
 	onClaim func(ClaimEvent)
 	// claimedIDs holds the drop IDs already claimed, so a re-login or a
@@ -364,36 +367,45 @@ func (e *Engine) UpdateSettings(settings Settings) {
 	e.Kick()
 }
 
-// Pause stops mining but keeps the last inventory.
-func (e *Engine) Pause() {
+// Stop ends mining and keeps the last inventory on screen. The account stays
+// stopped across a restart, because the service stores the choice; Start is
+// the way back.
+func (e *Engine) Stop() {
 	e.mu.Lock()
-	e.paused = true
-	e.state = StatePaused
-	e.detail = "paused"
+	e.stopped = true
+	e.state = StateStopped
+	e.detail = "stopped"
 	e.mu.Unlock()
 
-	e.log.Info("miner paused")
+	e.log.Info("mining stopped")
 	e.Kick()
 }
 
-// Resume continues mining.
-func (e *Engine) Resume() {
+// Start continues mining after a Stop. Without a cookie jar there is nothing
+// to mine, so the state stays logged out until a jar arrives.
+func (e *Engine) Start() {
 	e.mu.Lock()
-	e.paused = false
-	e.state = StateIdle
-	e.detail = "resuming"
+	e.stopped = false
+
+	if e.client == nil {
+		e.state = StateLoggedOut
+		e.detail = "waiting for a cookie jar"
+	} else {
+		e.state = StateIdle
+		e.detail = "starting"
+	}
 	e.mu.Unlock()
 
-	e.log.Info("miner resumed")
+	e.log.Info("mining started")
 	e.Kick()
 }
 
-// Paused reports whether the engine is paused.
-func (e *Engine) Paused() bool {
+// Stopped reports whether mining is stopped for this account.
+func (e *Engine) Stopped() bool {
 	e.mu.RLock()
 	defer e.mu.RUnlock()
 
-	return e.paused
+	return e.stopped
 }
 
 // Kick wakes the engine loop so it re-evaluates its work.
@@ -420,7 +432,7 @@ func (e *Engine) Snapshot() Snapshot {
 		LastHeartbeat: e.lastHeartbeat,
 		LastRefresh:   e.lastRefresh,
 		LastError:     e.lastError,
-		Paused:        e.paused,
+		Stopped:       e.stopped,
 		Settings:      e.settings,
 		UpdatedAt:     time.Now(),
 	}
@@ -582,8 +594,8 @@ func (e *Engine) sleep(ctx context.Context, delay time.Duration) bool {
 }
 
 func (e *Engine) step(ctx context.Context) error {
-	if e.Paused() {
-		e.setState(StatePaused, "paused")
+	if e.Stopped() {
+		e.setState(StateStopped, "stopped")
 		e.sleep(ctx, 15*time.Second)
 
 		return nil

@@ -44,7 +44,7 @@ type StatusResponse struct {
 	Channel       *miner.Channel  `json:"channel"`
 	Campaign      *miner.Campaign `json:"campaign"`
 	Drop          *miner.Drop     `json:"drop"`
-	Paused        bool            `json:"paused"`
+	Stopped       bool            `json:"stopped"`
 	Running       bool            `json:"running"`
 	CookieJar     bool            `json:"cookie_jar"`
 	ClaimedTotal  int             `json:"claimed_total"`
@@ -108,7 +108,7 @@ func statusFor(r *web.Request, accountID int64) StatusResponse {
 		Channel:       snapshot.Channel,
 		Campaign:      snapshot.Campaign,
 		Drop:          snapshot.Drop,
-		Paused:        snapshot.Paused,
+		Stopped:       snapshot.Stopped,
 		Running:       service.Running(accountID),
 		CookieJar:     service.JarInfo(r, accountID).Exists,
 		ClaimedTotal:  total,
@@ -548,14 +548,14 @@ func Start(r *web.Request) *web.Response {
 	return startAccount(r, id)
 }
 
-// Pause stops mining.
-func Pause(r *web.Request) *web.Response {
+// Stop stops mining and keeps the account stopped across a restart.
+func Stop(r *web.Request) *web.Response {
 	id, response, ok := accountOr404(r)
 	if !ok {
 		return response
 	}
 
-	return pauseAccount(r, id)
+	return stopAccount(r, id)
 }
 
 // Refresh reloads the cookie jar and fetches the inventory again.
@@ -568,18 +568,19 @@ func Refresh(r *web.Request) *web.Response {
 	return refreshAccount(r, id)
 }
 
-// startAccount resumes the account's mining loop.
+// startAccount starts the account's mining loop and clears the stopped flag.
 func startAccount(r *web.Request, accountID int64) *web.Response {
-	services.From(r).Miner.Resume(r, accountID)
+	services.From(r).Miner.StartAccount(r, accountID)
 
 	return web.JSON(map[string]string{"state": "running"})
 }
 
-// pauseAccount stops the account's mining loop.
-func pauseAccount(r *web.Request, accountID int64) *web.Response {
-	services.From(r).Miner.Pause(r, accountID)
+// stopAccount stops the account's mining loop and stores the choice, so the
+// account stays stopped across a restart.
+func stopAccount(r *web.Request, accountID int64) *web.Response {
+	services.From(r).Miner.StopAccount(r, accountID)
 
-	return web.JSON(map[string]string{"state": "paused"})
+	return web.JSON(map[string]string{"state": "stopped"})
 }
 
 // refreshAccount reloads the account's cookie jar and inventory.
@@ -845,14 +846,14 @@ func AccountStart(r *web.Request) *web.Response {
 	return startAccount(r, account.ID)
 }
 
-// AccountPause stops the account's mining loop.
-func AccountPause(r *web.Request) *web.Response {
+// AccountStop stops the account's mining loop.
+func AccountStop(r *web.Request) *web.Response {
 	account, err := model.FromRoute[models.Account](r, "account")
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	return pauseAccount(r, account.ID)
+	return stopAccount(r, account.ID)
 }
 
 // AccountRefresh reloads the account's cookie jar and inventory.

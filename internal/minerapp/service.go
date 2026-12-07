@@ -30,6 +30,7 @@ const (
 	keyDeviceID     = "device_id"
 	keyProxy        = "proxy"
 	keyLanguage     = "language"
+	keyStopped      = "stopped"
 	keyBadgesEmotes = "enable_badges_emotes"
 	keyDropsCheck   = "available_drops_check"
 )
@@ -123,7 +124,9 @@ func (s *Service) Engine(ctx context.Context, accountID int64) *miner.Engine {
 	return s.runtimeFor(ctx, accountID).engine
 }
 
-// Start starts every account's engine. It is safe to call more than once.
+// Start starts every account's engine whose mining is not stopped. A stopped
+// account stays stopped across a restart, because that is what stopping means
+// to the person who pressed it.
 func (s *Service) Start(ctx context.Context) {
 	s.chmodDatabase(ctx)
 
@@ -134,17 +137,31 @@ func (s *Service) Start(ctx context.Context) {
 		return
 	}
 
+	started, stopped := 0, 0
+
 	for _, account := range accounts {
+		if s.loadSettings(ctx, account.ID).Stopped {
+			engine := s.Engine(ctx, account.ID)
+			engine.Stop()
+			stopped++
+
+			continue
+		}
+
 		s.StartAccount(ctx, account.ID)
+		started++
 	}
 
-	s.events.Info("miner started for %d account(s)", len(accounts))
+	s.events.Info("miner started for %d account(s), %d stopped", started, stopped)
 }
 
 // StartAccount loads the account's settings and cookie jar, then mines until
 // StopAccount or the process ends. It is safe to call more than once.
 func (s *Service) StartAccount(ctx context.Context, accountID int64) {
+	s.setStopped(ctx, accountID, false)
+
 	rt := s.runtimeFor(ctx, accountID)
+	rt.engine.Start()
 	rt.start(ctx, rt.engine)
 	rt.log.Info("mining started")
 }
@@ -163,11 +180,33 @@ func (s *Service) Stop() {
 	}
 }
 
-// StopAccount ends the account's mining loop.
-func (s *Service) StopAccount(accountID int64) {
+// StopAccount ends the account's mining loop and stores the choice, so the
+// next start leaves it stopped until someone asks for mining again.
+func (s *Service) StopAccount(ctx context.Context, accountID int64) {
+	s.setStopped(ctx, accountID, true)
+	s.Engine(ctx, accountID).Stop()
+
 	if rt := s.runtimeByID(accountID); rt != nil {
 		rt.stop()
 		rt.log.Info("mining stopped")
+	}
+}
+
+// setStopped stores whether the account's mining is stopped. The row is
+// upserted, so the flag is one fact whether or not the account ever saved a
+// setting.
+func (s *Service) setStopped(ctx context.Context, accountID int64, stopped bool) {
+	value := "false"
+	if stopped {
+		value = "true"
+	}
+
+	now := time.Now().UTC()
+	if _, err := db.Exec(ctx, `insert into settings (account_id, key, value, created_at, updated_at)
+		values (?, ?, ?, ?, ?)
+		on conflict (account_id, key) do update set value = excluded.value, updated_at = excluded.updated_at`,
+		accountID, keyStopped, value, now, now); err != nil {
+		s.Log(accountID).Warn("could not store the stopped flag: %s", err.Error())
 	}
 }
 
@@ -176,20 +215,6 @@ func (s *Service) Running(accountID int64) bool {
 	rt := s.runtimeByID(accountID)
 
 	return rt != nil && rt.runningNow()
-}
-
-// Pause stops mining but keeps the inventory.
-func (s *Service) Pause(ctx context.Context, accountID int64) {
-	s.Engine(ctx, accountID).Pause()
-	s.Log(accountID).Info("mining paused")
-}
-
-// Resume continues mining, starting the loop when it does not run.
-func (s *Service) Resume(ctx context.Context, accountID int64) {
-	engine := s.Engine(ctx, accountID)
-	engine.Resume()
-	s.StartAccount(ctx, accountID)
-	s.Log(accountID).Info("mining resumed")
 }
 
 // Snapshot returns the account's engine state, starting the engine structure
@@ -435,6 +460,8 @@ func (s *Service) loadSettings(ctx context.Context, accountID int64) miner.Setti
 			settings.EnableBadgesEmotes = decodeBool(row.Value, settings.EnableBadgesEmotes)
 		case keyDropsCheck:
 			settings.AvailableDropsCheck = decodeBool(row.Value, settings.AvailableDropsCheck)
+		case keyStopped:
+			settings.Stopped = decodeBool(row.Value, settings.Stopped)
 		case keyProxy:
 			settings.Proxy = decodeString(row.Value, settings.Proxy)
 			proxyStored = true

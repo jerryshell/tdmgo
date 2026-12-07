@@ -28,7 +28,7 @@ type AccountSummary struct {
 	State        string `json:"state"`
 	Detail       string `json:"detail"`
 	Running      bool   `json:"running"`
-	Paused       bool   `json:"paused"`
+	Stopped      bool   `json:"stopped"`
 	Game         string `json:"game"`
 	Campaign     string `json:"campaign"`
 	ClaimedToday int    `json:"claimed_today"`
@@ -205,7 +205,7 @@ func (s *Service) Overview(ctx context.Context) []AccountSummary {
 			State:        snapshot.State,
 			Detail:       snapshot.Detail,
 			Running:      s.Running(account.ID),
-			Paused:       snapshot.Paused,
+			Stopped:      snapshot.Stopped,
 			ClaimedToday: today,
 			ClaimedTotal: total,
 		}

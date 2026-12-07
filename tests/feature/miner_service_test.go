@@ -93,23 +93,69 @@ func TestTheMinerServiceCountsStoredClaims(t *testing.T) {
 	}
 }
 
-func TestPauseAndResumeFlipTheSnapshot(t *testing.T) {
+func TestStopAndStartFlipTheSnapshot(t *testing.T) {
 	client := tests.New(t)
 	ctx := client.Context()
 	service := services.From(ctx).Miner
 
 	id := account(t, client)
-	service.Pause(ctx, id)
+	service.StopAccount(ctx, id)
 
-	if !service.Snapshot(ctx, id).Paused {
-		t.Fatal("snapshot is not paused after Pause()")
+	if !service.Snapshot(ctx, id).Stopped {
+		t.Fatal("snapshot is not stopped after StopAccount()")
 	}
 
-	service.Resume(ctx, id)
+	service.StartAccount(ctx, id)
 	t.Cleanup(service.Stop)
 
-	if service.Snapshot(ctx, id).Paused {
-		t.Fatal("snapshot is still paused after Resume()")
+	if service.Snapshot(ctx, id).Stopped {
+		t.Fatal("snapshot is still stopped after StartAccount()")
+	}
+}
+
+// TestAStoppedAccountStaysStoppedAfterABoot checks the promise the button
+// makes: stopping survives a restart. The boot path is Start, which a restart
+// calls, so the test stops the loop, boots again, and expects it to stay down.
+func TestAStoppedAccountStaysStoppedAfterABoot(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	service := services.From(ctx).Miner
+
+	id := account(t, client)
+	service.StopAccount(ctx, id)
+
+	stopped, err := service.Settings(ctx, id)
+	if err != nil {
+		t.Fatalf("Settings() error = %v", err)
+	}
+
+	if !stopped.Stopped {
+		t.Fatal("StopAccount() did not store the stopped flag")
+	}
+
+	// A restart ends every loop, then starts the accounts that may run.
+	service.Stop()
+	service.Start(ctx)
+	t.Cleanup(service.Stop)
+
+	if service.Running(id) {
+		t.Fatal("a restart started mining for an account that was stopped")
+	}
+
+	if !service.Snapshot(ctx, id).Stopped {
+		t.Fatal("the stopped account lost its state across a restart")
+	}
+
+	// StartAccount is the way back.
+	service.StartAccount(ctx, id)
+
+	again, err := service.Settings(ctx, id)
+	if err != nil {
+		t.Fatalf("Settings() error = %v", err)
+	}
+
+	if again.Stopped {
+		t.Fatal("StartAccount() left the stopped flag set")
 	}
 }
 

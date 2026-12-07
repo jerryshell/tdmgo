@@ -2,6 +2,11 @@
 
 What changed in each release, in the words a person reads before upgrading. The release workflow prints the section for a tag as that release's notes, so a tag without a section here fails its build.
 
+## v0.4.3
+
+- The dashboard button now stops and starts mining, and a stopped account stays stopped after a restart. The stop is stored beside the account's settings; the start clears it.
+- The state reads `stopped` instead of `paused`, in the API and on the page.
+
 ## v0.4.2
 
 - A save from the address you actually opened is no longer refused. The check compared the browser's origin with `APP_URL`, so a phone on the LAN address saw "the request came from another site" while the setting was fine.

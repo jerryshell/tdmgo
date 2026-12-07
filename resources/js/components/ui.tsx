@@ -638,7 +638,7 @@ const stateDot: Record<string, string> = {
     watching: 'bg-success',
     fetching: 'bg-accent',
     idle: 'bg-stone-400',
-    paused: 'bg-warn-ink',
+    stopped: 'bg-warn-ink',
     error: 'bg-danger',
     logged_out: 'bg-stone-300',
 };

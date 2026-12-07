@@ -8,14 +8,14 @@ import (
 	"app/tests"
 )
 
-func TestPauseAndStartEndpointsFlipTheMinerState(t *testing.T) {
+func TestStopAndStartEndpointsFlipTheMinerState(t *testing.T) {
 	client := tests.New(t)
 
-	client.PostJSON("/api/miner/pause", map[string]any{}).AssertOK().AssertJSONPath("state", "paused")
-	client.GetJSON("/api/status").AssertOK().AssertJSONPath("paused", true)
+	client.PostJSON("/api/miner/stop", map[string]any{}).AssertOK().AssertJSONPath("state", "stopped")
+	client.GetJSON("/api/status").AssertOK().AssertJSONPath("stopped", true)
 
 	client.PostJSON("/api/miner/start", map[string]any{}).AssertOK().AssertJSONPath("state", "running")
-	client.GetJSON("/api/status").AssertOK().AssertJSONPath("paused", false)
+	client.GetJSON("/api/status").AssertOK().AssertJSONPath("stopped", false)
 
 	// Leave the shared services in the running state for other tests.
 	t.Cleanup(func() {

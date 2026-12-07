@@ -25,7 +25,7 @@ func API(route *routing.Router, cfg *config.Config) {
 	route.Post("/accounts/{account}/logout", api.AccountLogout)
 
 	route.Post("/accounts/{account}/miner/start", api.AccountStart)
-	route.Post("/accounts/{account}/miner/pause", api.AccountPause)
+	route.Post("/accounts/{account}/miner/stop", api.AccountStop)
 	route.Post("/accounts/{account}/miner/refresh", api.AccountRefresh)
 
 	route.Post("/accounts/{account}/device", api.AccountStartDeviceLogin)
@@ -43,7 +43,7 @@ func API(route *routing.Router, cfg *config.Config) {
 	route.Put("/settings", api.UpdateSettings)
 
 	route.Post("/miner/start", api.Start)
-	route.Post("/miner/pause", api.Pause)
+	route.Post("/miner/stop", api.Stop)
 	route.Post("/miner/refresh", api.Refresh)
 
 	route.Get("/logs", api.Logs)

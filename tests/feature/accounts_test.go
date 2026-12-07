@@ -244,7 +244,7 @@ func TestStartCoversEveryAccount(t *testing.T) {
 		}
 	}
 
-	service.StopAccount(second.ID)
+	service.StopAccount(client.Context(), second.ID)
 
 	if service.Running(second.ID) {
 		t.Fatal("the second account is still running after StopAccount()")

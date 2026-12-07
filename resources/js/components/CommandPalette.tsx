@@ -90,10 +90,10 @@ export default function CommandPalette({
                 }
                 break;
             }
-            case 'pause':
-                void api.pause();
+            case 'stop':
+                void api.stop();
                 break;
-            case 'resume':
+            case 'start':
                 void api.start();
                 break;
             case 'reload':
@@ -164,20 +164,20 @@ export default function CommandPalette({
                                         {t('command.actions')}
                                     </CommandGroupLabel>
                                     <CommandItem
-                                        value="pause"
-                                        label={t('dashboard.pauseMining')}
+                                        value="stop"
+                                        label={t('dashboard.stopMining')}
                                         className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-ink data-active:bg-canvas"
                                     >
                                         <Icon name="pause" className="size-4 text-ink-faint" />
-                                        {t('dashboard.pauseMining')}
+                                        {t('dashboard.stopMining')}
                                     </CommandItem>
                                     <CommandItem
-                                        value="resume"
-                                        label={t('dashboard.resumeMining')}
+                                        value="start"
+                                        label={t('dashboard.startMining')}
                                         className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-ink data-active:bg-canvas"
                                     >
                                         <Icon name="play" className="size-4 text-ink-faint" />
-                                        {t('dashboard.resumeMining')}
+                                        {t('dashboard.startMining')}
                                     </CommandItem>
                                     <CommandItem
                                         value="reload"

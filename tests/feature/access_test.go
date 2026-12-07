@@ -88,7 +88,7 @@ func TestAnAdminTokenOperates(t *testing.T) {
 
 	admin := client.WithToken(plain)
 
-	admin.PostJSON("/api/miner/pause", map[string]any{}).AssertOK()
+	admin.PostJSON("/api/miner/stop", map[string]any{}).AssertOK()
 	admin.PostJSON("/api/tokens", map[string]string{"name": "second", "role": models.RoleGuest}).AssertCreated()
 }
 

@@ -152,14 +152,14 @@ func TestAnotherOriginCannotWrite(t *testing.T) {
 	browser := client.WithCookie(access.CookieName, access.Hash(plain))
 
 	browser.WithHeader("Sec-Fetch-Site", "cross-site").
-		PostJSON("/api/miner/pause", map[string]any{}).AssertForbidden()
+		PostJSON("/api/miner/stop", map[string]any{}).AssertForbidden()
 
 	browser.WithHeader("Sec-Fetch-Site", "").
 		WithHeader("Origin", "http://evil.example").
-		PostJSON("/api/miner/pause", map[string]any{}).AssertForbidden()
+		PostJSON("/api/miner/stop", map[string]any{}).AssertForbidden()
 
 	browser.WithHeader("Sec-Fetch-Site", "same-origin").
-		PostJSON("/api/miner/pause", map[string]any{}).AssertOK()
+		PostJSON("/api/miner/stop", map[string]any{}).AssertOK()
 
 	// A script sends a bearer token, and no browser sets that header on its own.
 	client.WithHeader("Sec-Fetch-Site", "cross-site").
@@ -193,7 +193,7 @@ func TestTheOriginCheckReadsTheServedAddress(t *testing.T) {
 	// would state. APP_URL names another host and must not matter.
 	browser.WithHeader("Sec-Fetch-Site", "").
 		WithHeader("Origin", "http://example.com").
-		PostJSON("/api/miner/pause", map[string]any{}).AssertOK()
+		PostJSON("/api/miner/stop", map[string]any{}).AssertOK()
 
 	browser.WithHeader("Sec-Fetch-Site", "").
 		WithHeader("Origin", "http://evil.example").

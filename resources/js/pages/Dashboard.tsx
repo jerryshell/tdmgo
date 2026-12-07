@@ -165,23 +165,24 @@ export default function Dashboard({ status: initial }: Props) {
                         </p>
                         <div className="flex flex-wrap gap-2">
                             {/* One control for one decision: the miner is
-                                running or paused, and the button says which
-                                way it goes. */}
+                                running or stopped, and the button says which
+                                way it goes. A stopped account stays stopped
+                                after a restart. */}
                             <ActionButton
-                                variant={status.paused ? 'primary' : 'secondary'}
-                                icon={status.paused ? 'play' : 'pause'}
-                                label={status.paused ? t('dashboard.resumeMining') : t('dashboard.pauseMining')}
-                                busyLabel={status.paused ? t('dashboard.starting') : t('dashboard.pausing')}
+                                variant={status.stopped ? 'primary' : 'secondary'}
+                                icon={status.stopped ? 'play' : 'pause'}
+                                label={status.stopped ? t('dashboard.startMining') : t('dashboard.stopMining')}
+                                busyLabel={status.stopped ? t('dashboard.starting') : t('dashboard.stopping')}
                                 title={
                                     canWrite
-                                        ? status.paused
-                                            ? t('dashboard.resumeHint')
-                                            : t('dashboard.pauseHint')
+                                        ? status.stopped
+                                            ? t('dashboard.startHint')
+                                            : t('dashboard.stopHint')
                                         : t('common.readOnly')
                                 }
                                 disabled={!canWrite}
                                 focusableWhenDisabled
-                                onClick={() => act(status.paused ? api.start : api.pause)}
+                                onClick={() => act(status.stopped ? api.start : api.stop)}
                             />
                             <ActionButton
                                 icon="refresh"

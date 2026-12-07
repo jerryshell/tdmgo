@@ -87,7 +87,7 @@ export interface Status {
     channel: Channel | null;
     campaign: Campaign | null;
     drop: Drop | null;
-    paused: boolean;
+    stopped: boolean;
     running: boolean;
     cookie_jar: boolean;
     claimed_total: number;
@@ -123,7 +123,7 @@ export interface AccountSummary {
     state: string;
     detail: string;
     running: boolean;
-    paused: boolean;
+    stopped: boolean;
     game: string;
     campaign: string;
     claimed_today: number;
@@ -253,7 +253,7 @@ export const api = {
     updateSettings: (settings: Partial<Settings>) =>
         request<Settings>('/api/settings', { method: 'PUT', body: JSON.stringify(settings) }),
     start: () => request<{ state: string }>('/api/miner/start', { method: 'POST' }),
-    pause: () => request<{ state: string }>('/api/miner/pause', { method: 'POST' }),
+    stop: () => request<{ state: string }>('/api/miner/stop', { method: 'POST' }),
     refresh: () => request<{ ok: boolean; error?: string }>('/api/miner/refresh', { method: 'POST' }),
     cookies: (jar: string) =>
         request<{ ok: boolean; login?: string; error?: string }>('/api/cookies', {

@@ -17,6 +17,10 @@ module.exports = {
             exec_mode: 'fork',
             autorestart: true,
             max_restarts: 10,
+            // The server gives in-flight requests 20 seconds after SIGINT to
+            // finish (SERVER_SHUTDOWN_TIMEOUT). PM2's default of 1.6 seconds
+            // would SIGKILL a log stream or a claim write mid-flight.
+            kill_timeout: 25000,
             restart_delay: 2000,
             max_memory_restart: '600M',
             time: true,

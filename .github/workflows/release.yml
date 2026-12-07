@@ -71,7 +71,7 @@ jobs:
                       -o "dist/${name}/tdmgo${{ matrix.goos == 'windows' && '.exe' || '' }}" .
 
                   cp -r public "dist/${name}/public"
-                  cp .env.example README.md LICENSE "dist/${name}/"
+                  cp .env.example README.md LICENSE ecosystem.config.cjs "dist/${name}/"
 
                   cd dist
                   if [ "${{ matrix.goos }}" = "windows" ]; then

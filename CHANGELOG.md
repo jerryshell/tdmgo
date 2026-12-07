@@ -2,6 +2,11 @@
 
 What changed in each release, in the words a person reads before upgrading. The release workflow prints the section for a tag as that release's notes, so a tag without a section here fails its build.
 
+## v0.4.7
+
+- The sign-in stands open on the Settings page while an account is signed out: three numbered steps, the field, and the button. It was hidden behind a collapsed row, which is where a rare action belongs, not the only way in.
+- Signed in, replacing the token stays behind one click.
+
 ## v0.4.6
 
 - A pasted token is stored as a cookie jar, so the account stays signed in after a restart. The sign-in accepted the address Twitch redirected to but stored that text as it came, and the next start could not read a token out of it.

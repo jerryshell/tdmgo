@@ -135,6 +135,51 @@ function Stepper({
     );
 }
 
+/** The field a sign-in lands in. It takes the address Twitch redirected to, a
+ * bare token, or a cookie jar, and the button says what it will do. */
+function PasteField({
+    value,
+    onChange,
+    onSubmit,
+    disabled,
+}: {
+    value: string;
+    onChange: (next: string) => void;
+    onSubmit: () => void;
+    disabled: boolean;
+}) {
+    const t = useT();
+
+    return (
+        <>
+            <textarea
+                value={value}
+                onChange={(event) => onChange(event.target.value)}
+                rows={3}
+                spellCheck={false}
+                autoComplete="off"
+                autoCapitalize="off"
+                autoCorrect="off"
+                aria-label={t('settings.jarPaste')}
+                placeholder="https://www.twitch.tv/#access_token=…"
+                className={`${textarea} font-mono text-xs`}
+            />
+
+            <div className="flex flex-wrap items-center justify-end gap-2">
+                <ActionButton
+                    variant="primary"
+                    icon="key"
+                    label={t('settings.signInWithJar')}
+                    busyLabel={t('settings.validating')}
+                    disabled={disabled}
+                    focusableWhenDisabled
+                    onClick={onSubmit}
+                />
+            </div>
+        </>
+    );
+}
+
 export default function Settings({ settings: initial, login, jar, state }: Props) {
     // The sign-in link the server builds: the browser opens it, and the address
     // it lands on carries the token this page asks for.
@@ -308,12 +353,6 @@ export default function Settings({ settings: initial, login, jar, state }: Props
                                                     : t('settings.jarNone')}
                                             </span>
                                         </div>
-
-                                        {login ? null : (
-                                            <p className="mt-2 max-w-prose text-xs leading-relaxed text-ink-soft">
-                                                {t('settings.loginHint')}
-                                            </p>
-                                        )}
                                     </div>
                                 </div>
 
@@ -342,9 +381,35 @@ export default function Settings({ settings: initial, login, jar, state }: Props
                                 )}
                             </div>
 
-                            {/* The jar is the second way in, so it waits behind one
-                                click and takes no room until it is asked for. */}
-                            {canWrite ? (
+                            {/* Signed out, the two steps stand open: the sign-in
+                                is the only thing this card is for. Signed in,
+                                replacing it is a rare errand behind one click. */}
+                            {canWrite && !login ? (
+                                <div className="mt-4 border-t border-line-soft pt-4">
+                                    <ol className="space-y-1.5 text-xs leading-relaxed text-ink-soft">
+                                        {['settings.loginStep1', 'settings.loginStep2', 'settings.loginStep3'].map(
+                                            (step, index) => (
+                                                <li key={step} className="flex gap-2.5">
+                                                    <span className="grid size-5 shrink-0 place-items-center rounded-full bg-canvas text-[11px] font-semibold text-ink-faint tabular-nums">
+                                                        {index + 1}
+                                                    </span>
+                                                    <span className="pt-0.5">{t(step as MessageKey)}</span>
+                                                </li>
+                                            ),
+                                        )}
+                                    </ol>
+                                    <div className="mt-3 space-y-3">
+                                        <PasteField
+                                            value={jarText}
+                                            onChange={setJarText}
+                                            onSubmit={() => upload(jarText)}
+                                            disabled={jarText.trim() === ''}
+                                        />
+                                    </div>
+                                </div>
+                            ) : null}
+
+                            {canWrite && login ? (
                                 <Collapsible className="mt-3" open={jarOpen} onOpenChange={setJarOpen}>
                                     <CollapsibleTrigger
                                         title={canWrite ? undefined : t('common.readOnly')}
@@ -354,35 +419,17 @@ export default function Settings({ settings: initial, login, jar, state }: Props
                                             name="chevronRight"
                                             className="size-4 text-ink-faint transition-transform group-data-open:rotate-90"
                                         />
-                                        {login ? t('settings.jarReplace') : t('settings.jarOpen')}
+                                        {t('settings.jarReplace')}
                                     </CollapsibleTrigger>
 
                                     <CollapsiblePanel>
                                         <div className="mt-3 space-y-3">
-                                            <textarea
+                                            <PasteField
                                                 value={jarText}
-                                                onChange={(event) => setJarText(event.target.value)}
-                                                rows={3}
-                                                spellCheck={false}
-                                                autoComplete="off"
-                                                autoCapitalize="off"
-                                                autoCorrect="off"
-                                                aria-label={t('settings.jarPaste')}
-                                                placeholder="https://www.twitch.tv/#access_token=…"
-                                                className={`${textarea} font-mono text-xs`}
+                                                onChange={setJarText}
+                                                onSubmit={() => upload(jarText)}
+                                                disabled={jarText.trim() === ''}
                                             />
-
-                                            <div className="flex flex-wrap items-center justify-end gap-2">
-                                                <ActionButton
-                                                    variant="primary"
-                                                    icon="key"
-                                                    label={t('settings.signInWithJar')}
-                                                    busyLabel={t('settings.validating')}
-                                                    disabled={jarText.trim() === ''}
-                                                    focusableWhenDisabled
-                                                    onClick={() => upload(jarText)}
-                                                />
-                                            </div>
                                         </div>
                                     </CollapsiblePanel>
                                 </Collapsible>

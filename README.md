@@ -118,7 +118,9 @@ Before a commit, in this order:
 | `npm run screenshots` | Rebuilds `docs/` for a change the screenshots show |
 
 `make build`, `make migrate` and `make run` wrap the common steps. The rules the
-code follows, and why, are in [AGENTS.md](AGENTS.md).
+code follows, and why, are in
+[AGENTS.md](https://github.com/jerryshell/tdmgo/blob/main/AGENTS.md); it stays
+in the repository, so a release archive does not carry it.
 
 ## Access
 
@@ -209,6 +211,7 @@ resource at `/api/accounts`. Start at `/api/status`.
 - `error`: Twitch is unreachable. The miner backs off and retries on its own.
 - Otherwise: start a bug report from `/api/diagnostics` and the Logs page.
 
-Miner rules, architecture and invariants live in [AGENTS.md](AGENTS.md).
+Miner rules, architecture and invariants live in
+[AGENTS.md](https://github.com/jerryshell/tdmgo/blob/main/AGENTS.md).
 
 Released under the [MIT License](LICENSE) © 2026 Jerry.

@@ -1,0 +1,14 @@
+# What a release archive holds, one path per line, relative to the repository
+# root. The binary is added by the release workflow, which also builds public/.
+#
+# Every path README.md links to must be on this list: a link to a file the
+# archive does not carry is a dead end for someone who just unpacked it.
+# `tests/feature/release_test.go` fails when the two drift apart.
+
+README.md
+LICENSE
+.env.example
+ecosystem.config.cjs
+deploy
+docs
+public

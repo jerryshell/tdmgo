@@ -70,8 +70,11 @@ jobs:
                       -ldflags "-s -w -X app/handlers/api.version=${VERSION}" \
                       -o "dist/${name}/tdmgo${{ matrix.goos == 'windows' && '.exe' || '' }}" .
 
-                  cp -r public "dist/${name}/public"
-                  cp .env.example README.md LICENSE ecosystem.config.cjs "dist/${name}/"
+                  # deploy/archive.txt is the one list of what a release holds.
+                  while IFS= read -r path; do
+                      case "$path" in ''|'#'*) continue ;; esac
+                      cp -r "$path" "dist/${name}/"
+                  done < deploy/archive.txt
 
                   cd dist
                   if [ "${{ matrix.goos }}" = "windows" ]; then

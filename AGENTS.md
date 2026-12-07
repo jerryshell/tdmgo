@@ -323,6 +323,8 @@ that fails when it breaks, without restating the rule.
 - A refused paste logs without the body: `tests/feature/logging_test.go`.
 - The logs page streams the account it rendered, never the system stream:
   `tests/feature/pages_test.go`.
+- Every file `README.md` links to ships in a release archive:
+  `tests/feature/release_test.go`, with the list in `deploy/archive.txt`.
 
 - Account CRUD and the default promotion log into the system stream:
   `tests/feature/logging_test.go`.

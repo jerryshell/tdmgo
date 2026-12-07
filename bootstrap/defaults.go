@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"flag"
+	"fmt"
 	"io"
 	"io/fs"
 	"log/slog"
@@ -21,7 +22,9 @@ import (
 // DefaultAppURL is the address a fresh install answers on, and the value that
 // says the operator has not named one. Trusting any host is safe only while it
 // stays: a named address narrows the trusted hosts to itself.
-const DefaultAppURL = "http://localhost:8000"
+func DefaultAppURL(port int) string {
+	return fmt.Sprintf("http://localhost:%d", port)
+}
 
 // configure fills in the settings an unpacked release would otherwise force
 // someone to write by hand. A downloaded binary then serves with no .env: it
@@ -40,7 +43,7 @@ func configure(cfg *config.Config, env *config.Env) {
 	}
 
 	if strings.TrimSpace(env.String("APP_URL", "")) == "" {
-		cfg.App.URL = DefaultAppURL
+		cfg.App.URL = DefaultAppURL(cfg.Server.Port)
 	}
 
 	// A miner on a home server is opened from a phone, so it listens on every

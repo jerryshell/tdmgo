@@ -54,7 +54,7 @@ func Options() laravel.Options {
 			// opens, such as the LAN address of the machine. A named address
 			// narrows this to itself, its subdomains, and loopback.
 			hosts := []string{"*"}
-			if cfg.App.URL != DefaultAppURL {
+			if cfg.App.URL != DefaultAppURL(cfg.Server.Port) {
 				name := strings.TrimPrefix(strings.TrimPrefix(cfg.App.URL, "http://"), "https://")
 				if host, _, ok := strings.Cut(name, ":"); ok {
 					name = host

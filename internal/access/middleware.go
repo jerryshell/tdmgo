@@ -4,6 +4,8 @@ import (
 	"context"
 	"net"
 	"net/http"
+	"net/netip"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -11,6 +13,7 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/web"
 
+	"app/internal/logsafe"
 	"app/miner"
 	"app/models"
 	"app/services"
@@ -63,7 +66,7 @@ func SessionCookie(r *web.Request, hash string) *http.Cookie {
 		Path:     "/",
 		MaxAge:   int((30 * 24 * time.Hour).Seconds()),
 		HttpOnly: true,
-		Secure:   r.TLS != nil || strings.HasPrefix(config.From(r).App.URL, "https://"),
+		Secure:   r.IsSecure() || strings.HasPrefix(config.From(r).App.URL, "https://"),
 		SameSite: http.SameSiteLaxMode,
 	}
 }
@@ -234,13 +237,37 @@ func wantsJSON(r *web.Request) bool {
 		r.Header.Get("X-Requested-With") == "XMLHttpRequest"
 }
 
+// TrustedProxies is the list of peers whose forwarded headers are believed.
+// TRUSTED_PROXIES overrides it with a comma-separated list of addresses or
+// networks; the default trusts loopback and the private ranges, which covers a
+// proxy on the same machine or in a container beside the miner.
+//
+// A peer outside the list cannot name the client: its headers are ignored, so
+// it cannot write another address into the log or the refusal counter.
+func TrustedProxies() []string {
+	configured := strings.TrimSpace(os.Getenv("TRUSTED_PROXIES"))
+	if configured != "" {
+		parts := strings.Split(configured, ",")
+		trusted := make([]string, 0, len(parts))
+		for _, part := range parts {
+			if part = strings.TrimSpace(part); part != "" {
+				trusted = append(trusted, part)
+			}
+		}
+
+		return trusted
+	}
+
+	return []string{"127.0.0.0/8", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7"}
+}
+
 // ClientIP returns the address to name in a log line and to count failures
-// against. Behind a reverse proxy the peer is the proxy, so the forwarded
-// address wins when the peer is local or private.
+// against. Behind a trusted reverse proxy the peer is the proxy, so the
+// forwarded address wins.
 func ClientIP(r *web.Request) string {
 	peer := hostOnly(r.RemoteAddr)
 
-	if !privatePeer(peer) {
+	if !trustedPeer(peer) {
 		return peer
 	}
 
@@ -254,7 +281,7 @@ func ClientIP(r *web.Request) string {
 		}
 
 		first := hostOnly(strings.TrimSpace(strings.Split(value, ",")[0]))
-		if first != "" {
+		if net.ParseIP(first) != nil {
 			return first
 		}
 	}
@@ -271,13 +298,42 @@ func hostOnly(address string) string {
 	return host
 }
 
-func privatePeer(host string) bool {
-	ip := net.ParseIP(host)
-	if ip == nil {
+// trustedPeer reports whether the peer may name the client. The framework
+// parses the same list to strip the forwarded headers, so both read one
+// configuration.
+func trustedPeer(host string) bool {
+	address, err := netip.ParseAddr(host)
+	if err != nil {
 		return false
 	}
 
-	return ip.IsLoopback() || ip.IsPrivate()
+	for _, entry := range TrustedProxies() {
+		if entry == "*" {
+			return true
+		}
+
+		if network, err := netip.ParsePrefix(entry); err == nil && network.Contains(address) {
+			return true
+		}
+
+		if single, err := netip.ParseAddr(entry); err == nil && single == address {
+			return true
+		}
+	}
+
+	return false
+}
+
+// LocalPeer reports whether the request comes from the machine or its own
+// network. The first token may only be created there: an instance that is
+// open on a public address must not hand the admin role to a stranger.
+func LocalPeer(r *web.Request) bool {
+	peer, err := netip.ParseAddr(ClientIP(r))
+	if err != nil {
+		return false
+	}
+
+	return peer.IsLoopback() || peer.IsPrivate()
 }
 
 // failures counts refusals per address. A burst is a person guessing, so the
@@ -301,6 +357,21 @@ func forgive(ip string) {
 	delete(throttle.seen, ip)
 }
 
+// forgetExpired drops the addresses whose window has passed. It runs under the
+// lock recordFailure holds, so the map cannot grow with addresses that came
+// once and never returned.
+func forgetExpired(now time.Time) {
+	if len(throttle.seen) < 1024 {
+		return
+	}
+
+	for ip, entry := range throttle.seen {
+		if now.Sub(entry.first) > window {
+			delete(throttle.seen, ip)
+		}
+	}
+}
+
 type attempts struct {
 	count int
 	first time.Time
@@ -312,6 +383,7 @@ func recordFailure(ip string) int {
 	defer throttle.Unlock()
 
 	now := time.Now()
+	forgetExpired(now)
 	entry, ok := throttle.seen[ip]
 	if !ok || now.Sub(entry.first) > window {
 		entry = &attempts{first: now}
@@ -337,5 +409,18 @@ func logLine(r *web.Request, format string, args ...any) {
 		return
 	}
 
-	log.Warn(format, args...)
+	// One line per event: a newline in a path from the request would start a
+	// line of its own, and fail2ban would ban the address it names.
+	clean := make([]any, len(args))
+	for i, arg := range args {
+		if text, ok := arg.(string); ok {
+			clean[i] = logsafe.Line(text)
+
+			continue
+		}
+
+		clean[i] = arg
+	}
+
+	log.Warn(format, clean...)
 }

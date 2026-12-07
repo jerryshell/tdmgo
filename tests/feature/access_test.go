@@ -34,7 +34,10 @@ func TestAccessIsOpenUntilATokenExists(t *testing.T) {
 func TestTheFirstTokenIsAdminAndSignsIn(t *testing.T) {
 	client := tests.New(t)
 
-	response := client.PostJSON("/api/tokens", map[string]string{"name": "first", "role": models.RoleGuest})
+	// The first token may only come from the machine: an open miner on a public
+	// address would otherwise hand the admin role to the first visitor.
+	response := client.WithIP("127.0.0.1").
+		PostJSON("/api/tokens", map[string]string{"name": "first", "role": models.RoleGuest})
 	response.AssertCreated().AssertJSONPath("token.role", models.RoleAdmin)
 
 	text, _ := response.JSON[map[string]any]()["text"].(string)

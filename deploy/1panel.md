@@ -94,6 +94,10 @@ client, not the edge:
 access denied ip=203.0.113.7 reason=invalid path=/api/status
 ```
 
+The miner believes those headers only from a peer in `TRUSTED_PROXIES`, which
+defaults to loopback and the private ranges. Behind 1Panel the peer is
+`127.0.0.1`, so the default covers it.
+
 That order is safe only while the proxy is the only way in. Firewall the origin
 to Cloudflare's ranges, or keep the app on loopback and reach it through the
 proxy, so nobody can set those headers themselves.

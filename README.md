@@ -187,6 +187,12 @@ token.
 The first token is always an admin token, and it signs in the browser that
 created it. From then on, every request needs a token, from any address.
 
+Create that first token from the machine the miner runs on, or from its own
+network. An instance with no token answers anyone, so it hands the admin role
+to the first stranger who asks; the guard therefore refuses the first token
+from any other address. Behind a proxy, add the proxy to `TRUSTED_PROXIES` so
+the guard sees your own address, not the proxy's.
+
 | Role | Can do |
 | --- | --- |
 | Admin | Everything: start, stop, sign in to Twitch, change every setting, issue tokens |
@@ -251,6 +257,7 @@ the jar size and the miner state, never its contents.
 | `APP_URL` | `http://localhost:8000` | The address you open; another host gets `400` |
 | `DATABASE_URL` | `sqlite:storage/database.sqlite` | Database file |
 | `TDMGO_PROXY` | empty | Proxy for Twitch traffic until Settings holds one |
+| `TRUSTED_PROXIES` | loopback and private ranges | Peers whose `X-Forwarded-*` headers name the client |
 | `APP_ENV`, `APP_DEBUG` | `local`, `true` | Use `production` and `false` on a server |
 
 ## API
@@ -262,6 +269,9 @@ resource at `/api/accounts`. Start at `/api/status`.
 ## Troubleshooting
 
 - `400 The host ... isn't trusted`: set `APP_URL` to the address you open.
+- `403 create the first token from the machine that runs the miner`: no token
+  exists yet, and the request came from another address. Create it from the
+  machine itself, or list your proxy in `TRUSTED_PROXIES`.
 - Nothing answers from another machine: the server listens on `127.0.0.1` until
   `SERVER_HOST=0.0.0.0` is set in `.env`, and the port must be open in the
   firewall. Restart after the change.

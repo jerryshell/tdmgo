@@ -3,6 +3,8 @@
 package httplog
 
 import (
+	"app/internal/logsafe"
+
 	"go.laravel.com/web"
 
 	"app/services"
@@ -20,7 +22,7 @@ func (Middleware) Handle(r *web.Request, next web.Next) *web.Response {
 	}
 
 	if log := services.From(r).Miner.SystemLog(); log != nil {
-		log.Warn("http %s %s -> %d", r.Method, r.URL.Path, res.Status)
+		log.Warn("http %s %s -> %d", logsafe.Line(r.Method), logsafe.Line(r.URL.Path), res.Status)
 	}
 
 	return res

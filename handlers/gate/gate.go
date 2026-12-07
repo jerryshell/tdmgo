@@ -4,6 +4,7 @@ package gate
 
 import (
 	"net/http"
+	"strings"
 
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
@@ -67,13 +68,27 @@ func Store(r *web.Request) *web.Response {
 
 	access.ForgiveLogin(r)
 
-	next := form.Next
-	if next == "" || next[0] != '/' {
-		next = "/"
-	}
+	next := safeNext(form.Next)
 
 	return web.JSON(map[string]any{"ok": true, "next": next, "role": token.Role}).
 		WithCookie(access.SessionCookie(r, token.Hash))
+}
+
+// safeNext keeps the page after sign-in on this site. A path starting with two
+// slashes is another host to the browser, so "//example.com" would hand the
+// visitor to whoever wrote the link.
+func safeNext(next string) string {
+	if !strings.HasPrefix(next, "/") || strings.HasPrefix(next, "//") || strings.HasPrefix(next, "/\\") {
+		return "/"
+	}
+
+	for _, r := range next {
+		if r < 0x20 || r == 0x7f {
+			return "/"
+		}
+	}
+
+	return next
 }
 
 // Destroy forgets the cookie. The token itself stays valid until an admin

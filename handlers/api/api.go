@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"runtime"
 	"runtime/debug"
@@ -20,6 +21,7 @@ import (
 	"go.laravel.com/validation"
 	"go.laravel.com/web"
 
+	"app/internal/access"
 	"app/internal/minerapp"
 	"app/miner"
 	"app/models"
@@ -114,7 +116,7 @@ func statusFor(r *web.Request, accountID int64) StatusResponse {
 		LastHeartbeat: snapshot.LastHeartbeat,
 		LastRefresh:   snapshot.LastRefresh,
 		LastError:     snapshot.LastError,
-		Settings:      snapshot.Settings,
+		Settings:      visibleSettings(r, snapshot.Settings),
 		Channels:      channelViews(service.Channels(r, accountID), snapshot.Channel),
 	}
 }
@@ -429,14 +431,44 @@ func Settings(r *web.Request) *web.Response {
 	return web.JSON(settingsFor(r, id))
 }
 
-// settingsFor reads one account's stored settings.
+// settingsFor reads one account's stored settings. A guest reads the settings
+// too, so anything that is a credential leaves here hidden.
 func settingsFor(r *web.Request, accountID int64) miner.Settings {
 	settings, err := services.From(r).Miner.Settings(r, accountID)
 	if err != nil {
-		return miner.DefaultSettings()
+		settings = miner.DefaultSettings()
 	}
 
+	return visibleSettings(r, settings)
+}
+
+// visibleSettings hides the parts of the settings a guest may not read. A proxy
+// URL carries the proxy account's password, which is a credential like any
+// other: an admin reads it, a guest sees only the host.
+func visibleSettings(r *web.Request, settings miner.Settings) miner.Settings {
+	if access.CanWrite(access.IdentityOf(r)) {
+		return settings
+	}
+
+	settings.Proxy = redactURL(settings.Proxy)
+
 	return settings
+}
+
+// redactURL keeps a URL's host and drops its user name and password.
+func redactURL(raw string) string {
+	if raw == "" {
+		return ""
+	}
+
+	parsed, err := url.Parse(raw)
+	if err != nil || parsed.User == nil {
+		return raw
+	}
+
+	parsed.User = url.User("redacted")
+
+	return parsed.String()
 }
 
 // UpdateSettings stores new settings.
@@ -710,6 +742,10 @@ func StartDeviceLogin(r *web.Request) *web.Response {
 
 // DeviceLoginState reports the device login flow's progress.
 func DeviceLoginState(r *web.Request) *web.Response {
+	if !access.CanWrite(access.IdentityOf(r)) {
+		return web.Abortf(http.StatusForbidden, "%s", "only an admin can read the device code")
+	}
+
 	id, response, ok := accountOr404(r)
 	if !ok {
 		return response
@@ -843,6 +879,10 @@ func AccountStartDeviceLogin(r *web.Request) *web.Response {
 
 // AccountDeviceLoginState reports the account's device login flow.
 func AccountDeviceLoginState(r *web.Request) *web.Response {
+	if !access.CanWrite(access.IdentityOf(r)) {
+		return web.Abortf(http.StatusForbidden, "%s", "only an admin can read the device code")
+	}
+
 	account, err := model.FromRoute[models.Account](r, "account")
 	if err != nil {
 		return web.Fail(err)

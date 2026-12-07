@@ -21,7 +21,9 @@ import (
 	"app/handlers/gate"
 	"app/internal/access"
 	"app/internal/compress"
+	"app/internal/csrf"
 	"app/internal/httplog"
+	"app/internal/security"
 	"app/jobs"
 	"app/listeners"
 	"app/miner"
@@ -37,10 +39,9 @@ func Options() laravel.Options {
 		// storage/ beside the binary, created on the first run.
 		Configure: configure,
 		Routes: laravel.Routes{
-			Web:      routes.Web,
-			API:      routes.API,
-			Channels: routes.Channels,
-			Health:   "/up",
+			Web:    routes.Web,
+			API:    routes.API,
+			Health: "/up",
 		},
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
 			// The miner is reached from the local machine and from the LAN,
@@ -49,6 +50,11 @@ func Options() laravel.Options {
 			if host, _, ok := strings.Cut(hosts, ":"); ok {
 				hosts = host
 			}
+
+			// The framework strips the forwarded headers from a peer that is
+			// not in this list, so both it and the guard read the client
+			// address from the same trust decision.
+			m.Proxies = access.TrustedProxies()
 
 			m.Replace(middleware.TrustHosts{Hosts: []string{
 				"localhost", "127.0.0.1", "::1", hosts, "*." + hosts,
@@ -60,7 +66,9 @@ func Options() laravel.Options {
 			// The guard runs before anything else answers: a request without a
 			// valid token never reaches a handler.
 			m.Global.Append(access.Middleware{})
+			m.Global.Append(csrf.Middleware{})
 			m.Global.Append(httplog.Middleware{})
+			m.Global.Append(security.Middleware{})
 
 			// The access cookie carries the digest of a token, and the guard
 			// reads it before the web stack runs, so it stays plain: encrypting
@@ -118,6 +126,15 @@ func runMiner(ctx context.Context) error {
 			"%d access token(s) revoked: their text cannot be read with this key; create a new one",
 			revoked,
 		)
+	}
+
+	// An open miner on a reachable address is the one state a stranger can take
+	// over, so the log says so at every boot.
+	if !access.Any(ctx) {
+		if host := config.From(ctx).Server.Host; host != "127.0.0.1" && host != "::1" && host != "localhost" {
+			services.From(ctx).Miner.SystemLog().Warn(
+				"the miner is open: no access token exists and it listens on %s; create the first token from this machine", host)
+		}
 	}
 
 	services.From(ctx).Miner.Start(ctx)

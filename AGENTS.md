@@ -235,7 +235,14 @@ migrations when it starts.
     With no token stored the miner is open, which is the local default. The
     first token closes it: that token is forced to admin and its response
     carries the session cookie, so the person who turns access on is not the
-    first one locked out. A token's text is `tdmgo_admin_` or `tdmgo_guest_`
+    first one locked out. Only a caller from the machine or its own network
+    may create it, because an open miner on a public address would hand the
+    admin role to the first stranger. A token's text is a credential, so the
+    token list is admin-only, and a guest reads neither the proxy password nor
+    a device code. A write from another origin is refused by `internal/csrf`
+    on top of the cookie's `SameSite=Lax`. Every refusal and failed request
+    reaches the log as one line: `internal/logsafe` flattens a request value,
+    so a caller cannot forge a fail2ban line. A token's text is `tdmgo_admin_` or `tdmgo_guest_`
     plus 160 random bits, shown once and stored only as a SHA-256 digest. The
     browser keeps that digest in an HttpOnly cookie named after it, and scripts
     send the text as `Authorization: Bearer`. That cookie is exempt from
@@ -340,6 +347,14 @@ that fails when it breaks, without restating the rule.
   it so a reload does not lose it: `tests/feature/access_test.go`.
 - Rule 10, a refused sign-in is counted and blocked like any other refusal:
   `tests/feature/access_test.go`.
+- Rule 10, a guest reads no token text, no proxy password and no device code,
+  and only the machine may create the first token:
+  `tests/feature/security_test.go`.
+- Rule 10, a cross-site write is refused, a bearer token is not, and a
+  forwarded header from an untrusted peer is ignored:
+  `tests/feature/security_test.go`.
+- One line per event, even when a request carries a newline:
+  `tests/feature/security_test.go`.
 
 ## Secrets
 

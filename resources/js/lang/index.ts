@@ -150,7 +150,7 @@ export const en = {
     'accounts.deleteDefaultConfirm':
         'Delete {name}? Its token, settings, and claims are removed, and the oldest remaining account becomes the default.',
     'accounts.deleteDescription':
-        'Mining stops, and the stored token, settings, and claim history are deleted. This cannot be undone.',
+        'Mining stops, the token is revoked at Twitch, and the settings and claim history are deleted. This cannot be undone.',
     'accounts.empty': 'No accounts yet.',
 
     'inventory.title': 'Inventory',
@@ -432,7 +432,7 @@ export const zhCN: Dictionary = {
     'accounts.deleteConfirm': '停止挂机，并删除 {name} 及其 token、设置和领取记录？',
     'accounts.deleteDefaultConfirm':
         '删除 {name}？它的 token、设置和领取记录都会被移除，剩下账号中最早的一个会成为默认账号。',
-    'accounts.deleteDescription': '将停止挂机，并删除已保存的 token、设置和领取记录。此操作不可撤销。',
+    'accounts.deleteDescription': '将停止挂机，在 Twitch 上吊销 token，并删除设置和领取记录。此操作不可撤销。',
     'accounts.empty': '还没有账号。',
 
     'inventory.title': '活动库存',

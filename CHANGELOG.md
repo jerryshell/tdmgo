@@ -15,6 +15,7 @@ What changed in each release, in the words a person reads before upgrading. The 
 - The allowed-channel line on an inventory card shows the channel names. Two of Twitch's answers name a channel differently, and the reader only knew one spelling, so the line read `Allowed channels: , , , ,`.
 - A switch, a footer link and the sign-out link now take a finger tap. A duration reads in the interface's own units, so Chinese shows `2 小时 15 分钟`.
 - The dashboard button stops and starts mining, and a stopped account stays stopped after a restart. The state reads `stopped` instead of `paused`.
+- Deleting an account revokes its token at Twitch, so the session ends instead of the credential living on in a backup. A failed revoke is logged and does not block the delete.
 
 ## v0.4.2
 

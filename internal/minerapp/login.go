@@ -10,18 +10,8 @@ import (
 // Logout revokes the account's token at Twitch and deletes it, so the
 // account's miner waits for a fresh sign-in.
 func (s *Service) Logout(ctx context.Context, accountID int64) error {
-	if token, ok, err := s.StoredToken(ctx, accountID); err == nil && ok && token != "" {
-		deviceID, _ := s.DeviceID(ctx)
-
-		revokeCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
-		err := s.newLoginClient(token, deviceID, s.loadSettings(ctx, accountID)).RevokeToken(revokeCtx)
-		cancel()
-
-		if err != nil {
-			// The row is deleted anyway: a token that cannot be revoked
-			// should not keep the miner signed in.
-			s.logTo(accountID, miner.LevelWarn, "could not revoke the token: %s", err.Error())
-		}
+	if err := s.revokeToken(ctx, accountID); err != nil {
+		s.logTo(accountID, miner.LevelWarn, "could not revoke the token: %s", err.Error())
 	}
 
 	if err := s.deleteToken(ctx, accountID); err != nil {
@@ -33,6 +23,35 @@ func (s *Service) Logout(ctx context.Context, accountID int64) error {
 
 	return nil
 }
+
+// revokeToken invalidates the account's stored token at Twitch, so a copy of it
+// that survives in a backup or a packet capture stops working. It returns nil
+// when the account holds no token: nothing to revoke is not a failure.
+//
+// The caller decides what a failed revoke means. Both of them delete the row
+// anyway, because a token Twitch will not act on must not keep the miner signed
+// in, but they say so in the log.
+func (s *Service) revokeToken(ctx context.Context, accountID int64) error {
+	token, ok, err := s.StoredToken(ctx, accountID)
+	if err != nil {
+		return err
+	}
+
+	if !ok {
+		return nil
+	}
+
+	deviceID, _ := s.DeviceID(ctx)
+
+	revokeCtx, cancel := context.WithTimeout(ctx, revokeTimeout)
+	defer cancel()
+
+	return s.newLoginClient(token, deviceID, s.loadSettings(ctx, accountID)).RevokeToken(revokeCtx)
+}
+
+// revokeTimeout bounds the revoke request, so a Twitch that never answers
+// cannot hold up a sign-out or a delete.
+const revokeTimeout = 30 * time.Second
 
 // newLoginClient builds a client for the OAuth calls and, once a token is
 // granted, for the miner itself. Tests replace the factory.

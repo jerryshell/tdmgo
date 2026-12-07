@@ -112,8 +112,13 @@ func (s *Service) RenameAccount(ctx context.Context, accountID int64, name strin
 	return nil
 }
 
-// DeleteAccount stops the account's engine and removes its token, settings, and
-// claims.
+// DeleteAccount stops the account's engine, revokes its token at Twitch, and
+// removes the token, settings, and claims.
+//
+// The revoke comes first and its failure does not stop the delete: the row is a
+// credential, so leaving it behind is worse than a Twitch request that did not
+// arrive. A failed revoke is logged, because a token that outlives its account
+// is a fact the logs must carry.
 func (s *Service) DeleteAccount(ctx context.Context, accountID int64) error {
 	account, err := model.Find[models.Account](ctx, accountID)
 	if err != nil {
@@ -127,6 +132,13 @@ func (s *Service) DeleteAccount(ctx context.Context, accountID int64) error {
 
 	if rt != nil {
 		rt.stop()
+	}
+
+	if err := s.revokeToken(ctx, accountID); err != nil {
+		s.events.Warn("could not revoke the token of account %d (%s), so it stays valid at Twitch: %s",
+			account.ID, account.Name, err.Error())
+	} else {
+		s.events.Info("revoked the token of account %d (%s) at Twitch", account.ID, account.Name)
 	}
 
 	s.events.Info("account %d (%s) deleted", account.ID, account.Name)
@@ -150,7 +162,7 @@ func (s *Service) DeleteAccount(ctx context.Context, accountID int64) error {
 		return err
 	}
 
-	s.events.Info("account %d (%s) removed; its token, settings, and claims are gone", account.ID, account.Name)
+	s.events.Info("account %d (%s) removed; its settings and claims are gone", account.ID, account.Name)
 
 	return nil
 }

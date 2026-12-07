@@ -2,12 +2,18 @@ package feature_test
 
 import (
 	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"strconv"
+	"strings"
+	"sync"
 	"testing"
 
 	"go.laravel.com/laraveltest"
 
 	"app/internal/minerapp"
+	"app/miner"
 	"app/models"
 	"app/services"
 	"app/tests"
@@ -341,5 +347,92 @@ func TestTheLanguageStaysGlobal(t *testing.T) {
 
 	if service.Language(ctx) != "zh-CN" {
 		t.Fatalf("Language() = %q, want zh-CN", service.Language(ctx))
+	}
+}
+
+// TestDeletingAnAccountRevokesItsToken checks that a delete ends the session at
+// Twitch, not only in the database. The token is a credential: a copy of it in a
+// backup must stop working once the account it belonged to is gone.
+func TestDeletingAnAccountRevokesItsToken(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	service := services.From(ctx).Miner
+	second := secondAccount(t, client, "Second")
+
+	// A fake Twitch that accepts the paste and records every revoke.
+	var revoked []string
+
+	var mu sync.Mutex
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case strings.HasSuffix(r.URL.Path, "/validate"):
+			_, _ = w.Write([]byte(`{"user_id": "1", "login": "tester", "client_id": "` + miner.DefaultClientID + `"}`))
+		case strings.HasSuffix(r.URL.Path, "/revoke"):
+			_ = r.ParseForm()
+
+			mu.Lock()
+			revoked = append(revoked, r.Form.Get("token"))
+			mu.Unlock()
+
+			w.WriteHeader(http.StatusOK)
+		default:
+			w.WriteHeader(http.StatusOK)
+		}
+	}))
+	t.Cleanup(server.Close)
+
+	service.SetLoginClientFactory(func(token, deviceID string) *miner.Client {
+		login := miner.NewClient(token, miner.ClientOptions{DeviceID: deviceID})
+		login.ValidateURL = server.URL + "/validate"
+		login.RevokeURL = server.URL + "/revoke"
+
+		return login
+	})
+	t.Cleanup(func() { service.SetLoginClientFactory(nil) })
+
+	client.PostJSON(fmt.Sprintf("/api/accounts/%d/sign-in", second.ID), map[string]any{"token": testToken}).AssertOK()
+
+	if err := service.DeleteAccount(ctx, second.ID); err != nil {
+		t.Fatalf("DeleteAccount() error = %v", err)
+	}
+
+	mu.Lock()
+	defer mu.Unlock()
+
+	if len(revoked) != 1 || revoked[0] != testToken {
+		t.Fatalf("revoked = %v, want the deleted account's token", revoked)
+	}
+}
+
+// TestADeleteStillRemovesTheAccountWhenTwitchRefusesTheRevoke checks the order of
+// concerns: a credential left in the database is worse than a revoke request that
+// did not arrive, so the delete wins.
+func TestADeleteStillRemovesTheAccountWhenTwitchRefusesTheRevoke(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	service := services.From(ctx).Miner
+	second := secondAccount(t, client, "Second")
+
+	acceptValidate(t, services.From(ctx))
+
+	// A revoke endpoint that always fails, as an unreachable Twitch would.
+	service.SetLoginClientFactory(func(token, deviceID string) *miner.Client {
+		login := miner.NewClient(token, miner.ClientOptions{DeviceID: deviceID})
+		login.ValidateURL = "http://127.0.0.1:1/validate"
+		login.RevokeURL = "http://127.0.0.1:1/revoke"
+
+		return login
+	})
+	t.Cleanup(func() { service.SetLoginClientFactory(nil) })
+
+	client.PostJSON(fmt.Sprintf("/api/accounts/%d/sign-in", second.ID), map[string]any{"token": testToken}).AssertOK()
+
+	if err := service.DeleteAccount(ctx, second.ID); err != nil {
+		t.Fatalf("DeleteAccount() error = %v, a failed revoke must not block the delete", err)
+	}
+
+	if _, ok, err := service.StoredToken(ctx, second.ID); err != nil || ok {
+		t.Fatalf("the token row survived a delete: ok = %v, err = %v", ok, err)
 	}
 }

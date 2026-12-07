@@ -46,7 +46,7 @@ type StatusResponse struct {
 	Drop          *miner.Drop     `json:"drop"`
 	Stopped       bool            `json:"stopped"`
 	Running       bool            `json:"running"`
-	CookieJar     bool            `json:"cookie_jar"`
+	SignedIn      bool            `json:"signed_in"`
 	ClaimedTotal  int             `json:"claimed_total"`
 	ClaimedToday  int             `json:"claimed_today"`
 	LastHeartbeat time.Time       `json:"last_heartbeat"`
@@ -66,9 +66,9 @@ func ShowStatus(r *web.Request) *web.Response {
 	return web.JSON(statusFor(r, id))
 }
 
-// CurrentJar reports the stored cookie jar of the account the request scopes,
-// never its contents.
-func CurrentJar(r *web.Request) minerapp.JarInfo {
+// CurrentSignIn reports the stored token of the account the request scopes,
+// never its text.
+func CurrentSignIn(r *web.Request) minerapp.SignInInfo {
 	service := services.From(r).Miner
 
 	id, err := resolveAccount(r)
@@ -76,7 +76,7 @@ func CurrentJar(r *web.Request) minerapp.JarInfo {
 		id, _ = service.DefaultAccountID(r)
 	}
 
-	return service.JarInfo(r, id)
+	return service.SignInInfo(r, id)
 }
 
 // CurrentStatus collects the miner state for Inertia pages. A stale account
@@ -110,7 +110,7 @@ func statusFor(r *web.Request, accountID int64) StatusResponse {
 		Drop:          snapshot.Drop,
 		Stopped:       snapshot.Stopped,
 		Running:       service.Running(accountID),
-		CookieJar:     service.JarInfo(r, accountID).Exists,
+		SignedIn:      service.SignInInfo(r, accountID).SignedIn,
 		ClaimedTotal:  total,
 		ClaimedToday:  today,
 		LastHeartbeat: snapshot.LastHeartbeat,
@@ -224,7 +224,7 @@ func UpdateAccount(r *web.Request) *web.Response {
 	return web.JSON(renamed)
 }
 
-// DeleteAccount stops the account and removes its jar, settings, and claims.
+// DeleteAccount stops the account and removes its token, settings, and claims.
 func DeleteAccount(r *web.Request) *web.Response {
 	account, err := model.FromRoute[models.Account](r, "account")
 	if err != nil {
@@ -558,7 +558,7 @@ func Stop(r *web.Request) *web.Response {
 	return stopAccount(r, id)
 }
 
-// Refresh reloads the cookie jar and fetches the inventory again.
+// Refresh reloads the token and fetches the inventory again.
 func Refresh(r *web.Request) *web.Response {
 	id, response, ok := accountOr404(r)
 	if !ok {
@@ -583,7 +583,7 @@ func stopAccount(r *web.Request, accountID int64) *web.Response {
 	return web.JSON(map[string]string{"state": "stopped"})
 }
 
-// refreshAccount reloads the account's cookie jar and inventory.
+// refreshAccount reloads the account's token and inventory.
 func refreshAccount(r *web.Request, accountID int64) *web.Response {
 	if err := services.From(r).Miner.Reload(r, accountID); err != nil {
 		return web.JSON(map[string]any{"ok": false, "error": err.Error()})
@@ -727,7 +727,7 @@ func LogStream(r *web.Request) *web.Response {
 	return response
 }
 
-// Logout revokes the account's token and removes its cookie jar.
+// Logout revokes the account's token and removes it.
 func Logout(r *web.Request) *web.Response {
 	id, response, ok := accountOr404(r)
 	if !ok {
@@ -737,7 +737,7 @@ func Logout(r *web.Request) *web.Response {
 	return logoutAccount(r, id)
 }
 
-// logoutAccount revokes and removes the account's cookie jar.
+// logoutAccount revokes and removes the account's token.
 func logoutAccount(r *web.Request, accountID int64) *web.Response {
 	if err := services.From(r).Miner.Logout(r, accountID); err != nil {
 		return web.JSON(map[string]any{"ok": false, "error": err.Error()})
@@ -746,25 +746,25 @@ func logoutAccount(r *web.Request, accountID int64) *web.Response {
 	return web.JSON(map[string]any{"ok": true})
 }
 
-// Cookies stores a cookie jar sent as JSON, a form field, or a file upload,
-// then logs in with it.
-func Cookies(r *web.Request) *web.Response {
+// SignIn stores a pasted token, or the address Twitch redirected to, and signs
+// the account in with it.
+func SignIn(r *web.Request) *web.Response {
 	id, response, ok := accountOr404(r)
 	if !ok {
 		return response
 	}
 
-	return cookiesForAccount(r, id)
+	return signInAccount(r, id)
 }
 
-// cookiesForAccount validates and stores the jar for one account.
-func cookiesForAccount(r *web.Request, accountID int64) *web.Response {
-	raw, err := cookieBytes(r)
+// signInAccount checks and stores a pasted token for one account.
+func signInAccount(r *web.Request, accountID int64) *web.Response {
+	text, err := pastedToken(r)
 	if err != nil {
 		return web.Abortf(http.StatusUnprocessableEntity, "%s", err.Error())
 	}
 
-	identity, err := services.From(r).Miner.Login(r, accountID, raw)
+	identity, err := services.From(r).Miner.Login(r, accountID, text)
 	if err != nil {
 		return web.JSON(map[string]any{"ok": false, "error": err.Error()})
 	}
@@ -776,17 +776,17 @@ func cookiesForAccount(r *web.Request, accountID int64) *web.Response {
 	})
 }
 
-// AccountCookies stores the jar for the account in the path.
-func AccountCookies(r *web.Request) *web.Response {
+// AccountSignIn stores the token for the account in the path.
+func AccountSignIn(r *web.Request) *web.Response {
 	account, err := model.FromRoute[models.Account](r, "account")
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	return cookiesForAccount(r, account.ID)
+	return signInAccount(r, account.ID)
 }
 
-// AccountLogout revokes and removes the account's cookie jar.
+// AccountLogout revokes and removes the account's token.
 func AccountLogout(r *web.Request) *web.Response {
 	account, err := model.FromRoute[models.Account](r, "account")
 	if err != nil {
@@ -816,7 +816,7 @@ func AccountStop(r *web.Request) *web.Response {
 	return stopAccount(r, account.ID)
 }
 
-// AccountRefresh reloads the account's cookie jar and inventory.
+// AccountRefresh reloads the account's token and inventory.
 func AccountRefresh(r *web.Request) *web.Response {
 	account, err := model.FromRoute[models.Account](r, "account")
 	if err != nil {
@@ -826,35 +826,30 @@ func AccountRefresh(r *web.Request) *web.Response {
 	return refreshAccount(r, account.ID)
 }
 
-// cookieBytes reads a cookie jar from an upload, the "cookie" field, or the
-// raw request body.
-func cookieBytes(r *web.Request) ([]byte, error) {
-	// The field carries a bare token, the address Twitch redirects to, or a
-	// cookie jar. The interface posts the field; a script may post the text as
-	// the whole body.
+// pastedToken reads what the sign-in field carries: the token, or the address
+// Twitch redirected to. The interface posts the "token" field; a script may post
+// the text as the whole body.
+func pastedToken(r *web.Request) (string, error) {
 	var form struct {
-		Jar string `json:"cookie"`
+		Token string `json:"token"`
 	}
 
 	_ = r.BindInto(&form)
 
-	if strings.TrimSpace(form.Jar) != "" {
-		return []byte(form.Jar), nil
+	if text := strings.TrimSpace(form.Token); text != "" {
+		return text, nil
 	}
 
-	raw := make([]byte, 0, 8<<10)
 	if r.Body != nil {
 		body, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
 		if err == nil {
-			raw = append(raw, body...)
+			if text := strings.TrimSpace(string(body)); text != "" {
+				return text, nil
+			}
 		}
 	}
 
-	if len(strings.TrimSpace(string(raw))) == 0 {
-		return nil, fmt.Errorf("no token or cookie jar in the request")
-	}
-
-	return raw, nil
+	return "", fmt.Errorf("no token in the request")
 }
 
 // settingsInput is the validated body of a settings update. Every field is
@@ -904,7 +899,7 @@ func contains(values []string, wanted string) bool {
 }
 
 // Diagnostics reports build and runtime facts for a bug report. It never
-// includes the cookie jar contents or the token.
+// includes the token.
 func Diagnostics(r *web.Request) *web.Response {
 	id, response, ok := accountOr404(r)
 	if !ok {
@@ -923,7 +918,7 @@ func Diagnostics(r *web.Request) *web.Response {
 			"last_error":   snapshot.LastError,
 			"last_refresh": snapshot.LastRefresh,
 		},
-		"cookie": service.JarInfo(r, id),
+		"sign_in": service.SignInInfo(r, id),
 		"server": map[string]any{
 			"go":       runtime.Version(),
 			"platform": runtime.GOOS + "/" + runtime.GOARCH,

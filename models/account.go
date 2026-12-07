@@ -8,7 +8,7 @@ import "time"
 const DefaultAccountName = "default"
 
 // Account is one Twitch identity the miner can mine for. Settings, claims, and
-// the cookie jar belong to one account; the interface language stays global.
+// the Twitch token belong to one account; the interface language stays global.
 type Account struct {
 	ID        int64     `json:"id"`
 	Name      string    `json:"name"`
@@ -17,14 +17,14 @@ type Account struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
-// AccountJar is one account's cookie jar, stored in the database so every
-// account can be deleted freely without leaving a jar file behind. Jar holds
-// the OAuth token, so it never serializes: Account JSON and every API response
-// stay free of credentials.
-type AccountJar struct {
+// AccountToken is one account's Twitch access token. It lives in the database,
+// one row per account, so deleting the account takes the credential with it and
+// no file is left behind. It holds a credential, so it never serializes: account
+// JSON and every API response stay free of it.
+type AccountToken struct {
 	ID        int64     `json:"id"`
 	AccountID int64     `json:"account_id"`
-	Jar       string    `json:"-"`
+	Token     string    `json:"-"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }

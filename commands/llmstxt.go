@@ -63,7 +63,7 @@ func document(ctx context.Context, cfg *config.Config) string {
 	} {
 		out.WriteString("- " + row[0] + ": " + row[1] + "\n")
 	}
-	out.WriteString("\n`storage/` holds the database and the key. Move it with the binary, and never commit it: a cookie jar and a token live there.\n\n")
+	out.WriteString("\n`storage/` holds the database and the key. Move it with the binary, and never commit it: a Twitch token and the access tokens live there.\n\n")
 
 	// The prose below is the README's own text, so it cannot drift from what a
 	// person reads.
@@ -96,7 +96,7 @@ func document(ctx context.Context, cfg *config.Config) string {
 
 	out.WriteString("\n## Logs and diagnostics\n\n")
 	out.WriteString("- `GET /up` answers `200` once the process serves, without a token.\n")
-	out.WriteString("- `GET /api/diagnostics` reports the build, the miner state, and the jar's byte size and update time, never its contents.\n")
+	out.WriteString("- `GET /api/diagnostics` reports the build, the miner state, and whether the account is signed in, never the token.\n")
 	out.WriteString("- `GET /api/logs?account=0` reads the system stream, which holds boot facts, account changes, and failed requests.\n")
 	out.WriteString("- `GET /api/logs/stream?account=ID` streams one account's lines as server-sent events.\n\n")
 

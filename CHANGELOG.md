@@ -2,6 +2,14 @@
 
 What changed in each release, in the words a person reads before upgrading. The release workflow prints the section for a tag as that release's notes, so a tag without a section here fails its build.
 
+## v0.5.0
+
+Breaking: a pasted cookie jar is no longer accepted. The sign-in takes a Twitch access token, or the address a browser sign-in lands on. It is the setup a browser gives you; another tool's jar file is not needed to mine.
+
+- The stored credential is the token, in a table of its own (`account_tokens`) instead of a whole aiohttp jar. An upgrade copies the token out of each stored jar and drops the jar table, so no one has to sign in again.
+- `POST /api/cookies` became `POST /api/sign-in`, with `{"token": "…"}`. The per-account route is `POST /api/accounts/{account}/sign-in`.
+- `cookie_jar` in the status payload is now `signed_in`. Diagnostics reports `sign_in`, never the size of a jar.
+
 ## v0.4.7
 
 - The sign-in stands open on the Settings page while an account is signed out: three numbered steps, the field, and the button. It was hidden behind a collapsed row, which is where a rare action belongs, not the only way in.

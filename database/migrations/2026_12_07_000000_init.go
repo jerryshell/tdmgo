@@ -109,8 +109,8 @@ func initSchema(ctx context.Context) error {
 		return err
 	}
 
-	// The cookie jar belongs to the account row, so deleting the account takes
-	// the credential with it.
+	// The credential a sign-in leaves, as the cookie jar the first release
+	// shipped with. 2026_12_08_000000 replaces it with a stored token.
 	if err := schema.Create(ctx, "account_jars", func(table *schema.Blueprint) {
 		table.ID()
 		table.ForeignID("account_id").Unique().Constrained().CascadeOnDelete()

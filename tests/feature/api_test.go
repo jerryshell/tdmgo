@@ -9,7 +9,7 @@ import (
 )
 
 func TestTheStatusEndpointReportsTheMinerState(t *testing.T) {
-	// A fresh test database stores no jar, so the miner starts logged out.
+	// A fresh test database stores no token, so the miner starts logged out.
 	client := tests.New(t)
 
 	response := client.GetJSON("/api/status").AssertOK()
@@ -36,22 +36,21 @@ func TestTheStatusPayloadStaysSmallForPolling(t *testing.T) {
 func TestDiagnosticsReportsTheEnvironmentWithoutSecrets(t *testing.T) {
 	client := tests.New(t)
 
-	// A stored jar, pasted through the API against a fake Twitch.
+	// A stored token, pasted through the API against a fake Twitch.
 	acceptValidate(t, services.From(client.Context()))
-	client.PostJSON("/api/cookies", map[string]any{"cookie": validJar}).AssertOK()
+	client.PostJSON("/api/sign-in", map[string]any{"token": testToken}).AssertOK()
 
 	response := client.GetJSON("/api/diagnostics").AssertOK()
 
-	response.AssertJSONPath("cookie.exists", true)
-	response.AssertJSONPath("cookie.bytes", len(validJar))
+	response.AssertJSONPath("sign_in.signed_in", true)
 
-	for _, field := range []string{"build", "miner", "cookie", "server"} {
+	for _, field := range []string{"build", "miner", "sign_in", "server"} {
 		if !strings.Contains(response.Body, `"`+field+`"`) {
 			t.Fatalf("diagnostics is missing %q: %s", field, response.Body)
 		}
 	}
 
-	if strings.Contains(response.Body, "super-secret-token") {
+	if strings.Contains(response.Body, testToken) {
 		t.Fatalf("diagnostics leaked the token: %s", response.Body)
 	}
 }

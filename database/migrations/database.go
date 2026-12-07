@@ -9,8 +9,8 @@ import (
 )
 
 // ChmodDatabaseFile tightens the SQLite file a database URL names to
-// owner-only permissions: the database stores the OAuth token in
-// account_jars, so the file is a credential. A :memory: database has no file,
+// owner-only permissions: the database stores the Twitch token in
+// account_tokens, so the file is a credential. A :memory: database has no file,
 // and a non-SQLite URL is left to its own server's permissions. The WAL and
 // SHM siblings hold recent writes too, so they tighten as well. Exported so
 // the service can repeat the pass on start, when a restored backup may have

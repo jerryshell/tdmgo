@@ -89,7 +89,7 @@ export interface Status {
     drop: Drop | null;
     stopped: boolean;
     running: boolean;
-    cookie_jar: boolean;
+    signed_in: boolean;
     claimed_total: number;
     claimed_today: number;
     last_heartbeat: string;
@@ -255,10 +255,10 @@ export const api = {
     start: () => request<{ state: string }>('/api/miner/start', { method: 'POST' }),
     stop: () => request<{ state: string }>('/api/miner/stop', { method: 'POST' }),
     refresh: () => request<{ ok: boolean; error?: string }>('/api/miner/refresh', { method: 'POST' }),
-    cookies: (jar: string) =>
-        request<{ ok: boolean; login?: string; error?: string }>('/api/cookies', {
+    signInWithToken: (token: string) =>
+        request<{ ok: boolean; login?: string; error?: string }>('/api/sign-in', {
             method: 'POST',
-            body: JSON.stringify({ cookie: jar }),
+            body: JSON.stringify({ token }),
         }),
     startDeviceLogin: () =>
         request<DeviceLoginState>('/api/login/device', { method: 'POST', body: JSON.stringify({}) }),

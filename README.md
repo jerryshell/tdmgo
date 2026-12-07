@@ -36,7 +36,7 @@ Each archive holds the binary, the built interface in `public/`, `.env.example`,
 - Signs in with a token copied from a browser sign-in, so no password reaches the server.
 - Ranks campaigns by end time or by lowest availability, and mines only the games in your priority list when you ask for that.
 - Watches a live channel per campaign and claims drops as Twitch issues them.
-- Runs several accounts at once, each with its own jar, settings and engine.
+- Runs several accounts at once, each with its own token, settings and engine.
 - Shows progress, channels, claims and logs on a phone, in English or Simplified Chinese.
 
 ## Run it
@@ -208,9 +208,9 @@ Behind a reverse proxy the miner reads the client address from `CF-Connecting-IP
 
 ## Data
 
-The SQLite database at `storage/database.sqlite` holds every cookie jar. Its file mode is `0600`, and every start tightens it again.
+The SQLite database at `storage/database.sqlite` holds one Twitch token per account. Its file mode is `0600`, and every start tightens it again.
 
-A cookie jar grants full access to a Twitch account. Never share the database file or a jar. If a jar leaks, sign the account out in the miner, which revokes the token. A token never reaches a log line, and `GET /api/diagnostics` reports the jar size and the miner state, never its contents.
+A token grants full access to a Twitch account. Never share the database file. If a token leaks, sign the account out in the miner, which revokes it at Twitch. A token never reaches a log line, and `GET /api/diagnostics` reports whether an account is signed in, never the text.
 
 ## Configuration
 

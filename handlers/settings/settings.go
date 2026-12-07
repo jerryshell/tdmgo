@@ -18,7 +18,7 @@ func Show(r *web.Request) *web.Response {
 	return inertia.Render("Settings", inertia.Props{
 		"settings": status.Settings,
 		"login":    status.Login,
-		"jar":      api.CurrentJar(r),
+		"signIn":   api.CurrentSignIn(r),
 		"state":    status.State,
 	})
 }

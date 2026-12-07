@@ -21,7 +21,7 @@ func API(route *routing.Router, cfg *config.Config) {
 	route.Put("/accounts/{account}", api.UpdateAccount)
 	route.Delete("/accounts/{account}", api.DeleteAccount)
 
-	route.Post("/accounts/{account}/cookies", api.AccountCookies)
+	route.Post("/accounts/{account}/sign-in", api.AccountSignIn)
 	route.Post("/accounts/{account}/logout", api.AccountLogout)
 
 	route.Post("/accounts/{account}/miner/start", api.AccountStart)
@@ -46,7 +46,7 @@ func API(route *routing.Router, cfg *config.Config) {
 	route.Get("/diagnostics", api.Diagnostics)
 	route.Get("/logs/stream", api.LogStream)
 
-	route.Post("/cookies", api.Cookies)
+	route.Post("/sign-in", api.SignIn)
 
 	route.Post("/logout", api.Logout)
 }

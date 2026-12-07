@@ -56,10 +56,10 @@ func TestABadPasteWarnsInTheAccountLogWithoutTheToken(t *testing.T) {
 	service := services.From(client.Context()).Miner
 	id := defaultAccountID(t, client)
 
-	// The jar parses as JSON and carries a token, but for the wrong domain,
-	// so the miner refuses it. The token must not reach the log.
-	client.PostJSON("/api/cookies", map[string]any{
-		"cookie": `{"example.com|": {"auth-token": {"value": "leaked-token", "domain": "example.com"}}}`,
+	// The text carries a token for Twitch, and the fake refuses it, so the
+	// miner refuses it too. Neither the token nor the body may reach the log.
+	client.PostJSON("/api/sign-in", map[string]any{
+		"token": "leakedToken12345678901234567890",
 	}).AssertJSONPath("ok", false)
 
 	lines := accountLines(t, service, id)
@@ -67,7 +67,7 @@ func TestABadPasteWarnsInTheAccountLogWithoutTheToken(t *testing.T) {
 		t.Fatalf("account log = %q, want a paste refusal", lines)
 	}
 
-	if strings.Contains(lines, "leaked-token") {
+	if strings.Contains(lines, "leakedToken") {
 		t.Fatalf("account log = %q, the refused body leaked into the log", lines)
 	}
 }

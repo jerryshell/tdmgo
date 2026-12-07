@@ -212,13 +212,13 @@ func TestStoppingTheMinerStopsTheLiveWebsocket(t *testing.T) {
 	ctx := client.Context()
 	service := services.From(ctx).Miner
 
-	// No cookie jar: the engine stays logged out, and no socket is started.
+	// No token: the engine stays logged out, and no socket is started.
 	id := account(t, client)
 	service.StartAccount(ctx, id)
 	t.Cleanup(service.Stop)
 
 	if service.Snapshot(ctx, id).State != miner.StateLoggedOut {
-		t.Fatalf("state = %q, want logged_out without a cookie jar", service.Snapshot(ctx, id).State)
+		t.Fatalf("state = %q, want logged_out without a token", service.Snapshot(ctx, id).State)
 	}
 
 	service.Stop()

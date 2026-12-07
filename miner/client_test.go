@@ -13,40 +13,42 @@ import (
 	"time"
 )
 
-func TestParseAuthTokenAcceptsBothJarLayouts(t *testing.T) {
+// TestParseTokenAcceptsWhatASignInLeaves checks the two shapes the sign-in
+// field takes: the token itself, and the address Twitch redirects to.
+func TestParseTokenAcceptsWhatASignInLeaves(t *testing.T) {
 	t.Parallel()
 
-	tests := map[string]string{
-		"domain and path": `{"www.twitch.tv|": {"auth-token": {"value": "abc", "domain": "www.twitch.tv"}}}`,
-		"domain only":     `{"www.twitch.tv": {"auth-token": {"value": "def"}}}`,
-		"dot domain":      `{".twitch.tv|": {"auth-token": {"value": "ghi"}}}`,
-	}
+	const token = "d5k3rdrlqb4daftv8vo9d31ovustfk"
 
-	want := map[string]string{
-		"domain and path": "abc",
-		"domain only":     "def",
-		"dot domain":      "ghi",
-	}
+	for _, raw := range []string{
+		token,
+		"  " + token + "\n",
+		"https://www.twitch.tv/#access_token=" + token + "&scope=chat%3Aread&state=abc",
+	} {
+		got, err := ParseToken(raw)
+		if err != nil {
+			t.Fatalf("ParseToken(%q) error = %v", raw, err)
+		}
 
-	for name, raw := range tests {
-		t.Run(name, func(t *testing.T) {
-			token, err := ParseAuthToken([]byte(raw))
-			if err != nil {
-				t.Fatalf("ParseAuthToken() error = %v", err)
-			}
-
-			if token != want[name] {
-				t.Fatalf("ParseAuthToken() = %q, want %q", token, want[name])
-			}
-		})
+		if got != token {
+			t.Fatalf("ParseToken(%q) = %q, want the token", raw, got)
+		}
 	}
 }
 
-func TestParseAuthTokenRejectsJarWithoutTwitchCookie(t *testing.T) {
+func TestParseTokenRefusesWhatIsNotAToken(t *testing.T) {
 	t.Parallel()
 
-	if _, err := ParseAuthToken([]byte(`{"example.com|": {}}`)); err == nil {
-		t.Fatal("ParseAuthToken() accepted a jar without a Twitch cookie")
+	for _, raw := range []string{
+		"",
+		"not-a-token",
+		"https://example.com/#access_token=short",
+		// Another tool's cookie jar is no longer a way in.
+		`{"www.twitch.tv|": {"auth-token": {"value": "super-secret-token"}}}`,
+	} {
+		if _, err := ParseToken(raw); err == nil {
+			t.Fatalf("ParseToken(%q) accepted something that is not a token", raw)
+		}
 	}
 }
 
@@ -519,21 +521,6 @@ func TestAvailableDropsReadsTheCampaignList(t *testing.T) {
 
 	if len(ids) != 2 || ids[0] != "campaign-1" || ids[1] != "campaign-2" {
 		t.Fatalf("ids = %v, want the two named campaigns", ids)
-	}
-}
-
-func TestTheAuthTokenJarCarriesTheToken(t *testing.T) {
-	t.Parallel()
-
-	raw := AuthTokenJar("token-1")
-
-	token, err := ParseAuthToken(raw)
-	if err != nil {
-		t.Fatalf("ParseAuthToken() error = %v", err)
-	}
-
-	if token != "token-1" {
-		t.Fatalf("token = %q, want token-1", token)
 	}
 }
 

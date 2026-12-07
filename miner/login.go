@@ -2,23 +2,21 @@ package miner
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
 	"strings"
-	"time"
 )
 
 // RevokeToken invalidates the account's token at Twitch, so a signed-out
 // session cannot be restored with it.
 //
-// Twitch matches a token to the client that minted it, and the token in the
-// jar may come from any first-party client: a browser sign-in with the web
-// one, a phone with the mobile web one, the miner's own requests with the
-// Android one. The revoke is tried with each until one is accepted, so a
-// sign-out really ends the session.
+// Twitch matches a token to the client that minted it, and the stored token
+// may come from any first-party client: a browser sign-in with the web one, a
+// phone with the mobile web one, the miner's own requests with the Android
+// one. The revoke is tried with each until one is accepted, so a sign-out
+// really ends the session.
 func (c *Client) RevokeToken(ctx context.Context) error {
 	var last error
 
@@ -68,32 +66,6 @@ func (c *Client) doForm(ctx context.Context, url string, form url.Values) ([]byt
 	}
 
 	return body, res.StatusCode, nil
-}
-
-// AuthTokenJar builds a cookie jar that carries just the auth token, in the
-// aiohttp format the miner reads. A device login has no browser cookies to
-// copy, so the synthesized jar is the whole session.
-func AuthTokenJar(token string) []byte {
-	expires := time.Now().Add(400 * 24 * time.Hour).Unix()
-
-	jar := CookieJar{
-		"www.twitch.tv|/": {
-			"auth-token": {
-				Value:            token,
-				Domain:           "www.twitch.tv",
-				Path:             "/",
-				ExpiresTimestamp: &expires,
-			},
-		},
-	}
-
-	raw, err := json.Marshal(jar)
-	if err != nil {
-		// The shape above always marshals.
-		return []byte("{}")
-	}
-
-	return raw
 }
 
 // TwitchLoginURL is where a browser signs in for this miner: Twitch's login

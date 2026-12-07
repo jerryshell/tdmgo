@@ -43,7 +43,7 @@ import { api, type Settings as SettingsValue } from '../lib/api';
 interface Props {
     settings: SettingsValue;
     login: string;
-    jar: { exists: boolean; bytes?: number; updated_at?: string | null };
+    signIn: { signed_in: boolean; updated_at?: string | null };
     state: string;
 }
 
@@ -135,8 +135,8 @@ function Stepper({
     );
 }
 
-/** The field a sign-in lands in. It takes the address Twitch redirected to, a
- * bare token, or a cookie jar, and the button says what it will do. */
+/** The field a sign-in lands in. It takes the address Twitch redirected to, or
+ * the token on its own, and the button says what it will do. */
 function PasteField({
     value,
     onChange,
@@ -160,7 +160,7 @@ function PasteField({
                 autoComplete="off"
                 autoCapitalize="off"
                 autoCorrect="off"
-                aria-label={t('settings.jarPaste')}
+                aria-label={t('settings.tokenPaste')}
                 placeholder="https://www.twitch.tv/#access_token=…"
                 className={`${textarea} font-mono text-xs`}
             />
@@ -169,7 +169,7 @@ function PasteField({
                 <ActionButton
                     variant="primary"
                     icon="key"
-                    label={t('settings.signInWithJar')}
+                    label={t('settings.signInWithToken')}
                     busyLabel={t('settings.validating')}
                     disabled={disabled}
                     focusableWhenDisabled
@@ -180,14 +180,14 @@ function PasteField({
     );
 }
 
-export default function Settings({ settings: initial, login, jar, state }: Props) {
+export default function Settings({ settings: initial, login, signIn, state }: Props) {
     // The sign-in link the server builds: the browser opens it, and the address
     // it lands on carries the token this page asks for.
     const { twitch_login_url: loginURL } = usePage().props as unknown as { twitch_login_url: string };
     const [settings, setSettings] = useState<SettingsValue>(initial);
     const [failure, setFailure] = useState('');
-    const [jarText, setJarText] = useState('');
-    const [jarOpen, setJarOpen] = useState(false);
+    const [tokenText, setTokenText] = useState('');
+    const [tokenOpen, setTokenOpen] = useState(false);
     // The server normalizes what it stores, and an address that is still being
     // typed is not a URL. Following that echo would wipe the field under the
     // person typing it, so the field keeps its own text while it has focus.
@@ -275,17 +275,17 @@ export default function Settings({ settings: initial, login, jar, state }: Props
         setFailure('');
 
         try {
-            const result = await api.cookies(payload);
+            const result = await api.signInWithToken(payload);
             if (result.ok) {
                 toast.success(t('settings.signedInAs', { login: result.login ?? t('common.none') }));
-                setJarText('');
-                setJarOpen(false);
-                // The name, the state and the jar facts come from the page
+                setTokenText('');
+                setTokenOpen(false);
+                // The name, the state and the sign-in facts come from the page
                 // props. Asking for them again shows the new sign-in at once
                 // instead of leaving "not signed in" on screen.
                 router.reload();
             } else {
-                setFailure(result.error ?? t('settings.cookieRejected'));
+                setFailure(result.error ?? t('settings.tokenRejected'));
             }
         } catch (problem) {
             setFailure(
@@ -345,12 +345,11 @@ export default function Settings({ settings: initial, login, jar, state }: Props
                                         <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                                             <StateChip state={state} />
                                             <span className="text-ink-faint">
-                                                {jar?.exists
-                                                    ? t('settings.jarMeta', {
-                                                          size: `${Math.max(1, Math.round((jar.bytes ?? 0) / 1024))} KB`,
-                                                          time: stamp(jar.updated_at),
+                                                {signIn?.signed_in
+                                                    ? t('settings.tokenMeta', {
+                                                          time: stamp(signIn.updated_at),
                                                       })
-                                                    : t('settings.jarNone')}
+                                                    : t('settings.tokenNone')}
                                             </span>
                                         </div>
                                     </div>
@@ -400,17 +399,17 @@ export default function Settings({ settings: initial, login, jar, state }: Props
                                     </ol>
                                     <div className="mt-3 space-y-3">
                                         <PasteField
-                                            value={jarText}
-                                            onChange={setJarText}
-                                            onSubmit={() => upload(jarText)}
-                                            disabled={jarText.trim() === ''}
+                                            value={tokenText}
+                                            onChange={setTokenText}
+                                            onSubmit={() => upload(tokenText)}
+                                            disabled={tokenText.trim() === ''}
                                         />
                                     </div>
                                 </div>
                             ) : null}
 
                             {canWrite && login ? (
-                                <Collapsible className="mt-3" open={jarOpen} onOpenChange={setJarOpen}>
+                                <Collapsible className="mt-3" open={tokenOpen} onOpenChange={setTokenOpen}>
                                     <CollapsibleTrigger
                                         title={canWrite ? undefined : t('common.readOnly')}
                                         className="group flex items-center gap-1.5 text-[13px] font-medium text-ink-soft transition-colors hover:text-ink"
@@ -419,16 +418,16 @@ export default function Settings({ settings: initial, login, jar, state }: Props
                                             name="chevronRight"
                                             className="size-4 text-ink-faint transition-transform group-data-open:rotate-90"
                                         />
-                                        {t('settings.jarReplace')}
+                                        {t('settings.tokenReplace')}
                                     </CollapsibleTrigger>
 
                                     <CollapsiblePanel>
                                         <div className="mt-3 space-y-3">
                                             <PasteField
-                                                value={jarText}
-                                                onChange={setJarText}
-                                                onSubmit={() => upload(jarText)}
-                                                disabled={jarText.trim() === ''}
+                                                value={tokenText}
+                                                onChange={setTokenText}
+                                                onSubmit={() => upload(tokenText)}
+                                                disabled={tokenText.trim() === ''}
                                             />
                                         </div>
                                     </CollapsiblePanel>

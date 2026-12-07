@@ -37,22 +37,22 @@ func TestTheLogEndpointReturnsOnlyNewerLines(t *testing.T) {
 	client.GetJSON("/api/logs?after=999999").AssertOK().AssertJSONCount("entries", 0)
 }
 
-func TestTheCookieEndpointRejectsABrokenJarWithoutStoringIt(t *testing.T) {
+func TestTheSignInEndpointRejectsTextWithoutAToken(t *testing.T) {
 	client := tests.New(t)
 	ctx := client.Context()
 	service := services.From(ctx).Miner
 	id := defaultAccountID(t, client)
 
-	// Not JSON at all: the parse fails before any network call or store.
-	client.PostJSON("/api/cookies", map[string]any{"cookie": "not a jar"}).
+	// No token in it: the parse fails before any network call or store.
+	client.PostJSON("/api/sign-in", map[string]any{"token": "not a token"}).
 		AssertOK().
 		AssertJSONPath("ok", false)
 
-	if service.JarInfo(ctx, id).Exists {
-		t.Fatal("a rejected paste stored a jar row")
+	if service.SignInInfo(ctx, id).SignedIn {
+		t.Fatal("a rejected paste stored a token row")
 	}
 
-	client.AssertDatabaseCount("account_jars", 0)
+	client.AssertDatabaseCount("account_tokens", 0)
 }
 
 func TestTheCampaignsEndpointKeepsItsShape(t *testing.T) {

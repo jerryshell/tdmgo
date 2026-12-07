@@ -107,7 +107,7 @@ func TestAccountsCanBeCreatedRenamedAndDeleted(t *testing.T) {
 
 // TestDeletingTheDefaultAccountPromotesTheOldestRemaining checks the free
 // deletion: the oldest surviving account takes the default flag in the same
-// step, and the deleted account's jar, settings, and claims are gone.
+// step, and the deleted account's token, settings, and claims are gone.
 func TestDeletingTheDefaultAccountPromotesTheOldestRemaining(t *testing.T) {
 	client := tests.New(t)
 	ctx := client.Context()

@@ -64,9 +64,9 @@ func (s *Service) AccountExists(ctx context.Context, accountID int64) (bool, err
 	return len(accounts) == 1, nil
 }
 
-// CreateAccount adds an account. It mines nothing until a cookie jar signs it
-// in. The first account added while no default exists takes the flag, so the
-// interface has an account to open after the last deletion.
+// CreateAccount adds an account. It mines nothing until it is signed in. The
+// first account added while no default exists takes the flag, so the interface
+// has an account to open after the last deletion.
 func (s *Service) CreateAccount(ctx context.Context, name string) (models.Account, error) {
 	account := models.Account{Name: name}
 
@@ -112,7 +112,7 @@ func (s *Service) RenameAccount(ctx context.Context, accountID int64, name strin
 	return nil
 }
 
-// DeleteAccount stops the account's engine and removes its jar, settings, and
+// DeleteAccount stops the account's engine and removes its token, settings, and
 // claims.
 func (s *Service) DeleteAccount(ctx context.Context, accountID int64) error {
 	account, err := model.Find[models.Account](ctx, accountID)
@@ -132,7 +132,7 @@ func (s *Service) DeleteAccount(ctx context.Context, accountID int64) error {
 	s.events.Info("account %d (%s) deleted", account.ID, account.Name)
 
 	err = db.Transaction(ctx, func(ctx context.Context) error {
-		for _, table := range []string{"settings", "claims", "account_jars"} {
+		for _, table := range []string{"settings", "claims", "account_tokens"} {
 			if _, err := db.Exec(ctx, "delete from "+table+" where account_id = ?", accountID); err != nil {
 				return err
 			}
@@ -150,7 +150,7 @@ func (s *Service) DeleteAccount(ctx context.Context, accountID int64) error {
 		return err
 	}
 
-	s.events.Info("account %d (%s) removed; its jar, settings, and claims are gone", account.ID, account.Name)
+	s.events.Info("account %d (%s) removed; its token, settings, and claims are gone", account.ID, account.Name)
 
 	return nil
 }

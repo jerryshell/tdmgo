@@ -7,8 +7,8 @@ import (
 	"app/miner"
 )
 
-// Logout revokes the account's token at Twitch and deletes its jar row, so
-// the account's miner waits for a fresh sign-in.
+// Logout revokes the account's token at Twitch and deletes it, so the
+// account's miner waits for a fresh sign-in.
 func (s *Service) Logout(ctx context.Context, accountID int64) error {
 	if token, ok, err := s.StoredToken(ctx, accountID); err == nil && ok && token != "" {
 		deviceID, _ := s.DeviceID(ctx)
@@ -18,17 +18,17 @@ func (s *Service) Logout(ctx context.Context, accountID int64) error {
 		cancel()
 
 		if err != nil {
-			// The jar row is deleted anyway: a token that cannot be revoked
+			// The row is deleted anyway: a token that cannot be revoked
 			// should not keep the miner signed in.
 			s.logTo(accountID, miner.LevelWarn, "could not revoke the token: %s", err.Error())
 		}
 	}
 
-	if err := s.deleteJar(ctx, accountID); err != nil {
+	if err := s.deleteToken(ctx, accountID); err != nil {
 		return err
 	}
 
-	s.Engine(ctx, accountID).SetLoggedOut("signed out; the cookie jar was removed")
+	s.Engine(ctx, accountID).SetLoggedOut("signed out")
 	s.logTo(accountID, miner.LevelInfo, "signed out, the token was revoked")
 
 	return nil

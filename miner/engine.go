@@ -218,7 +218,7 @@ type Engine struct {
 // EngineOptions configures an Engine.
 type EngineOptions struct {
 	// Client is a validated Twitch client. It may be nil, as when the app
-	// starts without valid cookies.
+	// starts without a valid token.
 	Client *Client
 	// Settings are normalized before they reach the engine.
 	Settings Settings
@@ -381,15 +381,15 @@ func (e *Engine) Stop() {
 	e.Kick()
 }
 
-// Start continues mining after a Stop. Without a cookie jar there is nothing
-// to mine, so the state stays logged out until a jar arrives.
+// Start continues mining after a Stop. Without a token there is nothing to
+// mine, so the state stays logged out until a sign-in arrives.
 func (e *Engine) Start() {
 	e.mu.Lock()
 	e.stopped = false
 
 	if e.client == nil {
 		e.state = StateLoggedOut
-		e.detail = "waiting for a cookie jar"
+		e.detail = "waiting for a sign-in"
 	} else {
 		e.state = StateIdle
 		e.detail = "starting"
@@ -603,7 +603,7 @@ func (e *Engine) step(ctx context.Context) error {
 
 	client := e.Client()
 	if client == nil {
-		e.setState(StateLoggedOut, "waiting for a cookie jar")
+		e.setState(StateLoggedOut, "waiting for a sign-in")
 		e.sleep(ctx, 30*time.Second)
 
 		return nil
@@ -671,7 +671,7 @@ func (e *Engine) fail(ctx context.Context, err error) {
 	e.log.Error("%s", err.Error())
 
 	if errors.Is(err, ErrUnauthorized) {
-		e.SetLoggedOut("Twitch rejected the token; paste a new cookie jar")
+		e.SetLoggedOut("Twitch rejected the token; sign in again")
 
 		return
 	}

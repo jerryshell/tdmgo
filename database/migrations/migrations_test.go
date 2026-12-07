@@ -47,3 +47,36 @@ func TestChmodDatabaseFileSkipsMissingAndNonFileDatabases(t *testing.T) {
 		t.Fatalf("ChmodDatabaseFile() error = %v, want a non-sqlite URL to be skipped", err)
 	}
 }
+
+// TestAuthTokenReadsTheRetiredJar checks the one reader of the aiohttp format
+// the project kept: the upgrade that retires it must carry the token across and
+// leave an account signed out when the jar holds nothing usable.
+func TestAuthTokenReadsTheRetiredJar(t *testing.T) {
+	t.Parallel()
+
+	const token = "d5k3rdrlqb4daftv8vo9d31ovustfk"
+
+	tests := map[string]string{
+		"domain and path": `{"www.twitch.tv|": {"auth-token": {"value": "` + token + `"}}}`,
+		"domain only":     `{"www.twitch.tv": {"auth-token": {"value": "` + token + `"}}}`,
+		"dot domain":      `{".twitch.tv|": {"auth-token": {"value": "` + token + `"}}}`,
+		"no token":        `{"www.twitch.tv|": {}}`,
+		"other domain":    `{"example.com|": {"auth-token": {"value": "` + token + `"}}}`,
+		"not a jar":       "d5k3rdrlqb4daftv8vo9d31ovustfk",
+	}
+
+	for name, raw := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			want := token
+			if name == "no token" || name == "other domain" || name == "not a jar" {
+				want = ""
+			}
+
+			if got := authToken(raw); got != want {
+				t.Fatalf("authToken() = %q, want %q", got, want)
+			}
+		})
+	}
+}

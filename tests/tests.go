@@ -11,9 +11,8 @@ import (
 
 func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 	with = append([]laraveltest.Option{
-		// Fresh tests store no cookie jar, so a test that starts the miner
-		// never reads the developer's credentials and never talks to Twitch.
-		// The jar import migration skips test runs for the same reason.
+		// Fresh tests store no token, so a test that starts the miner never
+		// reads the developer's credentials and never talks to Twitch.
 		laraveltest.Env(map[string]string{
 			"APP_ENV":              "testing",
 			"APP_DEBUG":            "true",

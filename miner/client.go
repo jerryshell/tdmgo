@@ -28,7 +28,7 @@ type Identity struct {
 var ErrInvalidToken = errors.New("twitch token is invalid")
 
 // ErrUnauthorized reports a request Twitch answered with 401, which means the
-// stored token no longer works and a new cookie jar is needed.
+// stored token no longer works and a new sign-in is needed.
 var ErrUnauthorized = errors.New("twitch token rejected")
 
 // Client calls Twitch on behalf of one account. It is safe for concurrent use.

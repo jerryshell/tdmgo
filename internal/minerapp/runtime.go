@@ -2,7 +2,6 @@ package minerapp
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"sync"
 
@@ -117,9 +116,9 @@ func (s *Service) runtimeByID(accountID int64) *runtime {
 	return s.runtimes[accountID]
 }
 
-// buildEngine loads the account's settings and stored cookie jar, then builds
-// the engine. Callers hold the runtime's mutex. A jar or login problem leaves
-// a usable logged-out engine and returns the error that explains it.
+// buildEngine loads the account's settings and stored token, then builds the
+// engine. Callers hold the runtime's mutex. A token or login problem leaves a
+// usable logged-out engine and returns the error that explains it.
 func (s *Service) buildEngine(ctx context.Context, rt *runtime) (*miner.Engine, error) {
 	settings := s.loadSettings(ctx, rt.accountID)
 
@@ -132,20 +131,19 @@ func (s *Service) buildEngine(ctx context.Context, rt *runtime) (*miner.Engine, 
 	return engine, s.attachClient(ctx, engine, rt.accountID, settings)
 }
 
-// attachClient validates the stored jar and installs the client.
+// attachClient validates the stored token and installs the client.
 func (s *Service) attachClient(ctx context.Context, engine *miner.Engine, accountID int64, settings miner.Settings) error {
 	token, ok, err := s.StoredToken(ctx, accountID)
 	if err != nil {
-		engine.SetLoggedOut(fmt.Sprintf("cookie jar: %s", err.Error()))
+		engine.SetLoggedOut(fmt.Sprintf("token: %s", err.Error()))
 
 		return err
 	}
 
 	if !ok {
-		err := errors.New("no cookie jar stored")
-		engine.SetLoggedOut("cookie jar: no cookie jar stored; paste one in Settings or sign in")
+		engine.SetLoggedOut(ErrNoSignIn.Error())
 
-		return err
+		return ErrNoSignIn
 	}
 
 	deviceID, _ := s.DeviceID(ctx)

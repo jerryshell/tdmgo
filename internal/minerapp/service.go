@@ -3,7 +3,6 @@ package minerapp
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
 	"strconv"
@@ -152,7 +151,7 @@ func (s *Service) Start(ctx context.Context) {
 	s.events.Info("miner started for %d account(s), %d stopped", started, stopped)
 }
 
-// StartAccount loads the account's settings and cookie jar, then mines until
+// StartAccount loads the account's settings and token, then mines until
 // StopAccount or the process ends. It is safe to call more than once.
 func (s *Service) StartAccount(ctx context.Context, accountID int64) {
 	s.setStopped(ctx, accountID, false)
@@ -228,8 +227,8 @@ func (s *Service) WatchChannel(ctx context.Context, accountID int64, id string) 
 	return s.Engine(ctx, accountID).WatchChannel(id)
 }
 
-// Reload validates the account's stored cookie jar again and installs a
-// client built from it, then restarts the inventory refresh.
+// Reload validates the account's stored token again and installs a client
+// built from it, then restarts the inventory refresh.
 func (s *Service) Reload(ctx context.Context, accountID int64) error {
 	rt := s.runtimeFor(ctx, accountID)
 
@@ -238,17 +237,16 @@ func (s *Service) Reload(ctx context.Context, accountID int64) error {
 	token, ok, err := s.StoredToken(ctx, accountID)
 	if err != nil {
 		s.logTo(accountID, miner.LevelWarn, "reload failed: %s", err.Error())
-		engine.SetLoggedOut(fmt.Sprintf("cookie jar: %s", err.Error()))
+		engine.SetLoggedOut(fmt.Sprintf("token: %s", err.Error()))
 
 		return err
 	}
 
 	if !ok {
-		err := errors.New("no cookie jar stored")
-		s.logTo(accountID, miner.LevelWarn, "reload failed: %s", err.Error())
-		engine.SetLoggedOut("cookie jar: no cookie jar stored; paste one in Settings or sign in")
+		s.logTo(accountID, miner.LevelWarn, "reload failed: %s", ErrNoSignIn.Error())
+		engine.SetLoggedOut(ErrNoSignIn.Error())
 
-		return err
+		return ErrNoSignIn
 	}
 
 	settings := s.loadSettings(ctx, accountID)
@@ -262,17 +260,17 @@ func (s *Service) Reload(ctx context.Context, accountID int64) error {
 	}
 
 	engine.SetClient(client)
-	s.logTo(accountID, miner.LevelInfo, "reloaded from the stored jar")
+	s.logTo(accountID, miner.LevelInfo, "reloaded from the stored token")
 
 	return nil
 }
 
-// Login validates a pasted token or cookie jar, stores it as the account's jar
-// row, and makes it the account's active client.
-func (s *Service) Login(ctx context.Context, accountID int64, raw []byte) (miner.Identity, error) {
+// Login checks a pasted token with Twitch, stores it, and makes it the
+// account's active client.
+func (s *Service) Login(ctx context.Context, accountID int64, text string) (miner.Identity, error) {
 	rt := s.runtimeFor(ctx, accountID)
 
-	token, err := miner.ParseAuthToken(raw)
+	token, err := miner.ParseToken(text)
 	if err != nil {
 		s.logTo(accountID, miner.LevelWarn, "paste refused: %s", err.Error())
 
@@ -284,7 +282,7 @@ func (s *Service) Login(ctx context.Context, accountID int64, raw []byte) (miner
 	client := s.newLoginClient(token, deviceID, settings)
 
 	// Validate before storing: a paste that Twitch rejects must not replace
-	// the jar that still works.
+	// the token that still works.
 	identity, err := client.Validate(ctx)
 	if err != nil {
 		s.logTo(accountID, miner.LevelWarn, "paste rejected by Twitch: %s", err.Error())
@@ -292,23 +290,14 @@ func (s *Service) Login(ctx context.Context, accountID int64, raw []byte) (miner
 		return miner.Identity{}, err
 	}
 
-	// A jar is stored as it came: it may carry more than the token. A bare
-	// token or the address Twitch redirected to becomes the one cookie the
-	// miner reads back after a restart; storing the pasted text would leave
-	// the account signed out on the next start.
-	jar := raw
-	if !strings.HasPrefix(strings.TrimSpace(string(raw)), "{") {
-		jar = miner.AuthTokenJar(token)
-	}
-
-	if err := s.storeJar(ctx, accountID, jar); err != nil {
-		s.logTo(accountID, miner.LevelError, "could not store the jar: %s", err.Error())
+	if err := s.storeToken(ctx, accountID, token); err != nil {
+		s.logTo(accountID, miner.LevelError, "could not store the token: %s", err.Error())
 
 		return miner.Identity{}, err
 	}
 
 	rt.engine.SetClient(client)
-	s.logTo(accountID, miner.LevelInfo, "signed in as %s, jar stored (%d bytes)", identity.Login, len(jar))
+	s.logTo(accountID, miner.LevelInfo, "signed in as %s", identity.Login)
 
 	return identity, nil
 }
@@ -610,24 +599,6 @@ func (s *Service) record(ctx context.Context, accountID int64, claims []models.C
 // history.
 func (s *Service) StoreClaims(ctx context.Context, accountID int64, claims []models.Claim) error {
 	return s.record(ctx, accountID, claims)
-}
-
-// StoredToken reads the account's stored jar and extracts its token. ok is
-// false when no jar is stored yet.
-// StoredToken reports the token the account's jar holds, and whether there is
-// one. A jar that cannot be read is reported as absent.
-func (s *Service) StoredToken(ctx context.Context, accountID int64) (token string, ok bool, err error) {
-	raw, exists, err := s.storedJar(ctx, accountID)
-	if err != nil || !exists {
-		return "", false, err
-	}
-
-	token, err = miner.ParseAuthToken(raw)
-	if err != nil {
-		return "", true, err
-	}
-
-	return token, true, nil
 }
 
 // chmodDatabase tightens the database file again on start, because a restored

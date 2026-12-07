@@ -152,6 +152,13 @@
     opacity: 0.6;
 }
 
+/* A part that renders nothing must take no room either. The command palette's
+   empty state keeps its element and its padding after the list has matches, so
+   without this a searched palette opens with a blank band under the field. */
+[data-slot='command-empty']:empty {
+    display: none;
+}
+
 /* A press that is still running is busy, not dead: the pointer says so. */
 [data-pending] {
     cursor: progress;

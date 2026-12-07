@@ -9,6 +9,7 @@ What changed in each release, in the words a person reads before upgrading. The 
 - The stored credential is the token, in a table of its own (`account_tokens`) instead of a whole aiohttp jar, and a pasted cookie jar is no longer accepted. An upgrade copies the token out of each stored jar and drops the jar table, so no one has to sign in again.
 - `POST /api/cookies` became `POST /api/sign-in`, with `{"token": "…"}`. The per-account route is `POST /api/accounts/{account}/sign-in`, `cookie_jar` in the status payload became `signed_in`, and diagnostics reports `sign_in`.
 - A field marks keyboard focus with its own border and a soft halo instead of the browser outline, which drew a purple frame outside the field.
+- The command palette no longer opens with a blank band under its field: an empty state that has nothing to say takes no room.
 - The allowed-channel line on an inventory card shows the channel names. Two of Twitch's answers name a channel differently, and the reader only knew one spelling, so the line read `Allowed channels: , , , ,`.
 - A switch, a footer link and the sign-out link now take a finger tap. A duration reads in the interface's own units, so Chinese shows `2 小时 15 分钟`.
 - The dashboard button stops and starts mining, and a stopped account stays stopped after a restart. The state reads `stopped` instead of `paused`.

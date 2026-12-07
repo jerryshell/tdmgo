@@ -96,6 +96,12 @@ Keep `public/` beside the binary: the interface is served from disk, not from
 the executable. `.env.example` lists every setting, and you need it only to
 change one.
 
+An AI assistant can read the project from the binary itself:
+
+```bash
+./tdmgo llmstxt     # how to run it, update it, and call its API, for this install
+```
+
 To keep it running:
 
 ```bash

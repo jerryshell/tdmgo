@@ -119,6 +119,9 @@ shows, so the picture and the interface stay the same fact.
   loop.
 - `handlers/`: one package per page, plus `api/` for the JSON endpoints and
   `gate/` for the page a caller without a token lands on.
+- `commands/llmstxt.go` prints the project for an AI assistant. Its run time
+  facts come from the config, and its API list comes from `routes/api.go`, so
+  it cannot drift from either.
 - `routes/web.go` renders Inertia pages. `routes/api.go` serves `/api/*`.
 - `resources/js/pages/`: Dashboard, Inventory, Games, Logs, Settings.
 - `resources/js/lib/api.ts`: typed client for `/api/*`. Components use ui-sdk

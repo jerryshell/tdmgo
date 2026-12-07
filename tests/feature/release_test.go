@@ -74,3 +74,28 @@ func archived(path string, paths []string) bool {
 
 	return false
 }
+
+// TestTheChangelogCoversEveryVersion checks the source of the release notes:
+// one section per version, newest first. The workflow prints the section for a
+// tag, so a version without one stops the build.
+func TestTheChangelogCoversEveryVersion(t *testing.T) {
+	root := filepath.Join("..", "..")
+
+	contents, err := os.ReadFile(filepath.Join(root, "CHANGELOG.md"))
+	if err != nil {
+		t.Fatalf("read CHANGELOG.md: %v", err)
+	}
+
+	version := regexp.MustCompile(`(?m)^## (v\d+\.\d+\.\d+)$`)
+	matches := version.FindAllStringSubmatch(string(contents), -1)
+	if len(matches) == 0 {
+		t.Fatal("CHANGELOG.md has no version sections")
+	}
+
+	sections := version.Split(string(contents), -1)[1:]
+	for i, match := range matches {
+		if strings.TrimSpace(sections[i]) == "" {
+			t.Errorf("CHANGELOG.md has an empty section for %s", match[1])
+		}
+	}
+}

@@ -269,11 +269,13 @@ migrations when it starts.
 
 ## Releasing
 
-The project owner says "release". That means three steps, in this order:
+The project owner says "release". That means four steps, in this order:
 
 1. Pick the version: the next tag above the last one, `vMAJOR.MINOR.PATCH`.
-2. `git tag -a vX.Y.Z -m "vX.Y.Z"` and `git push origin vX.Y.Z`.
-3. Watch the Release workflow. It builds and attaches every archive.
+2. Write the section for it in `CHANGELOG.md`. The workflow prints that section
+   as the release notes, and fails the build when it is missing.
+3. `git tag -a vX.Y.Z -m "vX.Y.Z"` and `git push origin vX.Y.Z`.
+4. Watch the Release workflow. It builds and attaches every archive.
 
 `.github/workflows/release.yml` holds the matrix and the archive layout, so this
 file does not repeat them. A release build stamps the tag into the binary:

@@ -116,8 +116,9 @@ checks.
 ### Upgrade
 
 The [release page](https://github.com/jerryshell/tdmgo/releases) lists every
-version. An upgrade replaces the binary and the interface, and keeps the two
-files that hold your data.
+version, and [CHANGELOG.md](CHANGELOG.md) says what changed in each. An upgrade
+replaces the binary and the interface, and keeps the two files that hold your
+data.
 
 1. Read the version you run now. The boot line names it:
 

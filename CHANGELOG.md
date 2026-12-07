@@ -1,0 +1,62 @@
+# Changelog
+
+What changed in each release, in the words a person reads before upgrading.
+The release workflow prints the section for a tag as that release's notes, so a
+tag without a section here fails its build.
+
+## v0.4.1
+
+- The address the miner reports follows the port it listens on. With
+  `SERVER_PORT` set and `APP_URL` unset, the banner said 8000 while it served
+  another port.
+
+## v0.4.0
+
+- `./tdmgo llmstxt` prints the project for an AI assistant: the facts of this
+  install, the README's own text, and the routes the server registers.
+- The boot log names the version, so an upgrade can be checked without a token.
+- README gained an Upgrade section for GitHub Releases: replace the binary and
+  `public/`, keep `.env` and `storage/`, restart.
+- `AGENTS.md` states one source of truth as the iron law, and a generated text
+  as a view of its source.
+
+## v0.3.0
+
+- The miner listens on every interface out of the box, and answers whatever
+  address you open until `APP_URL` names one. A phone on the same network needs
+  no setup.
+- The first token can come from any address. The log names the address that
+  created it, and revoking that token opens the miner again.
+- A guest can no longer read the token list, the proxy password, or a device
+  code in progress.
+- A newline in a requested path can no longer forge a fail2ban line.
+- Cross-site writes are refused, and `TRUSTED_PROXIES` decides whose forwarded
+  headers name the client.
+- The access page is not cached, and the session cookie is `Secure` behind a TLS
+  proxy that says so.
+
+## v0.2.1
+
+- The release archive carries what the README links to: the reverse proxy guide,
+  the screenshots, and the pm2 process file.
+- pm2 waits 25 seconds for in-flight work on stop, instead of killing the
+  process after 1.6 seconds.
+- The browser tab says TDM Go instead of Laravel on a fresh install.
+
+## v0.2.0
+
+- Runs with no configuration. The first start creates `storage/database.sqlite`,
+  writes the application key to `storage/app.key`, and applies the schema. A
+  later release applies its own migrations on the same start.
+- The Logs page follows the account it renders. It used to fill from the system
+  stream and then jump to the account's lines.
+- The screens stopped flickering: a failed poll keeps the last good answer, an
+  old answer cannot paint over a newer one, a label that swaps keeps one width,
+  and the drop bar restarts at a new drop.
+- Focus rings are visible again on fields, the command palette, and the number
+  input. Animation obeys `prefers-reduced-motion`.
+
+## v0.1.0
+
+First release. Linux amd64 and arm64, macOS Intel and Apple silicon, Windows
+amd64.

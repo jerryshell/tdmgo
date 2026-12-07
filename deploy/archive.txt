@@ -6,6 +6,7 @@
 # `tests/feature/release_test.go` fails when the two drift apart.
 
 README.md
+CHANGELOG.md
 LICENSE
 .env.example
 ecosystem.config.cjs

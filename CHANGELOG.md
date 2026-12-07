@@ -2,6 +2,10 @@
 
 What changed in each release, in the words a person reads before upgrading. The release workflow prints the section for a tag as that release's notes, so a tag without a section here fails its build.
 
+## v0.4.6
+
+- A pasted token is stored as a cookie jar, so the account stays signed in after a restart. The sign-in accepted the address Twitch redirected to but stored that text as it came, and the next start could not read a token out of it.
+
 ## v0.4.5
 
 - The sign-in field shows the shape it wants, an address ending in `#access_token=…`, instead of a cookie jar. The file picker is gone with it: one field, one button.

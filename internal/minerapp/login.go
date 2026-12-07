@@ -10,7 +10,7 @@ import (
 // Logout revokes the account's token at Twitch and deletes its jar row, so
 // the account's miner waits for a fresh sign-in.
 func (s *Service) Logout(ctx context.Context, accountID int64) error {
-	if token, ok, err := s.storedToken(ctx, accountID); err == nil && ok && token != "" {
+	if token, ok, err := s.StoredToken(ctx, accountID); err == nil && ok && token != "" {
 		deviceID, _ := s.DeviceID(ctx)
 
 		revokeCtx, cancel := context.WithTimeout(ctx, 30*time.Second)

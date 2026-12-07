@@ -235,7 +235,7 @@ func (s *Service) Reload(ctx context.Context, accountID int64) error {
 
 	engine := rt.engine
 
-	token, ok, err := s.storedToken(ctx, accountID)
+	token, ok, err := s.StoredToken(ctx, accountID)
 	if err != nil {
 		s.logTo(accountID, miner.LevelWarn, "reload failed: %s", err.Error())
 		engine.SetLoggedOut(fmt.Sprintf("cookie jar: %s", err.Error()))
@@ -267,8 +267,8 @@ func (s *Service) Reload(ctx context.Context, accountID int64) error {
 	return nil
 }
 
-// Login validates a pasted cookie jar, stores it in the account's jar row,
-// and makes it the account's active client.
+// Login validates a pasted token or cookie jar, stores it as the account's jar
+// row, and makes it the account's active client.
 func (s *Service) Login(ctx context.Context, accountID int64, raw []byte) (miner.Identity, error) {
 	rt := s.runtimeFor(ctx, accountID)
 
@@ -292,14 +292,23 @@ func (s *Service) Login(ctx context.Context, accountID int64, raw []byte) (miner
 		return miner.Identity{}, err
 	}
 
-	if err := s.storeJar(ctx, accountID, raw); err != nil {
+	// A jar is stored as it came: it may carry more than the token. A bare
+	// token or the address Twitch redirected to becomes the one cookie the
+	// miner reads back after a restart; storing the pasted text would leave
+	// the account signed out on the next start.
+	jar := raw
+	if !strings.HasPrefix(strings.TrimSpace(string(raw)), "{") {
+		jar = miner.AuthTokenJar(token)
+	}
+
+	if err := s.storeJar(ctx, accountID, jar); err != nil {
 		s.logTo(accountID, miner.LevelError, "could not store the jar: %s", err.Error())
 
 		return miner.Identity{}, err
 	}
 
 	rt.engine.SetClient(client)
-	s.logTo(accountID, miner.LevelInfo, "signed in as %s, jar stored (%d bytes)", identity.Login, len(raw))
+	s.logTo(accountID, miner.LevelInfo, "signed in as %s, jar stored (%d bytes)", identity.Login, len(jar))
 
 	return identity, nil
 }
@@ -603,9 +612,11 @@ func (s *Service) StoreClaims(ctx context.Context, accountID int64, claims []mod
 	return s.record(ctx, accountID, claims)
 }
 
-// storedToken reads the account's stored jar and extracts its token. ok is
+// StoredToken reads the account's stored jar and extracts its token. ok is
 // false when no jar is stored yet.
-func (s *Service) storedToken(ctx context.Context, accountID int64) (token string, ok bool, err error) {
+// StoredToken reports the token the account's jar holds, and whether there is
+// one. A jar that cannot be read is reported as absent.
+func (s *Service) StoredToken(ctx context.Context, accountID int64) (token string, ok bool, err error) {
 	raw, exists, err := s.storedJar(ctx, accountID)
 	if err != nil || !exists {
 		return "", false, err

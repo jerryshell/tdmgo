@@ -134,7 +134,7 @@ func (s *Service) buildEngine(ctx context.Context, rt *runtime) (*miner.Engine, 
 
 // attachClient validates the stored jar and installs the client.
 func (s *Service) attachClient(ctx context.Context, engine *miner.Engine, accountID int64, settings miner.Settings) error {
-	token, ok, err := s.storedToken(ctx, accountID)
+	token, ok, err := s.StoredToken(ctx, accountID)
 	if err != nil {
 		engine.SetLoggedOut(fmt.Sprintf("cookie jar: %s", err.Error()))
 

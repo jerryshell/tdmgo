@@ -157,3 +157,26 @@ func TestABadPasteLeavesTheStoredJarIntact(t *testing.T) {
 		t.Fatalf("JarInfo() = %+v, want the working jar of %d bytes untouched", info, len(validJar))
 	}
 }
+
+// TestAPastedTokenBecomesAJar checks what the sign-in stores. The field takes a
+// bare token, an address Twitch redirected to, or a jar; all three must leave a
+// jar behind, because that is what the next start reads.
+func TestAPastedTokenBecomesAJar(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+
+	id := defaultAccountID(t, client)
+	raw := "https://www.twitch.tv/#access_token=d5k3rdrlqb4daftv8vo9d31ovustfk&scope=&token_type=bearer"
+
+	client.PostJSON("/api/cookies", map[string]string{"cookie": raw}).AssertOK()
+
+	// The stock row is what the next start reads, so it has to be a jar.
+	token, ok, err := services.From(ctx).Miner.StoredToken(ctx, id)
+	if err != nil || !ok {
+		t.Fatalf("StoredToken() = %v, %v", ok, err)
+	}
+
+	if !strings.HasPrefix(token, "d5k3rdrlqb4daftv8vo9d31ovustfk") {
+		t.Fatalf("the stored jar holds %q, not the pasted token", token)
+	}
+}

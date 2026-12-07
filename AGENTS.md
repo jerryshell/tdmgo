@@ -90,6 +90,16 @@ The script writes into `docs/`, which is the only home for screenshots, and `REA
 
 The install, run and pm2 steps and the commands to run before a commit live in `README.md` under "Develop it", so this file states neither. What this file adds: a release has no deploy step of its own, because the binary applies its migrations when it starts.
 
+## What you start, you stop
+
+A process this machine did not have before you started it is yours to end, in the same turn that ends your work. This covers a dev server, a built binary under a spare port, a probe of the deployed site, a watch loop, and every child of one.
+
+- **A second copy of the miner runs on another database.** `./tdmgo serve --port 9000` in the checkout reads `storage/database.sqlite` and serves `public/`, the same two files the process people are using has open. Starting it is a write against a live install, and every click in its browser does too. Give it a `DATABASE_URL` and a `storage/` directory of its own, in a temporary directory outside the checkout, and start it there.
+- **Stop it before you reply, not after.** `pkill` by the port you chose, then confirm with `ps` that nothing is left, and delete anything the run created outside the repository. A process left running is a surprise for the next person and a leak for the next agent.
+- **The deployed process is not yours.** Restart it when the person asks, or when a change cannot take effect otherwise and you say what the restart interrupts. Killing it because a check was convenient is not allowed.
+
+A rebuild while a process is running is the same hazard from the other side: `npm run build` replaces the files in `public/build/` and the running binary still holds the old manifest, so every asset answers 404 until a restart. Rebuild and restart together, or not at all. `TestTheBuildOnDiskIsTheBuildThePageAsksFor` fails when the two drift apart.
+
 ## Finishing work
 
 A turn ends when the work is done, not when the next step is named. An agent that writes "now I will run the tests" and then ends its turn has stopped in the middle of the task, and the person has to ask it to continue.
@@ -97,7 +107,7 @@ A turn ends when the work is done, not when the next step is named. An agent tha
 - Do the next step before replying. A step that costs one call now costs one call plus a person's attention later.
 - Report progress without ending the turn. A message about where the work stands is not a reason to stop working.
 - Before a reply, read the list that drove the work. An item that is still open is a reason to continue, not to summarize.
-- Say what is left undone, and why. A task left open with a stated reason is honest. A task left open between two replies is a surprise.
+- Say what is left undone, and why. A task left open with a stated reason is honest. A task left open between two replies is a surprise. A process that is still running is one of those open items, and "What you start, you stop" says how a turn leaves it.
 - A check is not a result. Run it, read the output, and act on what it says before reporting.
 
 ## How the miner works
@@ -173,6 +183,7 @@ Each rule in "How the miner works" has a test. This list maps a rule to the test
 - The logs page streams the account it rendered, never the system stream: `TestTheLogsPageNamesTheAccountItRendered`.
 - The html element names the language the page is in, so a screen reader picks the right voice: `TestTheDocumentNamesTheLanguageItRendered`.
 - Every file `README.md` links to ships in a release archive: `TestTheReleaseHoldsEveryFileTheReadmeLinks`, with the list in `deploy/archive.txt`.
+- A build writes the manifest the page asks for, so a rebuild is never left waiting for a restart: `TestTheBuildOnDiskIsTheBuildThePageAsksFor`.
 - `./tdmgo llmstxt` prints this install's facts, the README's words, and the live routes: `TestTheLLMsTxtCommandTeachesTheProject`.
 - A version section in `CHANGELOG.md` names a tag that exists: `TestTheChangelogNamesOnlyReleasedVersions`.
 

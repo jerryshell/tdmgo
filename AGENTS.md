@@ -201,10 +201,16 @@ The HTTP failure middleware lives in `internal/httplog`. The guard tests live in
 
 ## External references
 
-Twitch changes what its endpoints accept, and its own documentation is the record of it. Before changing a Twitch call, read the page that covers it. Every page is also served as Markdown, and this index links those copies:
+The syntax and the behaviour of every dependency belong to its own documentation. Before changing a call, read the page that covers it. Each index below is one file an assistant can read whole, and the page each fact came from is named in the comment beside it.
 
-- Twitch developer documentation: https://dev.twitch.tv/docs/llms.txt
-- The page each fact came from is named in the comment beside it. The device-code flow, for example, is documented at https://dev.twitch.tv/docs/authentication/getting-tokens-oauth, and it explains why only a registered client can ask for a code.
+The installed versions decide which docs apply. `go.mod` names the framework and `package.json` names the frontend libraries; read the docs for those versions, never for another language's port of them.
+
+- Twitch: https://dev.twitch.tv/docs/llms.txt. The device-code flow, for example, is documented at https://dev.twitch.tv/docs/authentication/getting-tokens-oauth, and it explains why only a registered client can ask for a code.
+- Laravel for Go: https://laravel.com/go/docs. The install, config, routing, validation, database, Inertia and testing guides. The same pages ship in the installed module, and `go list -m -f '{{.Dir}}/docs' go.laravel.com` prints where. That is the copy that matches this version, and the `writing-laravel-go-apps` skill reads it.
+- ui-sdk: `node_modules/@ui-sdk/react/docs/llms.txt` in this checkout, which is the release `package.json` installs. It holds the parts, props, state and styling hooks of every component, and `core.md` next to it covers building one. The website is https://ui-sdk.dev/llms.txt, and https://ui-sdk.dev/docs/react/llms.txt is the React half. A primitive is styled in `resources/css/app.css` by its `data-slot` and its state attributes, never by a generated class.
+- shadcn/ui: https://ui.shadcn.com/llms.txt. Not a dependency, and it is not installed: ui-sdk renders every primitive. Read it only for what a component means to be, its states and its accessibility rules, which ui-sdk follows too. Never copy its code, which is React components built on Radix.
+
+A page wins over a memory, and the installed module wins over the website when the two disagree.
 
 ## Skills
 

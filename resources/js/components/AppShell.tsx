@@ -21,6 +21,13 @@ const links = [
     { href: '/accounts', key: 'nav.accounts', icon: 'accounts' },
 ] as const;
 
+/** The sections a page can open. Every page is scoped to an account and sends a
+ *  visitor without one to the account page, so offering them would be a row of
+ *  links that all land in the same place. */
+function sections(accounts: AccountSummary[]) {
+    return accounts.length === 0 ? links.filter((link) => link.href === '/accounts') : links;
+}
+
 interface Props {
     children: ReactNode;
     /** Names the page for screen readers and the document title; the nav
@@ -94,7 +101,7 @@ export default function AppShell({ children, title }: Props) {
                     </Link>
 
                     <nav className="hidden flex-1 items-center gap-0.5 xl:flex" aria-label={t('nav.menu')}>
-                        {links.map((link) => {
+                        {sections(accounts).map((link) => {
                             const active = current === link.href;
 
                             return (
@@ -149,7 +156,7 @@ export default function AppShell({ children, title }: Props) {
                                 </div>
 
                                 <ul className="space-y-0.5">
-                                    {links.map((link) => {
+                                    {sections(accounts).map((link) => {
                                         const active = current === link.href;
 
                                         return (

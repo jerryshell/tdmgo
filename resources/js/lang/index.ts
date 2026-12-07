@@ -147,6 +147,8 @@ export const en = {
     'accounts.delete': 'Delete',
     'accounts.deleting': 'Deleting…',
     'accounts.deleteConfirm': 'Stop mining and delete {name} with its token, settings and claims?',
+    'accounts.deleteLastConfirm':
+        'Delete {name}? This is the last account, so the miner goes back to the setup it ships in: no account, nothing mining, and Settings asks for one again.',
     'accounts.deleteDefaultConfirm':
         'Delete {name}? Its token, settings, and claims are removed, and the oldest remaining account becomes the default.',
     'accounts.deleteDescription':
@@ -419,7 +421,7 @@ export const zhCN: Dictionary = {
     'accounts.renaming': '重命名中…',
     'accounts.addHint': '新账号在“设置”页登录之前不会开始挂机。',
     'accounts.now': '当前',
-    'accounts.summary': '{total} 个账号 · {mining} 个在挂机',
+    'accounts.summary': '{total} 个账号，{mining} 个在挂机',
     'accounts.created': '账号已添加，请到“设置”页登录。',
     'accounts.default': '默认',
     'accounts.claimsToday': '今日领取',
@@ -430,6 +432,8 @@ export const zhCN: Dictionary = {
     'accounts.delete': '删除',
     'accounts.deleting': '删除中…',
     'accounts.deleteConfirm': '停止挂机，并删除 {name} 及其 token、设置和领取记录？',
+    'accounts.deleteLastConfirm':
+        '删除 {name}？这是最后一个账号，删除后回到初始状态：没有账号，不挂机，设置页会提示重新添加。',
     'accounts.deleteDefaultConfirm':
         '删除 {name}？它的 token、设置和领取记录都会被移除，剩下账号中最早的一个会成为默认账号。',
     'accounts.deleteDescription': '将停止挂机，在 Twitch 上吊销 token，并删除设置和领取记录。此操作不可撤销。',

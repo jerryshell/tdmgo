@@ -16,6 +16,9 @@ What changed in each release, in the words a person reads before upgrading. The 
 - A switch, a footer link and the sign-out link now take a finger tap. A duration reads in the interface's own units, so Chinese shows `2 小时 15 分钟`.
 - The dashboard button stops and starts mining, and a stopped account stays stopped after a restart. The state reads `stopped` instead of `paused`.
 - Deleting an account revokes its token at Twitch, so the session ends instead of the credential living on in a backup. A failed revoke is logged and does not block the delete.
+- Deleting the last account says what that means: the miner goes back to the setup it ships in. It used to promise that the oldest remaining account would become the default, with no account left to take it.
+- With no account, the header and the command palette offer only the account page. Every other section is scoped to an account and sends a visitor without one there anyway, and the mining actions had nothing to act on.
+- The account summary reads with one separator. It drew the one in its own words and a second from the page, so a Chinese reader saw `挂机·新账号`.
 
 ## v0.4.2
 

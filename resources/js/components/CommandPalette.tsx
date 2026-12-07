@@ -43,6 +43,12 @@ export default function CommandPalette({
     const { t, language, setLanguage } = useLanguage();
     const { canWrite, enabled: accessOn } = useAccess();
     const { accounts } = usePage().props as unknown as { accounts?: AccountSummary[] };
+
+    // A page without an account sends the visitor to the account page, so the
+    // palette offers only what can open. The three mining actions have nothing
+    // to act on either.
+    const hasAccount = (accounts?.length ?? 0) > 0;
+    const places = hasAccount ? destinations : destinations.filter((item) => item.href === '/accounts');
     const input = useRef<HTMLDivElement>(null);
 
     // Escape closes, and focus starts in the field.
@@ -146,7 +152,7 @@ export default function CommandPalette({
                             <CommandGroupLabel className="px-2.5 py-1.5 text-[11px] font-semibold tracking-[0.12em] text-ink-faint uppercase">
                                 {t('command.go')}
                             </CommandGroupLabel>
-                            {destinations.map((item) => (
+                            {places.map((item) => (
                                 <CommandItem
                                     key={item.href}
                                     value={`go:${withAccount(item.href)}`}
@@ -160,7 +166,7 @@ export default function CommandPalette({
                             ))}
                         </CommandGroup>
 
-                        {canWrite ? (
+                        {canWrite && hasAccount ? (
                             <>
                                 <CommandGroup>
                                     <CommandGroupLabel className="px-2.5 py-1.5 text-[11px] font-semibold tracking-[0.12em] text-ink-faint uppercase">

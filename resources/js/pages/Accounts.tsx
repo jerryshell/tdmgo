@@ -100,9 +100,15 @@ export default function Accounts({ accounts: initial }: Props) {
     };
 
     const destroy = async (account: AccountSummary) => {
-        const title = account.default
-            ? t('accounts.deleteDefaultConfirm', { name: account.name })
-            : t('accounts.deleteConfirm', { name: account.name });
+        // The last account leaves nothing behind to promote, and a sign-in
+        // belongs to an account, so the confirm says what actually happens
+        // instead of promising a default that will not exist.
+        const last = accounts.length === 1;
+        const title = last
+            ? t('accounts.deleteLastConfirm', { name: account.name })
+            : account.default
+              ? t('accounts.deleteDefaultConfirm', { name: account.name })
+              : t('accounts.deleteConfirm', { name: account.name });
         if (
             !(await confirm({
                 title,

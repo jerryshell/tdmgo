@@ -74,9 +74,10 @@ archive:
 | `Darwin arm64` | `tdmgo_vX.Y.Z_darwin_arm64.tar.gz` |
 | Windows | `tdmgo_vX.Y.Z_windows_amd64.zip` |
 
-The architecture in the name is the one the binary was built for, and running
-one built for another fails. A 32-bit Linux (`armv7l`, `i686`) has no archive: a
-dependency does not build with 32-bit integers. Use a 64-bit system.
+The name states the architecture the binary was built for; one built for
+another architecture does not run. A 32-bit Linux (`armv7l`, `i686`) has no
+archive: a dependency does not build with 32-bit integers. Use a 64-bit
+system.
 
 There is nothing to configure first. The first start creates
 `storage/database.sqlite`, writes the application key to `storage/app.key`, and
@@ -138,7 +139,7 @@ in the repository, so a release archive does not carry it.
 
 ## Access
 
-By default the miner answers anyone who can reach it. That is fine on
+By default the miner lets in anyone who can reach it. That is fine on
 localhost and wrong on a domain. Open Settings, then Access, and create a
 token.
 

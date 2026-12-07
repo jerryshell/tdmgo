@@ -125,12 +125,15 @@ export default function CommandPalette({
                 className="relative w-full max-w-lg overflow-hidden rounded-2xl border border-line bg-surface shadow-[var(--shadow-pop)]"
             >
                 <Command onAction={run} autoHighlight className="block">
-                    <div className="flex items-center gap-2 border-b border-line-soft px-3.5">
+                    {/* The field is the whole row, so the row says it has focus:
+                        a ring around the input itself would sit inside the
+                        palette and fight its own edge. */}
+                    <div className="flex items-center gap-2 border-b border-line-soft px-3.5 transition-colors focus-within:border-accent/50">
                         <Icon name="search" className="size-4 shrink-0 text-ink-faint" />
                         <CommandInput
                             aria-label={t('command.search')}
                             placeholder={t('command.search')}
-                            className="h-12 w-full bg-transparent text-sm text-ink placeholder:text-ink-faint"
+                            className="h-12 w-full border-0 bg-transparent text-sm text-ink placeholder:text-ink-faint focus-visible:shadow-none focus-visible:outline-none"
                         />
                     </div>
 

@@ -2,6 +2,11 @@
 
 What changed in each release, in the words a person reads before upgrading. The release workflow prints the section for a tag as that release's notes, so a tag without a section here fails its build.
 
+## v0.5.1
+
+- A field marks keyboard focus with its own border and a soft halo instead of the browser outline, which drew a purple frame outside the field and made a card look broken.
+- The command palette marks focus on the row that holds its field, so the palette keeps one clean edge.
+
 ## v0.5.0
 
 Breaking: a pasted cookie jar is no longer accepted. The sign-in takes a Twitch access token, or the address a browser sign-in lands on. It is the setup a browser gives you; another tool's jar file is not needed to mine.

@@ -77,6 +77,16 @@
         outline-offset: 2px;
     }
 
+    /* A field marks focus on its own border instead. The outline above is drawn
+       outside the element, so on a field that sits flush in a card it reads as a
+       stray frame rather than as the caret's place. */
+    input:not([type='checkbox'], [type='radio']):focus-visible,
+    textarea:focus-visible {
+        outline: none;
+        border-color: var(--color-accent);
+        box-shadow: 0 0 0 3px var(--color-accent-soft);
+    }
+
     ::selection {
         background: oklch(0.55 0.2 295 / 0.18);
     }

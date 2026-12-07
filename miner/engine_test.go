@@ -571,3 +571,17 @@ func TestChannelsListsLiveChannelsFirst(t *testing.T) {
 		}
 	}
 }
+
+func TestABackoffWaitEndsWhenTheMinerStops(t *testing.T) {
+	t.Parallel()
+
+	engine := NewEngine(EngineOptions{})
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	// A backoff wait is how a failing step spends its time, so a wait that
+	// ignores the context keeps a stopped miner asleep for minutes.
+	if engine.sleep(ctx, 5*time.Minute) {
+		t.Fatal("sleep() left the backoff wait running after the miner stopped")
+	}
+}

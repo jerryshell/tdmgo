@@ -228,9 +228,11 @@ function CampaignCard({ campaign }: { campaign: CampaignView }) {
                     </p>
                 ) : null}
 
+                {/* The drop's own ID, so a poll that reorders the list moves each
+                    bar with its drop instead of animating it to another value. */}
                 <ul className="mt-4 space-y-3">
                     {drops.map((drop, index) => (
-                        <li key={`${drop.id}-${index}`}>
+                        <li key={drop.id !== '' ? drop.id : `${drop.name}-${index}`}>
                             <p className="mb-1 truncate text-xs text-ink-soft">
                                 {drop.benefits.map((benefit) => benefit.name).join(', ') || drop.name}
                             </p>

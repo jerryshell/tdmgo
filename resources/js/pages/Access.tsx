@@ -1,7 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
 
-import { FormField, Icon, LanguageSwitch, SiteFooter, field, primaryButton } from '../components/ui';
+import { FormField, Icon, LanguageSwitch, SiteFooter, SwapLabel, field, primaryButton } from '../components/ui';
 import { LanguageProvider, useT } from '../i18n';
 import { defaultLanguage, languageCodes } from '../lang';
 import { api } from '../lib/api';
@@ -21,17 +21,23 @@ interface Props {
 /** The way in: one field, one button. It stays outside the app shell, because
  * there is no role yet to draw a header for. */
 export default function Access(props: Props) {
+    // The chosen language is held here, not read back from the server: asking
+    // for the page again would print the whole card once more and lose the
+    // token someone is in the middle of typing.
+    const [language, setLanguage] = useState(props.language ?? defaultLanguage);
+
     return (
         <LanguageProvider
-            language={props.language ?? defaultLanguage}
+            language={language}
             onLanguageChange={(code) => {
-                // No identity yet, so the choice goes in its own cookie and the
-                // page is drawn again by the server that reads it.
-                if (languageCodes.includes(code)) {
-                    rememberLanguage(code);
-                    // The address may carry the token; a reload must keep it.
-                    window.location.assign(`/access${window.location.search}`);
+                // No identity yet, so the choice goes in its own cookie, which
+                // the server reads on the next page.
+                if (!languageCodes.includes(code)) {
+                    return;
                 }
+
+                rememberLanguage(code);
+                setLanguage(code);
             }}
         >
             <AccessForm {...props} />
@@ -105,7 +111,10 @@ function AccessForm({ next, setup, token: shared }: Props) {
                             onClick={() => void submit()}
                         >
                             <Icon name="key" className="mr-1.5 inline size-3.5 align-[-2px]" />
-                            {busy ? t('access.checking') : t('access.enter')}
+                            <SwapLabel
+                                current={busy ? t('access.checking') : t('access.enter')}
+                                options={[t('access.checking'), t('access.enter')]}
+                            />
                         </button>
                     </div>
                 </div>

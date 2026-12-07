@@ -195,13 +195,16 @@ export const primaryButton =
 export const secondaryButton =
     'inline-flex items-center justify-center gap-1.5 rounded-lg border border-line bg-surface px-3.5 py-2 text-[13px] font-medium text-ink shadow-xs transition-colors hover:bg-canvas disabled:opacity-40 disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:hover:bg-surface';
 export const iconButton =
-    'inline-grid size-8 place-items-center rounded-lg text-ink-soft transition-colors hover:bg-stone-100 hover:text-ink disabled:opacity-30 aria-disabled:opacity-30 aria-disabled:cursor-not-allowed aria-disabled:hover:bg-transparent';
+    'inline-grid size-8 place-items-center rounded-lg text-ink-soft transition-colors hover:bg-stone-100 hover:text-ink disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent aria-disabled:opacity-30 aria-disabled:cursor-not-allowed aria-disabled:hover:bg-transparent';
+/** A text field. The border answers the pointer; the ring for a keyboard reader
+ * comes from the base `:focus-visible` rule in `app.css`. That rule is the one
+ * home of the focus ring, so no field may take the outline away. */
 export const field =
-    'w-full min-w-0 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none placeholder:text-ink-faint focus:border-accent/60';
+    'w-full min-w-0 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-faint focus:border-accent/60';
 export const fieldLabel = 'mb-1.5 block text-xs font-medium text-ink-soft';
 /** Multi-line text. It grows with its content, then scrolls at the limit. */
 export const textarea =
-    'w-full min-w-0 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm leading-relaxed text-ink outline-none placeholder:text-ink-faint focus:border-accent/60 [field-sizing:content] max-h-80 resize-none';
+    'w-full min-w-0 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm leading-relaxed text-ink placeholder:text-ink-faint focus:border-accent/60 [field-sizing:content] max-h-80 resize-none';
 /** A caption that sits beside a checkbox or a switch, not above a field. */
 export const controlLabel = 'flex cursor-pointer items-center gap-1.5 text-xs font-medium text-ink-soft';
 /** A two- or three-way choice, drawn as a track with one raised item. */
@@ -390,6 +393,8 @@ export function SearchField({
                 onChange={(event) => onChange(event.target.value)}
                 placeholder={label}
                 aria-label={label}
+                autoComplete="off"
+                spellCheck={false}
                 className={`${field} ${size === 'compact' ? 'pl-8 text-xs' : 'pl-9'} [&::-webkit-search-cancel-button]:appearance-none`}
             />
             {value ? (
@@ -482,9 +487,24 @@ export function Badge({
     return (
         <span
             title={title}
-            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${tones[tone]} ${className}`}
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums ${tones[tone]} ${className}`}
         >
             {children}
+        </span>
+    );
+}
+
+/** A label that swaps between two words. Every word it can show shares one
+ * cell, so the control keeps its width and the neighbours never move. */
+export function SwapLabel({ current, options }: { current: string; options: string[] }) {
+    return (
+        <span className="inline-grid">
+            {options.map((option) => (
+                <span key={option} className="invisible col-start-1 row-start-1">
+                    {option}
+                </span>
+            ))}
+            <span className="col-start-1 row-start-1">{current}</span>
         </span>
     );
 }
@@ -492,7 +512,7 @@ export function Badge({
 /** A placeholder that keeps the shape of what is coming. It is used where a
  * page waits on a request it did not make before it drew. */
 export function Skeleton({ className = '' }: { className?: string }) {
-    return <span aria-hidden className={`block animate-pulse rounded-md bg-line-soft ${className}`} />;
+    return <span aria-hidden className={`block rounded-md bg-line-soft motion-safe:animate-pulse ${className}`} />;
 }
 
 /** Rows of text, waiting for the data that will fill them. */
@@ -538,8 +558,8 @@ export function Empty({
                     <Icon name={icon} className="size-6" />
                 </span>
             ) : null}
-            <p className="text-sm font-medium text-ink">{title}</p>
-            {hint ? <p className="max-w-sm text-xs leading-relaxed text-ink-soft">{hint}</p> : null}
+            <p className="text-sm font-medium text-balance text-ink">{title}</p>
+            {hint ? <p className="max-w-sm text-xs leading-relaxed text-pretty text-ink-soft">{hint}</p> : null}
             {action}
         </div>
     );

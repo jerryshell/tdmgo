@@ -29,7 +29,17 @@ const destinations: { href: string; icon: string; key: MessageKey }[] = [
 
 /** A command palette: one field over every destination and every action, so a
  * keyboard reaches anything without a tour of the page. */
-export default function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
+export default function CommandPalette({
+    open,
+    onClose,
+    withAccount,
+}: {
+    open: boolean;
+    onClose: () => void;
+    /** Adds the account the page shows, so a jump made here does not move the
+     *  person to another account and start a second visit. */
+    withAccount: (href: string) => string;
+}) {
     const { t, language, setLanguage } = useLanguage();
     const { canWrite, enabled: accessOn } = useAccess();
     const { accounts } = usePage().props as unknown as { accounts?: AccountSummary[] };
@@ -67,11 +77,19 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
 
         switch (kind) {
             case 'go':
-                router.visit(rest);
+                // Picking the page you are on would rebuild it for nothing: the
+                // content, the scroll position and the state would all be lost.
+                if (rest.split('?')[0] !== window.location.pathname) {
+                    router.visit(rest);
+                }
                 break;
-            case 'account':
-                router.visit(`/?account=${rest}`);
+            case 'account': {
+                const href = `/?account=${rest}`;
+                if (new URLSearchParams(window.location.search).get('account') !== rest) {
+                    router.visit(href);
+                }
                 break;
+            }
             case 'pause':
                 void api.pause();
                 break;
@@ -112,7 +130,7 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
                         <CommandInput
                             aria-label={t('command.search')}
                             placeholder={t('command.search')}
-                            className="h-12 w-full bg-transparent text-sm text-ink outline-none placeholder:text-ink-faint"
+                            className="h-12 w-full bg-transparent text-sm text-ink placeholder:text-ink-faint"
                         />
                     </div>
 
@@ -128,7 +146,7 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
                             {destinations.map((item) => (
                                 <CommandItem
                                     key={item.href}
-                                    value={`go:${item.href}`}
+                                    value={`go:${withAccount(item.href)}`}
                                     label={t(item.key)}
                                     keywords={[item.href]}
                                     className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-ink data-active:bg-canvas"

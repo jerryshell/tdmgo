@@ -15,6 +15,7 @@ import {
     FormField,
     Icon,
     RoleBadge,
+    Spinner,
     cardBody,
     cardHead,
     cardRow,
@@ -22,8 +23,18 @@ import {
     iconButton,
     secondaryButton,
 } from './ui';
+import { SwapLabel } from './ui';
 import { useT } from '../i18n';
 import { api, type AccessToken } from '../lib/api';
+
+/** The label of a copy button. Every word it can show shares one cell, so the
+ * button keeps its width and the buttons beside it never move. */
+function CopyLabel({ done, label }: { done: boolean; label?: string }) {
+    const t = useT();
+    const idle = label ?? t('access.copy');
+
+    return <SwapLabel current={done ? t('access.copied') : idle} options={[t('access.copied'), idle]} />;
+}
 
 /** Access turns the miner from an open page into one that asks for a token.
  *
@@ -32,14 +43,19 @@ import { api, type AccessToken } from '../lib/api';
  * a request is checked against; the text only answers "what did I give out". */
 export default function AccessPanel() {
     const t = useT();
-    const [tokens, setTokens] = useState<AccessToken[]>([]);
+    // Null until the list is known: the panel is drawn inside the settings
+    // page, and "no token yet" is a claim it cannot make before the answer.
+    const [tokens, setTokens] = useState<AccessToken[] | null>(null);
     const [name, setName] = useState('');
     const [role, setRole] = useState<'admin' | 'guest'>('guest');
     const [revealed, setRevealed] = useState<number | null>(null);
-    const [copied, setCopied] = useState<number | null>(null);
+    const [copied, setCopied] = useState<string | null>(null);
     const [renaming, setRenaming] = useState<AccessToken | null>(null);
     const [renameValue, setRenameValue] = useState('');
     const [failure, setFailure] = useState('');
+
+    const known = tokens !== null;
+    const list = tokens ?? [];
 
     const load = async () => {
         try {
@@ -109,12 +125,13 @@ export default function AccessPanel() {
         }
     };
 
-    /** A press copies what the button says; the tick answers the press. */
-    const copy = async (id: number, text: string) => {
+    /** A press copies what the button says; the tick answers the press. The
+     * key names the token and the button, so one press lights one control. */
+    const copy = async (key: string, text: string) => {
         try {
             await navigator.clipboard.writeText(text);
-            setCopied(id);
-            window.setTimeout(() => setCopied((current) => (current === id ? null : current)), 1500);
+            setCopied(key);
+            window.setTimeout(() => setCopied((current) => (current === key ? null : current)), 1500);
         } catch {
             setFailure(t('access.copyFailed'));
         }
@@ -123,8 +140,8 @@ export default function AccessPanel() {
     return (
         <div>
             <div className={`flex flex-wrap items-center gap-x-2 ${cardHead}`}>
-                <Badge tone={tokens.length > 0 ? 'success' : 'warn'}>
-                    {tokens.length > 0 ? t('access.enabled') : t('access.open')}
+                <Badge tone={known ? (list.length > 0 ? 'success' : 'warn') : 'neutral'}>
+                    {known ? list.length > 0 ? t('access.enabled') : t('access.open') : <Spinner className="size-3" />}
                 </Badge>
             </div>
 
@@ -146,7 +163,7 @@ export default function AccessPanel() {
                             <button
                                 key={value}
                                 type="button"
-                                disabled={tokens.length === 0 && value === 'guest'}
+                                disabled={known && list.length === 0 && value === 'guest'}
                                 onClick={() => setRole(value)}
                                 aria-pressed={role === value}
                                 className={`rounded-lg border px-3 py-2 text-[13px] transition-colors ${
@@ -171,7 +188,7 @@ export default function AccessPanel() {
             </div>
 
             <p className="px-6 pb-4 text-xs text-ink-faint">
-                {tokens.length === 0
+                {known && list.length === 0
                     ? t('access.firstIsAdmin')
                     : role === 'admin'
                       ? t('access.roleAdminHint')
@@ -218,11 +235,11 @@ export default function AccessPanel() {
                 </AlertDialogContent>
             </AlertDialog>
 
-            {tokens.length === 0 ? (
+            {!known ? null : list.length === 0 ? (
                 <p className="border-t border-line-soft px-6 py-5 text-sm text-ink-soft">{t('access.none')}</p>
             ) : (
                 <ul className="divide-y divide-line-soft border-t border-line-soft">
-                    {tokens.map((token) => (
+                    {list.map((token) => (
                         <li key={token.id} className={`flex flex-wrap items-center gap-2 ${cardRow}`}>
                             <RoleBadge role={token.role} />
 
@@ -255,23 +272,26 @@ export default function AccessPanel() {
                             <button
                                 type="button"
                                 title={t('access.copy')}
-                                onClick={() => void copy(token.id, token.text ?? '')}
+                                onClick={() => void copy(`${token.id}:text`, token.text ?? '')}
                                 className={`${secondaryButton} px-2.5 py-1.5 text-xs disabled:opacity-40`}
                             >
                                 <Icon name="copy" className="mr-1 inline size-3.5 align-[-2px]" />
-                                {copied === token.id ? t('access.copied') : t('access.copy')}
+                                <CopyLabel done={copied === `${token.id}:text`} />
                             </button>
 
                             <button
                                 type="button"
                                 title={t('access.copyLinkHint')}
                                 onClick={() =>
-                                    void copy(token.id, `${window.location.origin}/access?token=${token.text ?? ''}`)
+                                    void copy(
+                                        `${token.id}:link`,
+                                        `${window.location.origin}/access?token=${token.text ?? ''}`,
+                                    )
                                 }
                                 className={`${secondaryButton} px-2.5 py-1.5 text-xs disabled:opacity-40`}
                             >
                                 <Icon name="externalLink" className="mr-1 inline size-3.5 align-[-2px]" />
-                                {t('access.copyLink')}
+                                <CopyLabel done={copied === `${token.id}:link`} label={t('access.copyLink')} />
                             </button>
 
                             <ActionButton

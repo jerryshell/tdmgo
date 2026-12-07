@@ -30,7 +30,6 @@ import {
 } from '../components/ui';
 import { useT } from '../i18n';
 import { useAccess } from '../lib/access';
-import { rememberAccount } from '../lib/account';
 import { api, type AccountSummary } from '../lib/api';
 
 interface Props {
@@ -50,11 +49,6 @@ export default function Accounts({ accounts: initial }: Props) {
         setAccounts(initial);
     }, [initial]);
 
-    const reload = async () => {
-        const { accounts: fresh } = await api.accounts();
-        setAccounts(fresh);
-    };
-
     // Each action owns its own wait: the pressed button stays pending until the
     // promise settles, so no page-wide flag is needed.
     const create = async () => {
@@ -63,7 +57,9 @@ export default function Accounts({ accounts: initial }: Props) {
         try {
             await api.createAccount(name.trim());
             setName('');
-            await reload();
+            // The list comes with the shared props, so one reload adds the row
+            // and teaches the header switcher the new account in one render.
+            router.reload();
             toast.success(t('accounts.created'));
         } catch (problem) {
             setFailure(problem instanceof Error && problem.message !== '' ? problem.message : t('games.saveFailed'));
@@ -89,9 +85,14 @@ export default function Accounts({ accounts: initial }: Props) {
         }
 
         try {
-            await api.renameAccount(account.id, next);
+            const updated = await api.renameAccount(account.id, next);
             setRenaming(null);
-            await reload();
+            // The row keeps its key, so the name changes in its own line and
+            // the rest of the list is not built again.
+            setAccounts((current) =>
+                current.map((item) => (item.id === updated.id ? { ...item, name: updated.name } : item)),
+            );
+            router.reload();
         } catch (problem) {
             setFailure(problem instanceof Error && problem.message !== '' ? problem.message : t('games.saveFailed'));
             setRenaming(null);
@@ -117,11 +118,18 @@ export default function Accounts({ accounts: initial }: Props) {
 
         try {
             await api.deleteAccount(account.id);
-            if (String(account.id) === new URLSearchParams(window.location.search).get('account')) {
-                rememberAccount(null);
+            // The row leaves at once, in place: the list keeps its keys and the
+            // page keeps its scroll position.
+            setAccounts((current) => current.filter((item) => item.id !== account.id));
+
+            if (new URLSearchParams(window.location.search).get('account') === String(account.id)) {
+                // The address names the account that is gone, so every call
+                // would be refused. Go back to the bare list, without building
+                // the page again.
+                router.visit('/accounts', { preserveScroll: true, preserveState: true });
+            } else {
+                router.reload();
             }
-            await reload();
-            router.reload();
         } catch (problem) {
             setFailure(problem instanceof Error && problem.message !== '' ? problem.message : t('games.saveFailed'));
         }

@@ -33,6 +33,9 @@ import (
 
 func Options() laravel.Options {
 	return laravel.Options{
+		// An unpacked release has no .env: the database and the key live in
+		// storage/ beside the binary, created on the first run.
+		Configure: configure,
 		Routes: laravel.Routes{
 			Web:      routes.Web,
 			API:      routes.API,
@@ -86,7 +89,13 @@ func Options() laravel.Options {
 		Listeners: listeners.All,
 		Jobs:      jobs.All,
 
-		Services: laravel.BuildServices(services.New),
+		Services: func(env *config.Env, app *laravel.App) any {
+			// A release has no deploy step, so the binary migrates before it
+			// serves. A command keeps its own job: `migrate` still works.
+			migrateBeforeServing(app)
+
+			return laravel.BuildServices(services.New)(env, app)
+		},
 
 		Ticks: []laravel.Tick{
 			{

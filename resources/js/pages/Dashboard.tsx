@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import AppShell, { Card } from '../components/AppShell';
 import DropProgress from '../components/DropProgress';
@@ -21,7 +21,6 @@ import {
 } from '../components/ui';
 import { useT } from '../i18n';
 import { useAccess } from '../lib/access';
-import { rememberAccount } from '../lib/account';
 import { api, type AccountSummary, type Claim, type Game, type Status } from '../lib/api';
 
 interface Props {
@@ -36,37 +35,74 @@ interface SharedProps {
 export default function Dashboard({ status: initial }: Props) {
     const { accounts } = usePage().props as unknown as SharedProps;
     const [status, setStatus] = useState<Status>(initial);
-    const [games, setGames] = useState<Game[]>([]);
+    // null means the list has not arrived yet: the block stays out of the page
+    // until it has something true to say.
+    const [games, setGames] = useState<Game[] | null>(null);
     const [claims, setClaims] = useState<Claim[]>([]);
     const [claimsLoaded, setClaimsLoaded] = useState(false);
     const [error, setError] = useState('');
     const t = useT();
     const { canWrite } = useAccess();
 
+    // A poll and a pressed button can answer out of order. The newest request
+    // owns the screen, so an older snapshot never paints over a newer one.
+    const snapshot = useRef(0);
+
     useEffect(() => {
+        let alive = true;
+
         // The game list rarely changes, so it is fetched once instead of with
         // every status poll.
         api.games()
-            .then(({ games: known }) => setGames(known))
-            .catch(() => setGames([]));
+            .then(({ games: known }) => {
+                if (alive) {
+                    setGames(known);
+                }
+            })
+            .catch(() => {
+                /* the block stays out of the page rather than claiming none */
+            });
+
+        return () => {
+            alive = false;
+        };
     }, []);
 
     useEffect(() => {
+        let alive = true;
+
         // Claims change when a drop completes, so the list follows the counter
-        // instead of polling on its own.
+        // instead of polling on its own. A refused request keeps the rows on
+        // screen: the count did not change, the request did.
         api.claims()
-            .then(({ claims: recent }) => setClaims(recent.slice(0, 5)))
-            .catch(() => setClaims([]))
-            .finally(() => setClaimsLoaded(true));
+            .then(({ claims: recent }) => {
+                if (alive) {
+                    setClaims(recent.slice(0, 5));
+                }
+            })
+            .catch(() => {
+                /* the rows that are already there are still true */
+            })
+            .finally(() => {
+                if (alive) {
+                    setClaimsLoaded(true);
+                }
+            });
+
+        return () => {
+            alive = false;
+        };
     }, [status.claimed_total]);
 
     useEffect(() => {
         let alive = true;
 
         const load = async () => {
+            const mine = ++snapshot.current;
+
             try {
                 const next = await api.status();
-                if (alive) {
+                if (alive && mine === snapshot.current) {
                     setStatus(next);
                 }
             } catch {
@@ -89,7 +125,13 @@ export default function Dashboard({ status: initial }: Props) {
 
         try {
             await run();
-            setStatus(await api.status());
+
+            // The press outranks a poll that started before it.
+            const mine = ++snapshot.current;
+            const next = await api.status();
+            if (mine === snapshot.current) {
+                setStatus(next);
+            }
         } catch (problem) {
             setError(problem instanceof Error && problem.message !== '' ? problem.message : t('dashboard.noAccount'));
         }
@@ -218,7 +260,11 @@ export default function Dashboard({ status: initial }: Props) {
 
                                     {drop ? (
                                         <div className="mt-5">
+                                            {/* A new drop starts at its own value
+                                                instead of the previous drop's bar
+                                                sliding to it. */}
                                             <DropProgress
+                                                key={drop.id}
                                                 current={drop.current_minutes}
                                                 required={drop.required_minutes}
                                                 claimed={drop.claimed}
@@ -240,7 +286,11 @@ export default function Dashboard({ status: initial }: Props) {
                     </div>
                 </Card>
 
-                {status.last_error ? (
+                {/* The line is the reason for the error state, so it is shown
+                    while the miner is in it. One failed beat recovers by itself,
+                    and a banner that outlives the failure reports one that is
+                    over. */}
+                {status.state === 'error' && status.last_error ? (
                     <Notice tone="error">
                         {t('common.lastError')}: {status.last_error}
                     </Notice>
@@ -256,7 +306,6 @@ export default function Dashboard({ status: initial }: Props) {
                                     <button
                                         key={account.id}
                                         onClick={() => {
-                                            rememberAccount(String(account.id));
                                             router.visit(`/?account=${account.id}`);
                                         }}
                                         className={`rounded-xl border p-5 text-left transition-colors ${
@@ -432,24 +481,26 @@ export default function Dashboard({ status: initial }: Props) {
                             </Card>
                         </Section>
 
-                        <Section title={t('dashboard.knownGames')}>
-                            <Card>
-                                <div className={`flex flex-wrap gap-1.5 ${cardBody}`}>
-                                    {games.length === 0 ? (
-                                        <p className="text-sm text-ink-soft">{t('dashboard.noGames')}</p>
-                                    ) : (
-                                        games.map((game) => (
-                                            <span
-                                                key={game.id}
-                                                className="rounded-md bg-canvas px-2 py-1 text-xs text-ink-soft"
-                                            >
-                                                {game.name}
-                                            </span>
-                                        ))
-                                    )}
-                                </div>
-                            </Card>
-                        </Section>
+                        {games === null ? null : (
+                            <Section title={t('dashboard.knownGames')}>
+                                <Card>
+                                    <div className={`flex flex-wrap gap-1.5 ${cardBody}`}>
+                                        {games.length === 0 ? (
+                                            <p className="text-sm text-ink-soft">{t('dashboard.noGames')}</p>
+                                        ) : (
+                                            games.map((game) => (
+                                                <span
+                                                    key={game.id}
+                                                    className="rounded-md bg-canvas px-2 py-1 text-xs text-ink-soft"
+                                                >
+                                                    {game.name}
+                                                </span>
+                                            ))
+                                        )}
+                                    </div>
+                                </Card>
+                            </Section>
+                        )}
                     </div>
                 </div>
             </div>

@@ -5,7 +5,7 @@ import { Drawer, DrawerBackdrop, DrawerClose, DrawerContent, DrawerTitle, Drawer
 
 import CommandPalette from './CommandPalette';
 import { AccessBadge, Icon, LanguageSwitch, SiteFooter } from './ui';
-import { currentAccount, rememberAccount, rememberedAccount } from '../lib/account';
+import { currentAccount } from '../lib/account';
 import type { AccountSummary } from '../lib/api';
 import { useT } from '../i18n';
 
@@ -71,32 +71,12 @@ export default function AppShell({ children, title }: Props) {
         return () => window.removeEventListener('keydown', onKey);
     }, []);
 
-    useEffect(() => {
-        if (accounts.length < 2) {
-            return;
-        }
-
-        const params = new URLSearchParams(window.location.search);
-        const fromURL = params.get('account');
-
-        if (fromURL) {
-            rememberAccount(fromURL);
-
-            return;
-        }
-
-        // The last selection survives a reload: reopen it with a replace, so
-        // the props and the polling use the same account.
-        const remembered = rememberedAccount();
-        if (remembered && remembered !== selected && accounts.some((account) => String(account.id) === remembered)) {
-            router.visit(`${current}?account=${remembered}`, { replace: true });
-        }
-    }, [accounts, current, selected]);
-
+    // The address is the only source of the account: `?account=` is what the
+    // links here and `api.ts` both read. Nothing is redirected on mount, so a
+    // page never draws twice, remounts, or loses its state to a second visit.
     const withAccount = (href: string) => (selected ? `${href}?account=${selected}` : href);
 
     const switchTo = (id: string) => {
-        rememberAccount(id);
         router.visit(`${current}?account=${id}`);
     };
 
@@ -291,7 +271,7 @@ export default function AppShell({ children, title }: Props) {
 
                 {children}
 
-                <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+                <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} withAccount={withAccount} />
 
                 <SiteFooter className="mt-16" />
             </main>

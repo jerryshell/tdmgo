@@ -57,15 +57,16 @@
         -webkit-font-smoothing: antialiased;
     }
 
-    /* Every pressable control answers the finger at once. */
-    button:active:not(:disabled),
+    /* Every pressable control answers the finger at once. A control marked
+       aria-disabled does not: its press was refused, so it must not move. */
+    button:active:not(:disabled, [aria-disabled='true']),
     [role='button']:active:not([aria-disabled='true']) {
         transform: scale(0.98);
     }
 
     @media (prefers-reduced-motion: reduce) {
-        button:active:not(:disabled),
-        [role='button']:active:not([aria-disabled='true']) {
+        button:active,
+        [role='button']:active {
             transform: none;
         }
     }
@@ -139,6 +140,18 @@
 [role='checkbox'][data-disabled] ~ *,
 [role='switch'][data-disabled] ~ * {
     opacity: 0.6;
+}
+
+/* A press that is still running is busy, not dead: the pointer says so. */
+[data-pending] {
+    cursor: progress;
+}
+
+/* A field the reader has to fix says so on the control itself, not only in the
+   sentence under it. FormField writes aria-invalid on the control it clones. */
+input[aria-invalid='true'],
+textarea[aria-invalid='true'] {
+    border-color: var(--color-danger);
 }
 
 [data-slot='select-trigger'] {
@@ -247,6 +260,11 @@
     left: 50%;
     z-index: 50;
     width: min(26rem, calc(100vw - 2rem));
+    /* A confirm on a short phone would otherwise grow past the screen, with its
+       buttons out of reach: the box stops before the edge, then scrolls. */
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     translate: -50% -50%;
     display: grid;
     gap: 0.875rem;
@@ -381,6 +399,19 @@
 
 [data-slot='toast'][data-type='success'] {
     border-left: 3px solid oklch(0.6 0.14 160);
+}
+
+/* Someone who asks for less motion gets the state at once. A popup still fades,
+   so it does not blink, but it never slides or scales into place. */
+@media (prefers-reduced-motion: reduce) {
+    [data-slot='select-content'],
+    [data-slot='alert-dialog-content'] {
+        transition: none;
+    }
+
+    [data-slot='toast'] {
+        transition-property: opacity;
+    }
 }
 
 /* Drawer: the mobile menu slides in from the start edge over a dim page. */

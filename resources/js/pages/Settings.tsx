@@ -124,7 +124,7 @@ function Stepper({
                 >
                     &minus;
                 </NumberInputDecrement>
-                <NumberInputControl className="min-w-0 flex-1 border-y border-line bg-surface px-2 py-2 text-center text-sm tabular-nums text-ink outline-none focus:border-accent/60" />
+                <NumberInputControl className="min-w-0 flex-1 border-y border-line bg-surface px-2 py-2 text-center text-sm tabular-nums text-ink focus:border-accent/60" />
                 <NumberInputIncrement
                     aria-label="+"
                     disabled={readOnly}
@@ -143,6 +143,11 @@ export default function Settings({ settings: initial, login, jar, state }: Props
     const [jarText, setJarText] = useState('');
     const [jarOpen, setJarOpen] = useState(false);
     const [deviceLogin, setDeviceLogin] = useState<DeviceLoginState | null>(null);
+    // The server normalizes what it stores, and an address that is still being
+    // typed is not a URL. Following that echo would wipe the field under the
+    // person typing it, so the field keeps its own text while it has focus.
+    const [proxy, setProxy] = useState(initial.proxy ?? '');
+    const proxyFocused = useRef(false);
     const t = useT();
     const { canWrite } = useAccess();
 
@@ -175,7 +180,13 @@ export default function Settings({ settings: initial, login, jar, state }: Props
         savedTimer.current = window.setTimeout(() => setSaved(false), 1600);
     };
 
-    const persist = useCallback(async (next: SettingsValue, reload = false) => {
+    useEffect(() => {
+        if (!proxyFocused.current) {
+            setProxy(settings.proxy ?? '');
+        }
+    }, [settings.proxy]);
+
+    const persist = useCallback(async (next: SettingsValue) => {
         try {
             // Games owns the two lists; sending them from here would put a
             // copy read at page load over whatever was chosen on that page.
@@ -183,10 +194,6 @@ export default function Settings({ settings: initial, login, jar, state }: Props
             const stored = await api.updateSettings(owned);
             setSettings(stored);
             markSaved();
-
-            if (reload) {
-                router.reload();
-            }
         } catch (problem) {
             setFailure(problem instanceof Error && problem.message !== '' ? problem.message : t('games.saveFailed'));
 
@@ -200,7 +207,7 @@ export default function Settings({ settings: initial, login, jar, state }: Props
         }
     }, []);
 
-    const apply = (next: SettingsValue, { debounce = false, reload = false } = {}) => {
+    const apply = (next: SettingsValue, { debounce = false } = {}) => {
         setSettings(next);
         setFailure('');
 
@@ -209,12 +216,12 @@ export default function Settings({ settings: initial, login, jar, state }: Props
         }
 
         if (!debounce) {
-            void persist(next, reload);
+            void persist(next);
 
             return;
         }
 
-        pending.current = window.setTimeout(() => void persist(next, reload), 600);
+        pending.current = window.setTimeout(() => void persist(next), 600);
     };
 
     // Each action owns its own wait: the pressed button stays pending until the
@@ -228,6 +235,10 @@ export default function Settings({ settings: initial, login, jar, state }: Props
                 toast.success(t('settings.signedInAs', { login: result.login ?? t('common.none') }));
                 setJarText('');
                 setJarOpen(false);
+                // The name, the state and the jar facts come from the page
+                // props. Asking for them again shows the new sign-in at once
+                // instead of leaving "not signed in" on screen.
+                router.reload();
             } else {
                 setFailure(result.error ?? t('settings.cookieRejected'));
             }
@@ -595,11 +606,19 @@ export default function Settings({ settings: initial, login, jar, state }: Props
                                 <FieldLabel className={rowTitle}>{t('settings.proxy')}</FieldLabel>
                                 <Input
                                     type="url"
-                                    value={settings.proxy ?? ''}
+                                    value={proxy}
                                     placeholder="http://127.0.0.1:7890"
-                                    onChange={(event) =>
-                                        apply({ ...settings, proxy: event.target.value }, { debounce: true })
-                                    }
+                                    onChange={(event) => {
+                                        setProxy(event.target.value);
+                                        apply({ ...settings, proxy: event.target.value }, { debounce: true });
+                                    }}
+                                    onFocus={() => {
+                                        proxyFocused.current = true;
+                                    }}
+                                    onBlur={() => {
+                                        proxyFocused.current = false;
+                                        setProxy(settings.proxy ?? '');
+                                    }}
                                     readOnly={!canWrite}
                                     className={field}
                                 />

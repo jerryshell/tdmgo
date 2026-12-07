@@ -134,11 +134,10 @@ shows, so the picture and the interface stay the same fact.
 
 ## Commands
 
-Developer commands only. Build, run and pm2 steps live in `README.md`.
-
-- Tests: `go test -race ./...`
-- Vet and format: `go vet ./...`, `gofmt -w .`
-- Frontend checks: `npm run check`, then `npm run check:fix` to apply.
+The install, run and pm2 steps and the commands to run before a commit live in
+`README.md` under "Develop it", so this file states neither. What this file
+adds: a release has no deploy step of its own, because the binary applies its
+migrations when it starts.
 
 ## How the miner works
 

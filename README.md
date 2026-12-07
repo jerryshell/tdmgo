@@ -40,9 +40,8 @@ macOS Intel and Apple silicon, Windows amd64) and attaches them to a GitHub
 Release with notes taken from the commits.
 
 Each archive holds the binary, the built interface in `public/`, `.env.example`,
-the README and the licence. Unpack it, copy `.env.example` to `.env`, run
-`./tdmgo key:generate`, `./tdmgo migrate`, then `./tdmgo serve`. Keep `public/`
-beside the binary: the interface is served from disk, not from the executable.
+the README and the licence. Unpack it, keep `public/` beside the binary, and run
+the binary: the first start creates what it needs.
 
 ## What it does
 
@@ -54,62 +53,72 @@ beside the binary: the interface is served from disk, not from the executable.
 - Shows progress, channels, claims and logs in English or Simplified Chinese,
   on a phone.
 
-## Install
+## Run it
 
-Needs Go 1.27+ and Node.js 22.18+, 24.11+, or 26+ to build. It needs no
-display server and no Docker image.
+Download the archive for your platform from the
+[latest release](https://github.com/jerryshell/tdmgo/releases/latest), unpack
+it, and start it:
+
+```bash
+./tdmgo serve                # http://localhost:8000
+./tdmgo serve --port 9000    # another port
+```
+
+There is nothing to configure first. The first start creates
+`storage/database.sqlite`, writes the application key to `storage/app.key`, and
+applies the schema; a later release applies its own migrations on restart. Open
+<http://localhost:8000>, add an account on the Accounts page, and sign in.
+
+Keep `public/` beside the binary: the interface is served from disk, not from
+the executable. `.env.example` lists every setting, and you need it only to
+change one.
+
+To keep it running:
+
+```bash
+pm2 start ecosystem.config.cjs   # port 8000
+pm2 save
+pm2 startup
+```
+
+`GET /up` answers health checks. From another machine, set
+`SERVER_HOST=0.0.0.0` and put that address in `APP_URL`. Start pm2 from the
+folder that holds the binary.
+
+To put the miner behind a reverse proxy, follow
+[deploy/1panel.md](deploy/1panel.md). The short version: the public name goes in
+`APP_URL`, and the proxy must pass `X-Forwarded-Proto` and must not buffer the
+log stream.
+
+## Develop it
+
+Needs Go 1.27+ and Node.js 22.18+, 24.11+, or 26+. No display server, no Docker
+image.
 
 ```bash
 git clone git@github.com:jerryshell/tdmgo.git
 cd tdmgo
-cp .env.example .env
-go run . key:generate
 npm ci
-npm run build
-go build -o tdmgo .
-./tdmgo migrate
+npm run build          # or: npm run dev, which serves assets instead
+go run . serve
 ```
 
-`make build`, `make migrate` and `make run` wrap parts of this list.
+A source checkout needs the same first start as a release: the database, the
+key and the schema appear by themselves. `go run . migrate` is there when you
+want to see the migrations report.
 
-## Accounts and sign in
+Before a commit, in this order:
 
-Add an account on the Accounts page, then open Settings for it.
+| Command | It answers |
+| --- | --- |
+| `npm run check` | Format, lint and type errors; `npm run check:fix` applies what it can |
+| `go vet ./...` | Go vet across every package |
+| `gofmt -w .` | Go formatting |
+| `go test -race ./...` | The whole suite |
+| `npm run screenshots` | Rebuilds `docs/` for a change the screenshots show |
 
-- Log in with Twitch starts the device-code flow. The page shows a code to
-  enter on Twitch, and the miner signs in. Twitch issues this grant to its
-  public clients, so the login asks as the mobile web client.
-- Paste a cookie jar, or drop a jar file. The browser sends the text, so the
-  server reads no jar from disk.
-
-The miner checks a new jar against Twitch before it replaces a working one. Sign
-out revokes the token and deletes the jar.
-
-The default account is the one the interface opens. Deleting it promotes the
-oldest remaining account. Deleting any account stops its engine and removes its
-jar, settings and claims. With no account left, every page points to Accounts.
-
-Several accounts share one IP address, which multiplies the Twitch traffic.
-Twitch's terms do not promise that watch time for several accounts from one
-machine is allowed. Set a proxy in Settings if you accept the risk.
-
-## Run
-
-```bash
-./tdmgo serve                    # 127.0.0.1:8000
-./tdmgo serve --port 9000        # another port
-pm2 start ecosystem.config.cjs   # or as a pm2 service, port 8000
-pm2 save
-```
-
-Open <http://localhost:8000>. `GET /up` answers health checks. From another
-machine, set `SERVER_HOST=0.0.0.0` and put that address in `APP_URL`. Keep `.env`
-and `public/build` beside the binary. Start pm2 from this folder.
-
-To put the miner behind 1Panel or any reverse proxy, follow
-[deploy/1panel.md](deploy/1panel.md). The short version: the public name goes in
-`APP_URL`, and the proxy must pass `X-Forwarded-Proto` and must not buffer the
-log stream.
+`make build`, `make migrate` and `make run` wrap the common steps. The rules the
+code follows, and why, are in [AGENTS.md](AGENTS.md).
 
 ## Access
 

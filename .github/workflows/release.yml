@@ -117,8 +117,9 @@ jobs:
                   fi
 
                   cat > "${RUNNER_TEMP}/notes.md" <<'EOF'
-                  Twitch Drops miner as a web app: one binary, one SQLite database,
-                  no display needed, so it runs on a server you already have.
+                  Twitch Drops miner as a web app: one Go process, one SQLite
+                  database, and no display needed, so it runs on a server you
+                  already have.
 
                   Unpack the archive and start the binary. Install, upgrade and the
                   failing cases are in the

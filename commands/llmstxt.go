@@ -44,7 +44,7 @@ func document(ctx context.Context, cfg *config.Config) string {
 	var out strings.Builder
 
 	out.WriteString("# TDM Go\n\n")
-	out.WriteString("> Twitch Drops miner written in Go, with a web interface. One binary and one SQLite file. ")
+	out.WriteString("> Twitch Drops miner written in Go, with a web interface. One process and one SQLite file. ")
 	out.WriteString("It never downloads video: it sends the playlist requests Twitch counts as watching, then claims the drops Twitch grants.\n\n")
 	out.WriteString("This text is a view, not a copy. The install facts are read from the running config, ")
 	out.WriteString("the prose is `README.md` beside the binary, and the API list is the routes this server registers.\n\n")

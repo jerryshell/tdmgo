@@ -4,8 +4,7 @@
 //   pm2 start ecosystem.config.cjs
 //   pm2 save
 //
-// The application reads .env from its own directory; the values below only
-// pin what a server deployment should not take from a developer's .env.
+// The application reads .env from its own directory; the values below only pin what a server deployment should not take from a developer's .env.
 module.exports = {
     apps: [
         {
@@ -17,9 +16,7 @@ module.exports = {
             exec_mode: 'fork',
             autorestart: true,
             max_restarts: 10,
-            // The server gives in-flight requests 20 seconds after SIGINT to
-            // finish (SERVER_SHUTDOWN_TIMEOUT). PM2's default of 1.6 seconds
-            // would SIGKILL a log stream or a claim write mid-flight.
+            // The server gives in-flight requests 20 seconds after SIGINT to finish (SERVER_SHUTDOWN_TIMEOUT). PM2's default of 1.6 seconds would SIGKILL a log stream or a claim write mid-flight.
             kill_timeout: 25000,
             restart_delay: 2000,
             max_memory_restart: '600M',

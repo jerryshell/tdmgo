@@ -64,6 +64,21 @@ it, and start it:
 ./tdmgo serve --port 9000    # another port
 ```
 
+`uname -sm` prints the system and the architecture, which together name the
+archive:
+
+| `uname -sm` | Archive |
+| --- | --- |
+| `Linux x86_64` | `tdmgo_vX.Y.Z_linux_amd64.tar.gz` |
+| `Linux aarch64` | `tdmgo_vX.Y.Z_linux_arm64.tar.gz` (a Raspberry Pi 4 or 5 with a 64-bit system) |
+| `Darwin x86_64` | `tdmgo_vX.Y.Z_darwin_amd64.tar.gz` |
+| `Darwin arm64` | `tdmgo_vX.Y.Z_darwin_arm64.tar.gz` |
+| Windows | `tdmgo_vX.Y.Z_windows_amd64.zip` |
+
+The architecture in the name is the one the binary was built for, and running
+one built for another fails. A 32-bit Linux (`armv7l`, `i686`) has no archive: a
+dependency does not build with 32-bit integers. Use a 64-bit system.
+
 There is nothing to configure first. The first start creates
 `storage/database.sqlite`, writes the application key to `storage/app.key`, and
 applies the schema; a later release applies its own migrations on restart. Open
@@ -209,6 +224,10 @@ resource at `/api/accounts`. Start at `/api/status`.
 - `idle` with "no live channel found": no channel streams that game now. The
   miner retries on the next refresh.
 - `error`: Twitch is unreachable. The miner backs off and retries on its own.
+- `Syntax error: ")" unexpected` from the binary: the archive is for another
+  architecture. Compare `uname -m` with the table above. Stop the wrong process
+  with `pm2 delete tdmgo` before starting the right one, or pm2 keeps the old
+  path.
 - Otherwise: start a bug report from `/api/diagnostics` and the Logs page.
 
 Miner rules, architecture and invariants live in

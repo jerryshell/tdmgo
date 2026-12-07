@@ -2,24 +2,26 @@
 
 What changed in each release, in the words a person reads before upgrading. The release workflow prints the section for a tag as that release's notes, so a tag without a section here fails its build.
 
-## Unreleased
+## v0.5.0
 
-- Signing in with Twitch works again. Twitch's device-code grant is issued only to its mobile web client, and GraphQL refuses the token that grant returns, so the flow could never sign an account in. The Settings page opens Twitch's login page in a browser, and the sign-in takes the address it lands on, which carries a token GraphQL accepts.
+Breaking: a pasted cookie jar is no longer accepted. The sign-in takes a Twitch access token, or the address a browser sign-in lands on. An upgrade keeps every account signed in; it copies the token out of each stored jar and drops the jar table on the first start.
+
+- Signing in with Twitch works again. Twitch's device-code grant is issued only to its mobile web client, and GraphQL refuses the token that grant returns, so that flow could never sign an account in. Settings now opens Twitch's login page in a browser, and the sign-in takes the address it lands on.
 - A sign-in stands open on the Settings page while an account is signed out: three numbered steps, the field, and the button. Signed in, replacing the token stays behind one click.
-- The stored credential is the token, in a table of its own (`account_tokens`) instead of a whole aiohttp jar, and a pasted cookie jar is no longer accepted. An upgrade copies the token out of each stored jar and drops the jar table, so no one has to sign in again.
-- `POST /api/cookies` became `POST /api/sign-in`, with `{"token": "…"}`. The per-account route is `POST /api/accounts/{account}/sign-in`, `cookie_jar` in the status payload became `signed_in`, and diagnostics reports `sign_in`.
-- A field marks keyboard focus with its own border and a soft halo instead of the browser outline, which drew a purple frame outside the field.
-- The command palette no longer opens with a blank band under its field: an empty state that has nothing to say takes no room.
-- A log line on a phone gives its message the full width. The stamp and the level moved onto a line of their own, so a line reads in half the height.
-- A token row on the Access panel stacks on a phone instead of squeezing its two dates into a narrow column, and its buttons sit in rows of their own.
-- The allowed-channel line on an inventory card shows the channel names. Two of Twitch's answers name a channel differently, and the reader only knew one spelling, so the line read `Allowed channels: , , , ,`.
-- A switch, a footer link and the sign-out link now take a finger tap. A duration reads in the interface's own units, so Chinese shows `2 小时 15 分钟`.
-- The dashboard button stops and starts mining, and a stopped account stays stopped after a restart. The state reads `stopped` instead of `paused`.
+- The stored credential is the token, in a table of its own (`account_tokens`), instead of a whole aiohttp jar read from another tool.
+- `POST /api/cookies` became `POST /api/sign-in`, with `{"token": "…"}`. The per-account route is `POST /api/accounts/{account}/sign-in`, `cookie_jar` in the status payload became `signed_in`, and diagnostics reports `sign_in` with no byte count.
 - Deleting an account revokes its token at Twitch, so the session ends instead of the credential living on in a backup. A failed revoke is logged and does not block the delete.
 - Deleting the last account says what that means: the miner goes back to the setup it ships in. It used to promise that the oldest remaining account would become the default, with no account left to take it.
 - With no account, the header and the command palette offer only the account page. Every other section is scoped to an account and sends a visitor without one there anyway, and the mining actions had nothing to act on.
+- The allowed-channel line on an inventory card shows the channel names. Two of Twitch's answers name a channel differently, and the reader only knew one spelling, so the line read `Allowed channels: , , , ,`.
+- The dashboard button stops and starts mining, and a stopped account stays stopped after a restart. The state reads `stopped` instead of `paused`.
 - The Access panel says a miner is open only when it is: one warning line inside the card, instead of a badge above an empty head that read "sign-in required" to everyone who could already see the token list.
-- The account summary reads with one separator. It drew the one in its own words and a second from the page, so a Chinese reader saw `挂机·新账号`.
+- A log line on a phone gives its message the full width, and a token row on the Access panel stacks instead of squeezing its dates into a narrow column.
+- A switch, a footer link and the sign-out link now take a finger tap.
+- A duration reads in the interface's own units, so Chinese shows `2 小时 15 分钟`.
+- A field marks keyboard focus with its own border and a soft halo instead of the browser outline, which drew a purple frame outside the field.
+- The command palette no longer opens with a blank band under its field.
+- The account summary reads with one separator. A Chinese reader used to see `挂机·新账号`, with the point in two places.
 
 ## v0.4.2
 

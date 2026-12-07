@@ -95,6 +95,12 @@ jobs:
         needs: build
         runs-on: ubuntu-latest
         steps:
+            # The notes are the CHANGELOG section for this tag, so the tag is
+            # what this job reads.
+            - uses: actions/checkout@v7
+              with:
+                  ref: ${{ inputs.tag || github.ref_name }}
+
             - uses: actions/download-artifact@v8
               with:
                   path: dist

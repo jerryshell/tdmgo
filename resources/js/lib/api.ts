@@ -107,14 +107,6 @@ export interface Claim {
     claimed_at: string;
 }
 
-export interface DeviceLoginState {
-    status: 'idle' | 'pending' | 'done' | 'error';
-    user_code?: string;
-    verification_uri?: string;
-    login?: string;
-    error?: string;
-}
-
 export interface AccountSummary {
     id: number;
     name: string;
@@ -260,9 +252,5 @@ export const api = {
             method: 'POST',
             body: JSON.stringify({ token }),
         }),
-    startDeviceLogin: () =>
-        request<DeviceLoginState>('/api/login/device', { method: 'POST', body: JSON.stringify({}) }),
-    deviceLogin: () => request<DeviceLoginState>('/api/login/device'),
-    cancelDeviceLogin: () => request<DeviceLoginState>('/api/login/device', { method: 'DELETE' }),
     logout: () => request<{ ok: boolean }>('/api/logout', { method: 'POST', body: JSON.stringify({}) }),
 };

@@ -2,6 +2,10 @@
 
 What changed in each release, in the words a person reads before upgrading. The release workflow prints the section for a tag as that release's notes, so a tag without a section here fails its build.
 
+## Unreleased
+
+- Removed the parts nothing calls: three device-login requests the server answered with 404 since the browser sign-in replaced them, one type only those used, twenty-four messages in both languages that no page names, and a user helper no code reaches.
+
 ## v0.5.0
 
 Breaking: a pasted cookie jar is no longer accepted. The sign-in takes a Twitch access token, or the address a browser sign-in lands on. An upgrade keeps every account signed in; it copies the token out of each stored jar and drops the jar table on the first start.

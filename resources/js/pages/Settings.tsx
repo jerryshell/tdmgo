@@ -4,7 +4,6 @@ import { confirm } from '@ui-sdk/react/alert-dialog';
 import { Avatar, AvatarFallback } from '@ui-sdk/react/avatar';
 import { Field, FieldDescription, FieldLabel } from '@ui-sdk/react/field';
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible';
-import { FileInput, FileInputTrigger } from '@ui-sdk/react/file-input';
 import { Input } from '@ui-sdk/react/input';
 import {
     NumberInput,
@@ -33,7 +32,6 @@ import {
     pageStack,
     primaryButton,
     rowTitle,
-    secondaryButton,
     segmented,
     segmentedItem,
     stamp,
@@ -251,14 +249,6 @@ export default function Settings({ settings: initial, login, jar, state }: Props
         }
     };
 
-    const onFile = async (file: File | undefined) => {
-        if (!file) {
-            return;
-        }
-
-        await upload(await file.text());
-    };
-
     const signOut = async () => {
         if (
             !(await confirm({
@@ -378,25 +368,11 @@ export default function Settings({ settings: initial, login, jar, state }: Props
                                                 autoCapitalize="off"
                                                 autoCorrect="off"
                                                 aria-label={t('settings.jarPaste')}
-                                                placeholder='{"www.twitch.tv|": {"auth-token": {"value": "…"}}}'
+                                                placeholder="https://www.twitch.tv/#access_token=…"
                                                 className={`${textarea} font-mono text-xs`}
                                             />
 
-                                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                                <FileInput
-                                                    accept="application/json,.jar,.txt"
-                                                    onValueChange={(files) => {
-                                                        const file = files?.[0];
-                                                        if (file) {
-                                                            void onFile(file);
-                                                        }
-                                                    }}
-                                                >
-                                                    <FileInputTrigger className={secondaryButton}>
-                                                        {t('settings.cookieChoose')}
-                                                    </FileInputTrigger>
-                                                </FileInput>
-
+                                            <div className="flex flex-wrap items-center justify-end gap-2">
                                                 <ActionButton
                                                     variant="primary"
                                                     icon="key"

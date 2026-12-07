@@ -225,7 +225,6 @@ export const en = {
     'settings.jarReplace': 'Replace the token or cookie jar',
     'settings.jarOpen': 'Paste the access token',
     'settings.jarPaste': 'Paste the access token or the cookie jar JSON here',
-    'settings.cookieChoose': 'Choose a file',
     'settings.validating': 'Validating…',
     'settings.loginWithTwitch': 'Sign in with Twitch',
     'settings.loginHint':
@@ -504,8 +503,7 @@ export const zhCN: Dictionary = {
     'settings.jarNone': '还没有保存 cookie jar',
     'settings.jarReplace': '替换 token 或 cookie jar',
     'settings.jarOpen': '粘贴 access token',
-    'settings.jarPaste': '在这里粘贴 cookie jar 的 JSON',
-    'settings.cookieChoose': '选择文件',
+    'settings.jarPaste': '在这里粘贴 access token 或 cookie jar JSON',
     'settings.validating': '校验中…',
     'settings.loginWithTwitch': '使用 Twitch 登录',
     'settings.loginHint': '点上面的按钮打开 Twitch，登录后复制地址栏里的整条地址，粘贴到下面。access_token 就在里面。',

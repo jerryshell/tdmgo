@@ -829,34 +829,14 @@ func AccountRefresh(r *web.Request) *web.Response {
 // cookieBytes reads a cookie jar from an upload, the "cookie" field, or the
 // raw request body.
 func cookieBytes(r *web.Request) ([]byte, error) {
+	// The field carries a bare token, the address Twitch redirects to, or a
+	// cookie jar. The interface posts the field; a script may post the text as
+	// the whole body.
 	var form struct {
-		Cookie *web.Upload `json:"cookie_file"`
-		Jar    string      `json:"cookie"`
+		Jar string `json:"cookie"`
 	}
 
 	_ = r.BindInto(&form)
-
-	if form.Cookie != nil {
-		file, err := form.Cookie.Open()
-		if err != nil {
-			return nil, fmt.Errorf("open upload: %w", err)
-		}
-		defer file.Close()
-
-		raw := make([]byte, 0, 8<<10)
-		buf := make([]byte, 8<<10)
-
-		for {
-			n, err := file.Read(buf)
-			raw = append(raw, buf[:n]...)
-
-			if err != nil {
-				break
-			}
-		}
-
-		return raw, nil
-	}
 
 	if strings.TrimSpace(form.Jar) != "" {
 		return []byte(form.Jar), nil
@@ -871,7 +851,7 @@ func cookieBytes(r *web.Request) ([]byte, error) {
 	}
 
 	if len(strings.TrimSpace(string(raw))) == 0 {
-		return nil, fmt.Errorf("no cookie jar in the request")
+		return nil, fmt.Errorf("no token or cookie jar in the request")
 	}
 
 	return raw, nil

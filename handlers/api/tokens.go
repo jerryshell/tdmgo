@@ -12,9 +12,11 @@ import (
 )
 
 // Tokens lists every access token. A token's text is a credential: a guest who
-// could read the list would sign in as an admin, so the list is admin-only.
+// could read the list would sign in as an admin, so the list needs the right to
+// write. An install with no token is open, and its visitor already has that
+// right.
 func Tokens(r *web.Request) *web.Response {
-	if access.IdentityOf(r).Role != access.RoleAdmin {
+	if !access.CanWrite(access.IdentityOf(r)) {
 		return web.Abortf(http.StatusForbidden, "%s", "only an admin can read the access tokens")
 	}
 

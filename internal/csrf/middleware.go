@@ -11,7 +11,6 @@ import (
 	"net/url"
 	"strings"
 
-	"go.laravel.com/config"
 	"go.laravel.com/web"
 )
 
@@ -42,23 +41,36 @@ func (Middleware) Handle(r *web.Request, next web.Next) *web.Response {
 		return next(r)
 	}
 
+	// The browser states the site it speaks for. A request from the page this
+	// server answered has the server's own scheme and host, whatever the
+	// operator put in APP_URL: a phone opens the LAN address, not the name in
+	// the config.
 	origin := r.Header.Get("Origin")
-	if origin == "" || sameOrigin(origin, config.From(r).App.URL) {
+	if origin == "" {
+		return next(r)
+	}
+
+	scheme := "http"
+	if r.IsSecure() {
+		scheme = "https"
+	}
+
+	if sameOrigin(origin, scheme+"://"+r.Host) {
 		return next(r)
 	}
 
 	return refuse(r)
 }
 
-// sameOrigin reports whether origin names the application's own scheme, host
-// and port.
-func sameOrigin(origin, appURL string) bool {
+// sameOrigin reports whether origin names the same scheme, host and port as
+// the address the server answered on.
+func sameOrigin(origin, expected string) bool {
 	from, err := url.Parse(origin)
 	if err != nil {
 		return false
 	}
 
-	app, err := url.Parse(appURL)
+	app, err := url.Parse(expected)
 	if err != nil {
 		return false
 	}
@@ -66,10 +78,13 @@ func sameOrigin(origin, appURL string) bool {
 	return strings.EqualFold(from.Scheme, app.Scheme) && strings.EqualFold(from.Host, app.Host)
 }
 
-// refuse answers the status the framework uses for a refusal it can name.
+// refuse answers an API call with JSON, so the page can show the reason, and a
+// page with the plain status.
 func refuse(r *web.Request) *web.Response {
+	reason := "the request came from another site, so it was refused; reload the page and try again"
+
 	if strings.HasPrefix(r.URL.Path, "/api/") {
-		return web.Abortf(http.StatusForbidden, "%s", "cross-site request refused")
+		return web.JSON(map[string]any{"message": reason}).WithStatus(http.StatusForbidden)
 	}
 
 	return web.Abortf(http.StatusForbidden, "%s", http.StatusText(http.StatusForbidden))

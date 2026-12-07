@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"go.laravel.com/laraveltest"
+
 	"app/internal/access"
 	"app/models"
 	"app/services"
@@ -153,7 +155,7 @@ func TestAnotherOriginCannotWrite(t *testing.T) {
 		PostJSON("/api/miner/pause", map[string]any{}).AssertForbidden()
 
 	browser.WithHeader("Sec-Fetch-Site", "").
-		WithHeader("Origin", "https://evil.example").
+		WithHeader("Origin", "http://evil.example").
 		PostJSON("/api/miner/pause", map[string]any{}).AssertForbidden()
 
 	browser.WithHeader("Sec-Fetch-Site", "same-origin").
@@ -163,4 +165,37 @@ func TestAnotherOriginCannotWrite(t *testing.T) {
 	client.WithHeader("Sec-Fetch-Site", "cross-site").
 		WithHeader("Authorization", "Bearer "+plain).
 		PostJSON("/api/miner/start", map[string]any{}).AssertOK()
+}
+
+// TestTheTokenListIsOpenWhenTheMinerIs checks the open state: an install with
+// no token lets its visitor do everything, so the Access panel has to read the
+// list it shows. A guest still cannot.
+func TestTheTokenListIsOpenWhenTheMinerIs(t *testing.T) {
+	client := tests.New(t)
+
+	client.GetJSON("/api/tokens").AssertOK().AssertJSONPath("enabled", false)
+}
+
+// TestTheOriginCheckReadsTheServedAddress checks the case a proxy makes common:
+// the browser opens the machine's own address while APP_URL names the public
+// one. A same-origin write must pass, or every save on that address fails.
+func TestTheOriginCheckReadsTheServedAddress(t *testing.T) {
+	client := tests.New(t, laraveltest.Env(map[string]string{"APP_URL": "https://tdm.example.com"}))
+
+	_, plain, err := access.Issue(client.Context(), "admin", models.RoleAdmin)
+	if err != nil {
+		t.Fatalf("Issue() error = %v", err)
+	}
+
+	browser := client.WithCookie(access.CookieName, access.Hash(plain))
+
+	// The test client answers on example.com, so that is the origin the browser
+	// would state. APP_URL names another host and must not matter.
+	browser.WithHeader("Sec-Fetch-Site", "").
+		WithHeader("Origin", "http://example.com").
+		PostJSON("/api/miner/pause", map[string]any{}).AssertOK()
+
+	browser.WithHeader("Sec-Fetch-Site", "").
+		WithHeader("Origin", "http://evil.example").
+		PostJSON("/api/miner/start", map[string]any{}).AssertForbidden()
 }

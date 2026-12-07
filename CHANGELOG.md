@@ -4,6 +4,15 @@ What changed in each release, in the words a person reads before upgrading.
 The release workflow prints the section for a tag as that release's notes, so a
 tag without a section here fails its build.
 
+## v0.4.2
+
+- A save from the address you actually opened is no longer refused. The check
+  compared the browser's origin with `APP_URL`, so a phone on the LAN address
+  saw "the request came from another site" while the setting was fine.
+- The Access panel works again on an install with no token, which is open by
+  design. It asked for the token list with a rule only an admin satisfies.
+- A refused write answers JSON with a readable reason, not an HTML error page.
+
 ## v0.4.1
 
 - The address the miner reports follows the port it listens on. With

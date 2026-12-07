@@ -322,6 +322,9 @@ that fails when it breaks, without restating the rule.
   jar row: `tests/feature/device_login_test.go`.
 - No HTTP failure stays silent: `tests/feature/logging_test.go`.
 - A refused paste logs without the body: `tests/feature/logging_test.go`.
+- The logs page streams the account it rendered, never the system stream:
+  `tests/feature/pages_test.go`.
+
 - Account CRUD and the default promotion log into the system stream:
   `tests/feature/logging_test.go`.
 - Rule 10, the miner is open until a token exists: `tests/feature/access_test.go`.

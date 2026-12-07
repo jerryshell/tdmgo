@@ -1,21 +1,16 @@
-import { usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control';
 import { Switch, SwitchThumb } from '@ui-sdk/react/switch';
 import { Button } from '@ui-sdk/react/button';
 
 import { useT } from '../i18n';
-import AppShell, { Card, accountId } from '../components/AppShell';
+import AppShell, { Card } from '../components/AppShell';
 import { Icon, SearchField, cardHead, controlLabel, secondaryButton, segmented, segmentedItem } from '../components/ui';
-import { currentAccount } from '../lib/account';
-import { api, type AccountSummary, type LogEntry } from '../lib/api';
-
-interface SharedProps {
-    accounts: AccountSummary[];
-}
+import { type LogEntry } from '../lib/api';
 
 interface Props {
     entries: LogEntry[];
+    account: string;
 }
 
 /** Level color and weight, tuned for a light console. */
@@ -33,59 +28,89 @@ const levelLabel: Record<string, string> = {
     INFO: 'INFO',
 };
 
-export default function Logs({ entries: initial }: Props) {
-    const { accounts } = usePage().props as unknown as SharedProps;
+export default function Logs({ entries: initial, account }: Props) {
     const [entries, setEntries] = useState<LogEntry[]>(initial);
+    const [loaded, setLoaded] = useState(account);
+
     const [level, setLevel] = useState<'all' | 'warn' | 'error'>('all');
     const [query, setQuery] = useState('');
     const [follow, setFollow] = useState(true);
-    const [connected, setConnected] = useState(false);
+    // The page arrives with lines from the server, so it starts live: a slow
+    // first connect must not flash "reconnecting" over a list that is there.
+    const [connected, setConnected] = useState(true);
     const scroller = useRef<HTMLDivElement>(null);
     const t = useT();
 
-    useEffect(() => {
-        let source: EventSource | null = null;
-        let closed = false;
+    // Switching the account loads another list: an Inertia visit keeps this
+    // component, so the lines follow the props instead of the old account.
+    if (account !== loaded) {
+        setLoaded(account);
+        setEntries(initial);
+    }
 
-        const start = async () => {
-            // Load what the ring buffer holds, then stream what comes after.
-            try {
-                const loaded = await api.logs(0);
-                if (!closed) {
-                    setEntries(loaded.entries);
-                }
-            } catch {
-                /* the stream still works when the first load fails */
+    useEffect(() => {
+        // The server resolved the account and loaded the lines, so the stream
+        // continues exactly where they stop. Nothing is fetched again here.
+        const after = initial.at(-1)?.id ?? 0;
+        const source = new EventSource(`/api/logs/stream?after=${after}&account=${encodeURIComponent(account)}`);
+
+        let pending: LogEntry[] = [];
+        let flush: ReturnType<typeof setTimeout> | null = null;
+        let down: ReturnType<typeof setTimeout> | null = null;
+
+        // A reconnect replays what the buffer holds, so frames arrive in a
+        // burst: append them in one render instead of one render per line.
+        const flushPending = () => {
+            flush = null;
+            if (pending.length === 0) {
+                return;
             }
 
-            const lastID = (await api.logs(0).catch(() => ({ entries: [] as LogEntry[] }))).entries.at(-1)?.id ?? 0;
+            const batch = pending;
+            pending = [];
+            setEntries((current) => {
+                const seen = new Set(current.map((entry) => entry.id));
+                const next = batch.filter((entry) => !seen.has(entry.id));
 
-            // The stream follows the account the page is scoped to, so the
-            // lines always come from the account the switcher shows.
-            const account = currentAccount() ?? accountId(accounts);
-            source = new EventSource(`/api/logs/stream?after=${lastID}&account=${encodeURIComponent(account)}`);
-
-            source.onopen = () => setConnected(true);
-            source.onerror = () => setConnected(false);
-            source.onmessage = (event) => {
-                try {
-                    const entry = JSON.parse(event.data) as LogEntry;
-                    setEntries((current) =>
-                        (current.some((item) => item.id === entry.id) ? current : [...current, entry]).slice(-400),
-                    );
-                } catch {
-                    /* ignore a malformed frame */
-                }
-            };
+                return next.length === 0 ? current : [...current, ...next].slice(-400);
+            });
         };
 
-        void start();
+        source.onopen = () => {
+            if (down) {
+                clearTimeout(down);
+                down = null;
+            }
+
+            setConnected(true);
+        };
+
+        // The browser retries by itself within a second or so. Waiting before
+        // the label changes keeps a blip from looking like a disconnect.
+        source.onerror = () => {
+            down ??= setTimeout(() => setConnected(false), 2000);
+        };
+
+        source.onmessage = (event) => {
+            try {
+                pending.push(JSON.parse(event.data) as LogEntry);
+            } catch {
+                return;
+            }
+
+            flush ??= setTimeout(flushPending, 150);
+        };
 
         return () => {
-            closed = true;
-            source?.close();
+            source.close();
+            if (flush) {
+                clearTimeout(flush);
+            }
+            if (down) {
+                clearTimeout(down);
+            }
         };
-    }, []);
+    }, [initial, account]);
 
     const visible = useMemo(() => {
         const needle = query.trim().toLowerCase();

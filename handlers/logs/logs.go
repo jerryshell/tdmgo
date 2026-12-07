@@ -1,6 +1,8 @@
 package logs
 
 import (
+	"strconv"
+
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
@@ -13,5 +15,10 @@ func Show(r *web.Request) *web.Response {
 		return web.Redirect("/accounts")
 	}
 
-	return inertia.Render("Logs", inertia.Props{"entries": api.CurrentLogs(r, 0, 200)})
+	account, entries := api.CurrentLogs(r, 0, 200)
+
+	return inertia.Render("Logs", inertia.Props{
+		"entries": entries,
+		"account": strconv.FormatInt(account, 10),
+	})
 }

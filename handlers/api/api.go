@@ -604,14 +604,16 @@ func logTarget(r *web.Request) (*miner.LogBuffer, *web.Response, bool) {
 	return services.From(r).Miner.Log(id), nil, true
 }
 
-// CurrentLogs builds the log entries for Inertia pages.
-func CurrentLogs(r *web.Request, after int64, limit int) []miner.LogEntry {
+// CurrentLogs builds the log entries for Inertia pages, and names the account
+// they came from, so the page can stream the same account instead of guessing
+// from the address bar.
+func CurrentLogs(r *web.Request, after int64, limit int) (int64, []miner.LogEntry) {
 	id, err := resolveAccount(r)
 	if err != nil {
 		id, _ = services.From(r).Miner.DefaultAccountID(r)
 	}
 
-	return services.From(r).Miner.Log(id).Entries(after, limit)
+	return id, services.From(r).Miner.Log(id).Entries(after, limit)
 }
 
 // LogStream streams log lines as server-sent events, so the browser shows new

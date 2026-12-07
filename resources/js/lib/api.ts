@@ -255,7 +255,6 @@ export const api = {
     start: () => request<{ state: string }>('/api/miner/start', { method: 'POST' }),
     pause: () => request<{ state: string }>('/api/miner/pause', { method: 'POST' }),
     refresh: () => request<{ ok: boolean; error?: string }>('/api/miner/refresh', { method: 'POST' }),
-    logs: (after = 0) => request<{ entries: LogEntry[] }>(`/api/logs?after=${after}`),
     cookies: (jar: string) =>
         request<{ ok: boolean; login?: string; error?: string }>('/api/cookies', {
             method: 'POST',

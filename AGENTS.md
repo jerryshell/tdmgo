@@ -90,6 +90,16 @@ The script writes into `docs/`, which is the only home for screenshots, and `REA
 
 The install, run and pm2 steps and the commands to run before a commit live in `README.md` under "Develop it", so this file states neither. What this file adds: a release has no deploy step of its own, because the binary applies its migrations when it starts.
 
+## Finishing work
+
+A turn ends when the work is done, not when the next step is named. An agent that writes "now I will run the tests" and then ends its turn has stopped in the middle of the task, and the person has to ask it to continue.
+
+- Do the next step before replying. A step that costs one call now costs one call plus a person's attention later.
+- Report progress without ending the turn. A message about where the work stands is not a reason to stop working.
+- Before a reply, read the list that drove the work. An item that is still open is a reason to continue, not to summarize.
+- Say what is left undone, and why. A task left open with a stated reason is honest. A task left open between two replies is a surprise.
+- A check is not a result. Run it, read the output, and act on what it says before reporting.
+
 ## How the miner works
 
 1. A sign-in takes the token itself, or the address Twitch's login page redirects to after a browser sign-in, which carries the token in its fragment. The miner asks `id.twitch.tv/oauth2/validate` which account the token belongs to and stores it. A 401 logs the miner out and waits for a new token. Twitch's device-code grant is not an option: it is issued only to the mobile web client, and GraphQL refuses the token it issues. Twitch only returns a token to a client's registered redirect address, so the address is copied back rather than sent to the miner. Another tool's cookie jar is not accepted, in any version: the stored credential is the token. Signing out revokes the token at Twitch and deletes the row.

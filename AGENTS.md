@@ -133,61 +133,61 @@ The migration history is one file, `2026_12_07_000000_init`. A schema change is 
 
 ## Guards
 
-Each rule in "How the miner works" has a test. This list maps a rule to the test that fails when it breaks, without restating the rule.
+Each rule in "How the miner works" has a test. This list maps a rule to the test that fails when it breaks, without restating the rule. The name of the test is the fact: `TestEveryGuardNamesATestThatExists` reads this list and fails when a name no longer exists, so a renamed test is renamed here in the same commit.
 
-- Rule 1, a rejected token logs out: `miner/client_test.go`.
-- Rule 2, one refused detail does not stop a refresh: `miner/client_test.go`.
-- Rule 2, transient GQL errors retry and a server error keeps partial data: `miner/client_test.go`.
-- Rule 3, a campaign without a stream does not idle the miner: `miner/channel_pick_test.go`.
-- Rule 3, a campaign that cannot pay out is never mined: `miner/choose_test.go`.
-- Rule 3, a special game is earned in any channel: `miner/choose_test.go`.
-- Rule 3, the priority list keeps the user's order: `miner/choose_test.go`.
-- Rule 6b, a manual switch needs a live channel that earns a campaign: `miner/engine_test.go`.
-- Rule 6a, the connection pool grows with the topic count and subscribes each topic once: `miner/websocket_test.go`.
-- Rule 6b, the tracked channel cap fills the pool exactly: `miner/websocket_test.go`.
-- Rule 6b, a stream-up event waits for the real stream check: `miner/channel_pick_test.go`.
-- Rule 6b, the available drops check filters the scan: `miner/channel_pick_test.go`.
-- Rule 5, an overrunning drop is dropped until the next refresh: `miner/engine_test.go`.
-- Rule 4, a channel that stops reporting drops is left: `miner/engine_test.go`.
-- Rule 5, a claim needs an issued ID and happens once: `miner/engine_test.go`.
-- Rule 5, a grant is counted once: `miner/engine_test.go`.
-- Rule 7, the two request rates and the client's ceilings: `miner/limiter_test.go`.
-- Rule 8, backoff growth and early exit on stop: `miner/engine_test.go`.
-- Rule 9, `Start` covers every account and one account stops alone: `tests/feature/accounts_test.go`.
-- Rule 9, settings and claims stay per account: `tests/feature/accounts_test.go`.
-- Rule 9, the language is stored once for all accounts: `tests/feature/accounts_test.go`.
-- Rule 9, a shared setting reaches every account and a per-account setting does not: `tests/feature/accounts_test.go`.
-- Rule 9, the default account can be renamed, and deleting it promotes the oldest remaining account: `tests/feature/accounts_test.go`.
-- Rule 9, zero accounts is a valid state, and the first new account becomes the default: `tests/feature/accounts_test.go`.
-- Rule 9, a token is stored once per account, never serialized, and logout clears the row: `tests/feature/tokens_test.go`.
-- Rule 9, deleting an account revokes its token at Twitch first, and still deletes it when the revoke fails: `tests/feature/accounts_test.go`.
-- Rule 9, the database file that stores tokens is tightened to mode `0600`: `database/migrations/migrations_test.go`.
-- Rule 9, a claim write is stamped with its account: `internal/minerapp/service_test.go`.
-- Snapshots copy their data, so readers never race the writer: `miner/engine_test.go`.
-- A claim write uses the application context, and a panicking handler is recovered: `internal/minerapp/service_test.go`, `miner/engine_test.go`.
-- A slow log watcher cannot block the engine: `miner/log_test.go`.
-- A pasted token is validated before it replaces the working one: `miner/client_test.go`, `tests/feature/tokens_test.go`.
-- A pasted token signs the miner in and a sign-out revokes and clears the row: `tests/feature/tokens_test.go`, `tests/feature/access_test.go`.
-- No HTTP failure stays silent: `tests/feature/logging_test.go`.
-- A refused paste logs without the body: `tests/feature/logging_test.go`.
-- The logs page streams the account it rendered, never the system stream: `tests/feature/pages_test.go`.
-- Every file `README.md` links to ships in a release archive: `tests/feature/release_test.go`, with the list in `deploy/archive.txt`.
-- `./tdmgo llmstxt` prints this install's facts, the README's words, and the live routes: `tests/feature/llmstxt_test.go`.
-- A version section in `CHANGELOG.md` names a tag that exists: `tests/feature/release_test.go`.
+- Rule 1, a rejected token logs out: `TestARejectedTokenLogsTheEngineOut`, `TestARejectedTokenStopsInsteadOfRetrying`.
+- Rule 2, one refused detail does not stop a refresh: `TestFetchInventoryReadsThreeCallsIntoOneInventory`.
+- Rule 2, transient GQL errors retry and a server error keeps partial data: `TestAServiceErrorIsRetriedOnce`, `TestASecondServiceErrorIsNotRetriedAgain`, `TestATransientGQLErrorIsRetriedOnTheNextAttempt`, `TestAServerErrorKeepsThePartialData`.
+- Rule 3, a campaign without a stream does not idle the miner: `TestPickAnyChannelFallsBackWhenTheTopCampaignHasNoStream`.
+- Rule 3, a campaign that cannot pay out is never mined: `TestAnUnlinkedCampaignIsNeverMined`, `TestBadgeCampaignsNeedTheSettingOn`.
+- Rule 3, a special game is earned in any channel: `TestASpecialGameIsEarnedInAnyChannel`.
+- Rule 3, the priority list keeps the user's order: `TestChooseCampaignKeepsThePriorityListOrder`.
+- Rule 6b, a manual switch needs a live channel that earns a campaign: `TestWatchChannelSwitchesToATrackedChannel`, `TestWatchChannelRejectsAChannelThatCannotBeWatched`.
+- Rule 6a, the connection pool grows with the topic count and subscribes each topic once: `TestTheWebsocketSpreadsTopicsOverConnections`, `TestSetTopicsSubscribesAndUnsubscribes`.
+- Rule 6b, the tracked channel cap fills the pool exactly: `TestAFullChannelSetFitsTheTopicBudget`, `TestShardCountMatchesTheTopicBudget`.
+- Rule 6b, a stream-up event waits for the real stream check: `TestAStreamUpEventConfirmsTheStreamBeforeItCounts`.
+- Rule 6b, the available drops check filters the scan: `TestTheAvailableDropsCheckFiltersChannels`.
+- Rule 5, an overrunning drop is dropped until the next refresh: `TestADropThatOverrunsItsMinutesIsGivenUpUntilRefresh`.
+- Rule 4, a channel that stops reporting drops is left: `TestProgressMissesClearTheWatchAfterTenSilentBeats`.
+- Rule 5, a claim needs an issued ID and happens once: `TestClaimFinishedIgnoresDropsWithoutClaimID`, `TestClaimFinishedClaimsEachDropOnce`.
+- Rule 5, a grant is counted once: `TestGrantedDropsAreCountedOnceAfterTheBaseline`, `TestGrantedDropsDoNotRepeatADropTheEngineClaimed`.
+- Rule 7, the two request rates and the client's ceilings: `TestTheClientKeepsTwitchUnderItsTwoRates`, `TestLimiterSpacesOneCallPerInterval`.
+- Rule 8, backoff growth and early exit on stop: `TestFailureBackoffGrowsAndStopsAtFiveMinutes`, `TestABackoffWaitEndsWhenTheMinerStops`.
+- Rule 9, `Start` covers every account and one account stops alone: `TestStartCoversEveryAccount`.
+- Rule 9, settings and claims stay per account: `TestSettingsAndClaimsStayPerAccount`.
+- Rule 9, the language is stored once for all accounts: `TestTheLanguageStaysGlobal`.
+- Rule 9, a shared setting reaches every account and a per-account setting does not: `TestSharedSettingsReachEveryAccount`, `TestASharedSaveLeavesNoAccountCopy`.
+- Rule 9, the default account can be renamed, and deleting it promotes the oldest remaining account: `TestAccountsCanBeCreatedRenamedAndDeleted`, `TestDeletingTheDefaultAccountPromotesTheOldestRemaining`.
+- Rule 9, zero accounts is a valid state, and the first new account becomes the default: `TestEveryAccountCanBeDeleted`, `TestStartOverZeroAccountsIsQuiet`.
+- Rule 9, a token is stored once per account, never serialized, and logout clears the row: `TestTokensLiveInTheDatabaseAndNeverOnTheAccountJSON`, `TestLogoutClearsTheStoredToken`.
+- Rule 9, deleting an account revokes its token at Twitch first, and still deletes it when the revoke fails: `TestDeletingAnAccountRevokesItsToken`, `TestADeleteStillRemovesTheAccountWhenTwitchRefusesTheRevoke`.
+- Rule 9, the database file that stores tokens is tightened to mode `0600`: `TestChmodDatabaseFileTightensTheDatabaseAndItsSiblings`.
+- Rule 9, a claim write is stamped with its account: `TestStoreClaimRecordsTheEngineEvent`.
+- Snapshots copy their data, so readers never race the writer: `TestSnapshotCopiesDropsSoProgressWritesDoNotRace`, `TestSnapshotDoesNotShareTheSettingsSlices`.
+- A claim write uses the application context, and a panicking handler is recovered: `TestStoreClaimWithoutARunningMinerIsSkipped`, `TestAPanickingClaimHandlerDoesNotStopTheEngine`.
+- A slow log watcher cannot block the engine: `TestLogBufferAddNeverBlocksOnASlowWatcher`.
+- A pasted token is validated before it replaces the working one: `TestABadPasteLeavesTheStoredTokenIntact`, `TestValidateRejectsForeignClientID`.
+- A pasted token signs the miner in and a sign-out revokes and clears the row: `TestASignInStoresTheTokenNotTheAddress`, `TestLogoutClearsTheStoredToken`, `TestRevokeTokenAsksTwitchToInvalidateIt`.
+- No HTTP failure stays silent: `TestFailedRequestsLandInTheSystemLog`.
+- A refused paste logs without the body: `TestABadPasteWarnsInTheAccountLogWithoutTheToken`.
+- The logs page streams the account it rendered, never the system stream: `TestTheLogsPageNamesTheAccountItRendered`.
+- Every file `README.md` links to ships in a release archive: `TestTheReleaseHoldsEveryFileTheReadmeLinks`, with the list in `deploy/archive.txt`.
+- `./tdmgo llmstxt` prints this install's facts, the README's words, and the live routes: `TestTheLLMsTxtCommandTeachesTheProject`.
+- A version section in `CHANGELOG.md` names a tag that exists: `TestTheChangelogNamesOnlyReleasedVersions`.
 
-- Account CRUD and the default promotion log into the system stream: `tests/feature/logging_test.go`.
-- Rule 10, the miner is open until a token exists: `tests/feature/access_test.go`.
-- Rule 10, the first token is admin and signs its creator in: `tests/feature/access_test.go`.
-- Rule 10, a guest reads and cannot write: `tests/feature/access_test.go`.
-- Rule 10, a refusal answers 401 and logs a line fail2ban can read: `tests/feature/access_test.go`.
-- Rule 10, a token can be renamed without disturbing its text: `tests/feature/access_test.go`.
-- Rule 10, a link hands its token to the sign-in page, and the address keeps it so a reload does not lose it: `tests/feature/access_test.go`.
-- Rule 10, a refused sign-in is counted and blocked like any other refusal: `tests/feature/access_test.go`.
-- Rule 10, a guest reads no token text, no proxy password and no device code, and the log names the address that created the first token: `tests/feature/security_test.go`.
-- Rule 10, a cross-site write is refused, a bearer token is not, and a forwarded header from an untrusted peer is ignored: `tests/feature/security_test.go`.
-- One line per event, even when a request carries a newline: `tests/feature/security_test.go`.
-- Rule 10, a value from the request stays on one line, inside the cap, and is never cut inside a character: `internal/logsafe/logsafe_test.go`.
-- Rule 6b, the tracked channel set never grows past the topic pool: `miner/channel_pick_test.go`.
+- Account CRUD and the default promotion log into the system stream: `TestAccountLifecycleLogsTheSystemStream`.
+- Rule 10, the miner is open until a token exists: `TestAccessIsOpenUntilATokenExists`.
+- Rule 10, the first token is admin and signs its creator in: `TestTheFirstTokenIsAdminAndSignsIn`.
+- Rule 10, a guest reads and cannot write: `TestAGuestReadsAndCannotWrite`.
+- Rule 10, a refusal answers 401 and logs a line fail2ban can read: `TestARejectedTokenIsRefusedAndLogged`.
+- Rule 10, a token can be renamed without disturbing its text: `TestATokenCanBeRenamed`.
+- Rule 10, a link hands its token to the sign-in page, and the address keeps it so a reload does not lose it: `TestASharedLinkFillsTheField`.
+- Rule 10, a refused sign-in is counted and blocked like any other refusal: `TestARefusedSignInIsCounted`.
+- Rule 10, a guest reads no token text, no proxy password and no device code, and the log names the address that created the first token: `TestAGuestReadsNoCredentials`, `TestTheFirstTokenSaysWhereItCameFrom`.
+- Rule 10, a cross-site write is refused, a bearer token is not, and a forwarded header from an untrusted peer is ignored: `TestAnotherOriginCannotWrite`, `TestATrustedProxyNamesTheClient`.
+- One line per event, even when a request carries a newline: `TestARefusalForgesNoLogLine`.
+- Rule 10, a value from the request stays on one line, inside the cap, and is never cut inside a character: `TestLineKeepsOneLine`, `TestLineStaysInsideTheCap`, `TestLineNeverSplitsACharacter`.
+- Rule 6b, the tracked channel set never grows past the topic pool: `TestTheTrackedSetNeverGrowsPastThePoolCap`.
 
 ## Secrets
 

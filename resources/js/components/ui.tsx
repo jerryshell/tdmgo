@@ -191,9 +191,9 @@ export const emptyState = 'flex flex-col items-center gap-3 px-6 py-14 text-cent
 
 /** Controls every page borrows. */
 export const primaryButton =
-    'inline-flex items-center justify-center gap-1.5 rounded-lg border border-transparent bg-ink px-3.5 py-2 text-[13px] font-medium text-white shadow-xs transition-colors hover:bg-ink/90 disabled:opacity-40 disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:hover:bg-ink';
+    'inline-flex items-center justify-center gap-1.5 rounded-lg border border-transparent bg-ink px-3.5 py-2 text-[13px] font-medium whitespace-nowrap text-white shadow-xs transition-colors hover:bg-ink/90 disabled:opacity-40 disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:hover:bg-ink';
 export const secondaryButton =
-    'inline-flex items-center justify-center gap-1.5 rounded-lg border border-line bg-surface px-3.5 py-2 text-[13px] font-medium text-ink shadow-xs transition-colors hover:bg-canvas disabled:opacity-40 disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:hover:bg-surface';
+    'inline-flex items-center justify-center gap-1.5 rounded-lg border border-line bg-surface px-3.5 py-2 text-[13px] font-medium whitespace-nowrap text-ink shadow-xs transition-colors hover:bg-canvas disabled:opacity-40 disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:hover:bg-surface';
 export const iconButton =
     'inline-grid size-8 place-items-center rounded-lg text-ink-soft transition-colors hover:bg-stone-100 hover:text-ink disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent aria-disabled:opacity-30 aria-disabled:cursor-not-allowed aria-disabled:hover:bg-transparent';
 /** A text field. The border answers the pointer; the ring for a keyboard reader

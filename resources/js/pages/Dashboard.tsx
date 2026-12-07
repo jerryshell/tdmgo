@@ -381,7 +381,7 @@ export default function Dashboard({ status: initial }: Props) {
                                                 <Badge tone="success">{t('dashboard.watchingBadge')}</Badge>
                                             ) : (
                                                 <ActionButton
-                                                    className="px-2.5 py-1 text-xs"
+                                                    className="shrink-0 px-2.5 py-1 text-xs"
                                                     icon="swap"
                                                     label={t('dashboard.switch')}
                                                     busyLabel={t('dashboard.switching')}

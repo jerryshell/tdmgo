@@ -124,15 +124,18 @@ files that hold your data.
 
    ```bash
    cd ~/tdmgo
-   curl -LO https://github.com/jerryshell/tdmgo/releases/download/v0.3.1/tdmgo_v0.3.1_linux_amd64.tar.gz
-   tar -xzf tdmgo_v0.3.1_linux_amd64.tar.gz
+   curl -LO https://github.com/jerryshell/tdmgo/releases/download/vX.Y.Z/tdmgo_vX.Y.Z_linux_amd64.tar.gz
+   tar -xzf tdmgo_vX.Y.Z_linux_amd64.tar.gz
    ```
+
+   Replace `vX.Y.Z` with the tag and the architecture with the one from the
+   table above.
 
 3. Replace the binary and the interface. Leave `.env` and `storage/` alone:
 
    ```bash
-   cp tdmgo_v0.3.1_linux_amd64/tdmgo .
-   rm -rf public && cp -r tdmgo_v0.3.1_linux_amd64/public .
+   cp tdmgo_vX.Y.Z_linux_amd64/tdmgo .
+   rm -rf public && cp -r tdmgo_vX.Y.Z_linux_amd64/public .
    ```
 
 4. Restart. The new binary applies its own migrations on start:

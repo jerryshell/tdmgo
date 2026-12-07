@@ -34,12 +34,12 @@ process, so it runs comfortably on 512 MB.
 
 ## Releases
 
-A tag is a release. Pushing `v1.2.3` builds five binaries (Linux amd64 and
-arm64, macOS Intel and Apple silicon, Windows amd64) and attaches them to a
-GitHub Release.
+A tag is a release. Pushing `v1.2.3` builds five binaries and attaches them to
+a GitHub Release: Linux amd64, Linux arm64, macOS Intel, macOS on Apple
+silicon, and Windows amd64.
 
 Each archive holds the binary, the built interface in `public/`, `.env.example`,
-the README and the licence. Unpack it and start the binary; the first start
+the README and the licence. Unpack it and start the binary. The first start
 creates what it needs.
 
 ## What it does
@@ -69,19 +69,20 @@ archive:
 | `uname -sm` | Archive |
 | --- | --- |
 | `Linux x86_64` | `tdmgo_vX.Y.Z_linux_amd64.tar.gz` |
-| `Linux aarch64` | `tdmgo_vX.Y.Z_linux_arm64.tar.gz` (a Raspberry Pi 4 or 5 with a 64-bit system) |
+| `Linux aarch64` | `tdmgo_vX.Y.Z_linux_arm64.tar.gz` |
 | `Darwin x86_64` | `tdmgo_vX.Y.Z_darwin_amd64.tar.gz` |
 | `Darwin arm64` | `tdmgo_vX.Y.Z_darwin_arm64.tar.gz` |
 | Windows | `tdmgo_vX.Y.Z_windows_amd64.zip` |
 
-The name states the architecture the binary was built for; one built for
-another architecture does not run. A 32-bit Linux (`armv7l`, `i686`) has no
-archive: a dependency does not build with 32-bit integers. Use a 64-bit
+The `aarch64` row covers a Raspberry Pi 4 or 5 that runs a 64-bit system. The
+name states the architecture the binary was built for, and one built for
+another architecture does not run. A 32-bit Linux, such as `armv7l` or `i686`,
+has no archive: a dependency does not build with 32-bit integers. Use a 64-bit
 system.
 
 There is nothing to configure first. The first start creates
 `storage/database.sqlite`, writes the application key to `storage/app.key`, and
-applies the schema; a later release applies its own migrations on restart. Open
+applies the schema. A later release applies its own migrations on restart. Open
 <http://localhost:8000>, add an account on the Accounts page, and sign in.
 
 Keep `public/` beside the binary: the interface is served from disk, not from
@@ -135,7 +136,7 @@ network:
 5. Open `http://192.0.2.10:8000` from the other device.
 
 `SERVER_HOST` is the address to listen on and `APP_URL` is the address you
-open; they are not the same value. A wrong `APP_URL` answers `400 The host ...
+open. They are not the same value. A wrong `APP_URL` answers `400 The host ...
 isn't trusted` on every page.
 
 Anyone who can reach the port can open the miner until you create an access
@@ -148,7 +149,7 @@ log stream.
 
 ## Develop it
 
-Needs Go 1.27+ and Node.js 22.18+, 24.11+ or 26+ (the versions Vite supports).
+Needs Go 1.27+ and Node.js 22.18+, 24.11+ or 26+, the versions Vite supports.
 No display server and no Docker image are needed.
 
 ```bash
@@ -175,7 +176,7 @@ Before a commit, in this order:
 
 `make build`, `make migrate` and `make run` wrap the common steps. The rules the
 code follows, and why, are in
-[AGENTS.md](https://github.com/jerryshell/tdmgo/blob/main/AGENTS.md); it stays
+[AGENTS.md](https://github.com/jerryshell/tdmgo/blob/main/AGENTS.md). It stays
 in the repository, so a release archive does not carry it.
 
 ## Access
@@ -189,7 +190,7 @@ created it. From then on, every request needs a token, from any address.
 
 Create that first token from the machine the miner runs on, or from its own
 network. An instance with no token answers anyone, so it hands the admin role
-to the first stranger who asks; the guard therefore refuses the first token
+to the first stranger who asks. The guard therefore refuses the first token
 from any other address. Behind a proxy, add the proxy to `TRUSTED_PROXIES` so
 the guard sees your own address, not the proxy's.
 
@@ -218,14 +219,14 @@ access blocked ip=203.0.113.7 failures=7
 
 `deploy/fail2ban/` holds a filter and a jail that match those lines. Copy them,
 point `logpath` at the miner's log, and reload fail2ban. The miner answers 429
-for ten minutes after six refusals from one address; a fail2ban ban can last
+for ten minutes after six refusals from one address. A fail2ban ban can last
 longer.
 
 Refusals reach the process log, and that is the file the jail reads: pm2 keeps
 it in `~/.pm2/logs/tdmgo-error.log`.
 
 Behind a reverse proxy the miner reads the client address from
-`CF-Connecting-IP`, then `X-Forwarded-For`, then `X-Real-IP`; it trusts those
+`CF-Connecting-IP`, then `X-Forwarded-For`, then `X-Real-IP`. It trusts those
 headers only when the peer is local or on a private network. With Cloudflare in
 front, the first header names the client and `X-Real-IP` holds the edge. Keep
 the miner reachable only through the proxy, and make sure the proxy sets those

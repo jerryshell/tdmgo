@@ -89,8 +89,9 @@ shows, so the picture and the interface stay the same fact.
   - `client.go`: token validation, GraphQL transport, rate limits, retries.
   - `gql_ops.go`: operations and persisted-query hashes, copied from
     upstream TwitchDropsMiner. Update a hash when Twitch rotates it.
-  - `api.go`: typed Twitch calls (inventory, details, directory, playback
-    token, watch heartbeat, claim, current drop).
+  - `api.go`: typed Twitch calls. It covers the inventory, campaign details,
+    the directory, the playback token, the watch heartbeat, the claim, and the
+    current drop.
   - `inventory.go`: maps Twitch JSON onto the `model.go` types.
   - `engine.go`: the state machine. Refresh, rank, channel pick, heartbeat,
     progress, claim. Settings, priority modes, claim dedupe and `OnClaim` live
@@ -127,8 +128,8 @@ shows, so the picture and the interface stay the same fact.
   key fails the build. Add a language to `languages`, `languageNames` and the
   backend `miner.Settings` allowed set.
 - `resources/js/i18n.tsx`: the provider and the `useT()` hook.
-- `database/migrations/`: sessions, cache, jobs, and the miner tables
-  (`settings`, `claims`).
+- `database/migrations/`: sessions, cache, jobs, and the two miner tables,
+  `settings` and `claims`.
 - `tests/feature/`: HTTP tests through `tests.New(t)`. Without `DATABASE_URL`
   the suite uses the app's SQLite database.
 
@@ -145,7 +146,7 @@ migrations when it starts.
    `id.twitch.tv/oauth2/validate` which account it belongs to. A 401 logs the
    miner out and waits for a new jar. The interface can also sign in with the
    Twitch device-code flow: the miner asks for a code, polls for the grant, and
-   writes the synthesized jar; signing out revokes the token and removes the
+   writes the synthesized jar. Signing out revokes the token and removes the
    jar. One device login runs at a time. The device grant is issued to Twitch's
    public clients only, and Twitch refuses it for the Android app client this
    miner sends to GraphQL, so the login asks as the mobile web client with that
@@ -157,9 +158,9 @@ migrations when it starts.
    detail query that Twitch refuses is skipped. A campaign Twitch still lists as
    in progress is kept even when its status says expired, so its unclaimed drops
    can be claimed. A "service error" or "PersistedQueryNotFound" is retried
-   once; "service timeout", "request cancelled", "service unavailable" and
+   once. "Service timeout", "request cancelled", "service unavailable" and
    "context deadline exceeded" are retried on the request loop's later
-   attempts; a "server error" keeps the response with the error path set to
+   attempts. A "server error" keeps the response with the error path set to
    nil, so one broken field does not fail the whole call.
 3. Each refresh ranks the campaigns that can still be earned: the priority list
    in the user's order, then the selected mode. The list accepts any game name,
@@ -181,9 +182,9 @@ migrations when it starts.
    log text.
 6a. While signed in, a pool of websockets to `wss://pubsub-edge.twitch.tv/v1`
    subscribes to `user-drop-events`, `onsite-notifications`, and one pair of
-   topics per tracked channel (`video-playback-by-id`,
-   `broadcast-settings-update`). Twitch allows 50 topics per connection, so the
-   pool opens one connection per 50 topics, up to eight; the account topics
+   topics per tracked channel: `video-playback-by-id` and
+   `broadcast-settings-update`. Twitch allows 50 topics per connection, so the
+   pool opens one connection per 50 topics, up to eight. The account topics
    always live on the first connection. Progress minutes arrive in real time, a
    `drop-claim` event claims the drop at once instead of waiting for a refresh,
    and a drop reward reminder forces a refresh and deletes the notification.
@@ -194,14 +195,14 @@ migrations when it starts.
    names, or the busiest channels of its game, capped at `maxTrackedChannels`.
    The cap is the topic budget of the eight-connection pool, the same 199
    channels upstream reaches. The engine picks the best tracked channel, so
-   leaving one costs no request. The dashboard lists the set; a manual switch is
+   leaving one costs no request. The dashboard lists the set. A manual switch is
    accepted only for a live channel that can earn a ranked campaign. A channel
    that goes offline, or that switches to another game, is left at once. Only a
    channel that is not being watched can trigger a switch, because a viewer
    change on the watched channel is not news and would loop. A stream-up event
-   waits `onlineDelay` (two minutes) and a real stream check before the channel
-   counts as online, because Twitch sends the event before the stream is live;
-   a stream-down cancels the pending check and takes the channel offline at
+   waits `onlineDelay`, two minutes, and a real stream check before the channel
+   counts as online, because Twitch sends the event before the stream is live.
+   A stream-down cancels the pending check and takes the channel offline at
    once. When `AvailableDropsCheck` is on, a channel only survives the scan
    after Twitch lists the campaign among the ones the channel can pay out.
 7. Two rate limits keep Twitch happy: 5 requests per second for GraphQL and 20
@@ -218,7 +219,7 @@ migrations when it starts.
    bucket. Ranking, the priority list, the excluded games, badge campaigns and
    the available-drops check describe one Twitch account, so each account keeps
    its own. A shared save reaches every running engine. The `is_default` flag names the account the
-   interface opens; every account, the default one included, can be deleted,
+   interface opens. Every account, the default one included, can be deleted,
    and deleting the default promotes the oldest remaining account in the same
    transaction. Zero accounts is a valid state: `DefaultAccountID` returns a
    not-found error, JSON endpoints answer 404, and pages bounce to the
@@ -229,7 +230,7 @@ migrations when it starts.
    limiter. Jars live only in the `account_jars` table: login is a pasted jar
    or the device-code flow, and no code reads a jar file from disk. A
    `DefaultAccountID` error other than not-found means the database is not
-   ready (a fresh install before `migrate`).
+   ready, as on a fresh install before `migrate`.
 
 10. Access control. `internal/access` guards every route in the global stack.
     With no token stored the miner is open, which is the local default. The
@@ -250,7 +251,7 @@ migrations when it starts.
     an encrypted value cannot be compared. A guest may read and nothing else:
     a write from a guest is 403. Every refusal writes one line, shaped
     `access denied ip=<host> reason=<why> path=<path>`, because fail2ban reads
-    those lines; six refusals from one address add a ten-minute 429. The system
+    those lines. Six refusals from one address add a ten-minute 429. The system
     log repeats warnings and errors on stderr, so the lines reach the pm2 log
     file the filter reads. Behind a proxy the client address comes from
     `CF-Connecting-IP`, then `X-Forwarded-For`, then `X-Real-IP`, and only when
@@ -373,17 +374,17 @@ the log stream alone. This is a project rule, not a preference.
 - Levels: `INFO` for state transitions and lifecycle events, `CALL` for
   per-beat details, `WARNING` for refused or degraded operations, `ERROR`
   for failures that need attention.
-- Account events log into the account's own stream. Cross-account events
-  (account CRUD, failed HTTP requests, boot facts) log into the system
-  stream, account `0`, read with `GET /api/logs?account=0`.
-- One line per event: what happened, to what, and the numbers (bytes,
-  minutes, status). A refused paste explains itself without echoing the
-  body; the token and jar contents never reach a log line.
+- Account events log into the account's own stream. Cross-account events log
+  into the system stream, account `0`, read with `GET /api/logs?account=0`.
+  Those events are account CRUD, failed HTTP requests, and boot facts.
+- One line per event: what happened, to what, and the numbers. Those numbers
+  are bytes, minutes, and status. A refused paste explains itself without
+  echoing the body. The token and jar contents never reach a log line.
 - A critical path that fails silently is a bug: validation refusals, jar
   stores and deletes, login outcomes, default promotion, backoff,
   reconnects, and failed HTTP requests all log.
 
-The HTTP failure middleware lives in `internal/httplog`; the guard tests in
+The HTTP failure middleware lives in `internal/httplog`. The guard tests live in
 `tests/feature/logging_test.go`.
 
 ## Conventions

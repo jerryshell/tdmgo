@@ -2,7 +2,7 @@
 
 This is one way to put the miner on the internet: 1Panel runs OpenResty, and
 OpenResty forwards to the miner on `127.0.0.1:8000`. Names are written as
-`tdm.example.com` and `<user>`; use your own.
+`tdm.example.com` and `<user>`. Use your own.
 
 The app itself does not care which proxy answers it. Three things must be true
 whatever the proxy is:
@@ -29,7 +29,7 @@ Either one works:
 
 - **1Panel**: the site's SSL tab, **Let's Encrypt**, then apply. Requires the
   domain to point at the server first.
-- **Cloudflare in front**: set the TLS mode to Full (strict) and install an
+- **Cloudflare in front**: set the TLS mode to Full (strict). Then install an
   origin certificate. 1Panel's SSL tab accepts a pasted certificate and key.
 
 Reach the miner only through the proxy. Bind the app to loopback, which is its

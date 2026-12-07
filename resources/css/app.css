@@ -178,6 +178,15 @@ textarea[aria-invalid='true'] {
         background-color 120ms;
 }
 
+/* The chosen value takes one line and ends in an ellipsis: an account name can
+   be long, and the header row must not grow or scroll. */
+[data-slot='select-trigger'] [data-slot='select-value'] {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 [data-slot='select-trigger']:hover {
     border-color: var(--color-ink-faint);
     background-color: var(--color-canvas);

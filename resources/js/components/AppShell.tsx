@@ -83,7 +83,7 @@ export default function AppShell({ children, title }: Props) {
     return (
         <div className="min-h-dvh bg-canvas text-ink">
             <header className="sticky top-0 z-30 border-b border-line bg-canvas/85 backdrop-blur-md">
-                <div className="mx-auto flex h-14 max-w-5xl items-center gap-1 px-4 sm:gap-2 sm:px-5">
+                <div className="mx-auto flex h-14 max-w-6xl items-center gap-1 px-4 sm:gap-2 sm:px-5">
                     <Link
                         href={withAccount('/')}
                         className="mr-1 flex shrink-0 items-center gap-2 no-underline"
@@ -93,7 +93,7 @@ export default function AppShell({ children, title }: Props) {
                         <span className="text-[15px] font-semibold tracking-[-0.01em] text-ink">TDM Go</span>
                     </Link>
 
-                    <nav className="hidden flex-1 items-center gap-0.5 md:flex" aria-label={t('nav.menu')}>
+                    <nav className="hidden flex-1 items-center gap-0.5 xl:flex" aria-label={t('nav.menu')}>
                         {links.map((link) => {
                             const active = current === link.href;
 
@@ -102,7 +102,7 @@ export default function AppShell({ children, title }: Props) {
                                     key={link.href}
                                     href={withAccount(link.href)}
                                     aria-current={active ? 'page' : undefined}
-                                    className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[13px] no-underline transition-colors lg:px-2.5 ${
+                                    className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[13px] whitespace-nowrap no-underline transition-colors lg:px-2.5 ${
                                         active
                                             ? 'bg-surface font-medium text-ink shadow-xs'
                                             : 'text-ink-soft hover:bg-stone-100 hover:text-ink'
@@ -120,9 +120,9 @@ export default function AppShell({ children, title }: Props) {
                         })}
                     </nav>
 
-                    {/* Below md: brand on the left, the section you are in and
+                    {/* Below xl: brand on the left, the section you are in and
                         the drawer trigger on the right. */}
-                    <div className="ml-auto flex items-center gap-1 md:hidden">
+                    <div className="ml-auto flex items-center gap-1 xl:hidden">
                         <span className="max-w-[9rem] truncate text-[13px] font-medium text-ink-soft">
                             {t(section.key)}
                         </span>
@@ -227,21 +227,23 @@ export default function AppShell({ children, title }: Props) {
                         onClick={() => setPaletteOpen(true)}
                         title={t('command.open')}
                         aria-label={t('command.open')}
-                        className="ml-auto hidden shrink-0 items-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs whitespace-nowrap text-ink-faint transition-colors hover:bg-canvas hover:text-ink md:flex"
+                        className="ml-auto hidden shrink-0 items-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs whitespace-nowrap text-ink-faint transition-colors hover:bg-canvas hover:text-ink xl:flex"
                     >
                         <Icon name="search" className="size-3.5 shrink-0" />
-                        <span className="hidden xl:inline">{t('command.searchShort')}</span>
-                        <kbd className="rounded border border-line bg-canvas px-1 font-sans text-[10px] text-ink-faint">
+                        <span className="hidden 2xl:inline">{t('command.searchShort')}</span>
+                        {/* The shortcut is a hint, not a control: it comes back
+                            once the header has room for the whole row. */}
+                        <kbd className="hidden rounded border border-line bg-canvas px-1 font-sans text-[10px] text-ink-faint 2xl:inline">
                             ⌘K
                         </kbd>
                     </button>
 
-                    <AccessBadge className="hidden md:flex" />
+                    <AccessBadge className="hidden xl:flex" />
 
-                    <LanguageSwitch className="hidden md:flex" />
+                    <LanguageSwitch className="hidden xl:flex" />
 
                     {accounts.length > 1 ? (
-                        <div className="hidden w-28 shrink-0 md:block lg:w-40">
+                        <div className="hidden w-28 min-w-0 shrink-0 xl:block 2xl:w-40">
                             <Select
                                 value={selected}
                                 onValueChange={(value) => {
@@ -250,7 +252,10 @@ export default function AppShell({ children, title }: Props) {
                                     }
                                 }}
                             >
-                                <SelectTrigger aria-label={t('nav.accounts')} className="w-full py-1.5">
+                                <SelectTrigger
+                                    aria-label={t('nav.accounts')}
+                                    className="w-full min-w-0 py-1.5 [&_[data-slot='select-value']]:truncate"
+                                >
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -266,7 +271,9 @@ export default function AppShell({ children, title }: Props) {
                 </div>
             </header>
 
-            <main className="mx-auto max-w-5xl px-5 pt-5 pb-16">
+            {/* The page column matches the header, so the brand and the cards
+                share one left edge. */}
+            <main className="mx-auto max-w-6xl px-5 pt-5 pb-16">
                 <h1 className="sr-only">{title}</h1>
 
                 {children}

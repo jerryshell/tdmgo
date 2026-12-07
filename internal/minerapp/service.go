@@ -399,8 +399,15 @@ func (s *Service) UpdateSettings(ctx context.Context, accountID int64, settings 
 	if shared {
 		// A shared fact keeps one home. A row left in the account bucket by an
 		// older version would be a second copy that no longer changes.
-		if _, err := db.Exec(ctx, "delete from settings where account_id = ? and key in (?, ?, ?, ?)",
-			accountID, keyLanguage, keyProxy, keyQuality, keyRefresh); err != nil {
+		query := "delete from settings where account_id = ? and key in (" + placeholders(len(sharedSettingKeys)) + ")"
+		args := make([]any, 0, len(sharedSettingKeys)+1)
+		args = append(args, accountID)
+
+		for key := range sharedSettingKeys {
+			args = append(args, key)
+		}
+
+		if _, err := db.Exec(ctx, query, args...); err != nil {
 			return err
 		}
 
@@ -489,6 +496,12 @@ func (s *Service) loadSettings(ctx context.Context, accountID int64) miner.Setti
 	}
 
 	return settings.Normalize()
+}
+
+// placeholders returns n comma-separated question marks, so the IN list grows
+// with the values instead of with the text of the query.
+func placeholders(n int) string {
+	return strings.TrimSuffix(strings.Repeat("?,", n), ",")
 }
 
 // saveSetting writes one settings row into a bucket.

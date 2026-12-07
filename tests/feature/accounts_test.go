@@ -9,8 +9,11 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
+	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/model"
 
 	"app/internal/minerapp"
 	"app/miner"
@@ -316,6 +319,85 @@ func TestSharedSettingsReachEveryAccount(t *testing.T) {
 
 	if shared.PriorityMode != "low_availability" || len(shared.Priority) != 0 {
 		t.Fatalf("per-account settings = %q/%v, want the untouched defaults", shared.PriorityMode, shared.Priority)
+	}
+}
+
+// TestASharedSaveLeavesNoAccountCopy checks the delete that follows a shared
+// save. The keys to delete are read back from the global bucket the save just
+// wrote, not listed here: a list in the test would be the same second copy the
+// delete had to stop keeping.
+func TestASharedSaveLeavesNoAccountCopy(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	service := services.From(ctx).Miner
+
+	account := defaultAccountID(t, client)
+
+	// An older version stored every key in the account's own bucket. Write those
+	// rows back to recreate that install.
+	now := time.Now().UTC()
+	for _, key := range []string{"language", "proxy", "connection_quality", "refresh_interval", "enable_badges_emotes"} {
+		stale := db.Values{"account_id": account, "key": key, "value": `""`, "created_at": now, "updated_at": now}
+
+		if err := db.Table("settings").Insert(ctx, stale); err != nil {
+			t.Fatalf("insert stale %s: %v", key, err)
+		}
+	}
+
+	before, err := model.Query[models.Setting]().Where("account_id", "=", account).Get(ctx)
+	if err != nil {
+		t.Fatalf("read the account rows: %v", err)
+	}
+
+	if err := service.UpdateSettings(ctx, account, miner.DefaultSettings()); err != nil {
+		t.Fatalf("UpdateSettings() error = %v", err)
+	}
+
+	// Every key the save put in the shared bucket must have no twin left behind.
+	shared, err := model.Query[models.Setting]().Where("account_id", "=", 0).Get(ctx)
+	if err != nil {
+		t.Fatalf("read the shared rows: %v", err)
+	}
+
+	if len(shared) == 0 {
+		t.Fatal("the save stored nothing in the shared bucket")
+	}
+
+	for _, row := range shared {
+		twin, err := model.Query[models.Setting]().Where("account_id", "=", account).Where("key", "=", row.Key).Get(ctx)
+		if err != nil {
+			t.Fatalf("read the account copy of %s: %v", row.Key, err)
+		}
+
+		if len(twin) != 0 {
+			t.Fatalf("%s has a shared row and an account copy: %+v", row.Key, twin)
+		}
+	}
+
+	// The keys that describe the account stay in its bucket.
+	for _, row := range before {
+		isShared := false
+
+		for _, sharedRow := range shared {
+			if sharedRow.Key == row.Key {
+				isShared = true
+
+				break
+			}
+		}
+
+		if isShared {
+			continue
+		}
+
+		kept, err := model.Query[models.Setting]().Where("account_id", "=", account).Where("key", "=", row.Key).Get(ctx)
+		if err != nil {
+			t.Fatalf("read %s: %v", row.Key, err)
+		}
+
+		if len(kept) == 0 {
+			t.Fatalf("%s is per-account but the shared save deleted it", row.Key)
+		}
 	}
 }
 

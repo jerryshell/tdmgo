@@ -32,6 +32,57 @@ func TestSnapshotCopiesDropsSoProgressWritesDoNotRace(t *testing.T) {
 	}
 }
 
+// TestSnapshotDoesNotShareTheSettingsSlices checks the promise the method makes.
+// Priority and Exclude are slices, so copying the struct alone hands a caller a
+// window on the engine's own arrays, and a sort or an append there would change
+// the running settings.
+func TestSnapshotDoesNotShareTheSettingsSlices(t *testing.T) {
+	t.Parallel()
+
+	engine := NewEngine(EngineOptions{})
+	engine.settings.Priority = []string{"Game A", "Game B"}
+	engine.settings.Exclude = []string{"Game C"}
+
+	snapshot := engine.Snapshot()
+	snapshot.Settings.Priority[0] = "changed"
+	snapshot.Settings.Exclude[0] = "changed"
+
+	if got := engine.settings.Priority[0]; got != "Game A" {
+		t.Fatalf("engine priority = %q after the snapshot was written, want Game A", got)
+	}
+
+	if got := engine.settings.Exclude[0]; got != "Game C" {
+		t.Fatalf("engine exclude = %q after the snapshot was written, want Game C", got)
+	}
+
+	// Settings() reads the same way, so a caller that sorts what it gets back
+	// does not reorder the running settings under the lock.
+	settings := engine.Settings()
+	settings.Priority[0] = "changed"
+	settings.Exclude[0] = "changed"
+
+	if got := engine.settings.Priority[0]; got != "Game A" {
+		t.Fatalf("Settings() shares the engine's priority: engine reads %q", got)
+	}
+
+	// UpdateSettings takes a copy too, so the caller can reuse its slice.
+	incoming := DefaultSettings()
+	incoming.Priority = []string{"Game A", "Game B"}
+	incoming.Exclude = []string{"Game C"}
+
+	engine.UpdateSettings(incoming)
+	incoming.Priority[0] = "changed"
+	incoming.Exclude[0] = "changed"
+
+	if got := engine.Settings().Priority[0]; got != "Game A" {
+		t.Fatalf("UpdateSettings kept the caller's slice: engine reads %q", got)
+	}
+
+	if got := engine.Settings().Exclude[0]; got != "Game C" {
+		t.Fatalf("UpdateSettings kept the caller's exclude slice: engine reads %q", got)
+	}
+}
+
 func TestClaimFinishedIgnoresDropsWithoutClaimID(t *testing.T) {
 	t.Parallel()
 

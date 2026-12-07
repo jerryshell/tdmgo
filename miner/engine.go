@@ -347,7 +347,7 @@ func (e *Engine) Settings() Settings {
 	e.mu.RLock()
 	defer e.mu.RUnlock()
 
-	return e.settings
+	return cloneSettings(e.settings)
 }
 
 // UpdateSettings replaces the settings and wakes the engine so the change
@@ -356,7 +356,9 @@ func (e *Engine) UpdateSettings(settings Settings) {
 	normalized := settings.Normalize()
 
 	e.mu.Lock()
-	e.settings = normalized
+	// The caller keeps its own slices, so the engine takes a copy rather than a
+	// handle on values it does not own.
+	e.settings = cloneSettings(normalized)
 	// The ranking depends on the settings, so refresh on the next step instead
 	// of waiting for the interval.
 	e.lastRefresh = time.Time{}
@@ -433,7 +435,7 @@ func (e *Engine) Snapshot() Snapshot {
 		LastRefresh:   e.lastRefresh,
 		LastError:     e.lastError,
 		Stopped:       e.stopped,
-		Settings:      e.settings,
+		Settings:      cloneSettings(e.settings),
 		UpdatedAt:     time.Now(),
 	}
 
@@ -456,6 +458,15 @@ func (e *Engine) Snapshot() Snapshot {
 	snapshot.Games = collectGames(e.campaigns)
 
 	return snapshot
+}
+
+// cloneSettings copies the slices a caller could write into, so a snapshot is a
+// value and not a window on the engine.
+func cloneSettings(settings Settings) Settings {
+	settings.Priority = append([]string(nil), settings.Priority...)
+	settings.Exclude = append([]string(nil), settings.Exclude...)
+
+	return settings
 }
 
 // cloneCampaigns copies campaigns and their drop slices, so a snapshot stays

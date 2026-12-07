@@ -200,18 +200,24 @@ export default function Logs({ entries: initial, account }: Props) {
                     {visible.length === 0 ? (
                         <p className="text-ink-faint">{t('logs.emptyFiltered')}</p>
                     ) : (
+                        // On a phone the stamp and the level take half the row,
+                        // so the message wraps into a narrow column. The two of
+                        // them move onto a line of their own and the message gets
+                        // the full width.
                         visible.map((entry) => (
                             <div
                                 key={entry.id}
-                                className="flex gap-3 border-b border-line-soft/60 py-1 whitespace-pre-wrap last:border-b-0"
+                                className="flex flex-col gap-y-0.5 border-b border-line-soft/60 py-1 whitespace-pre-wrap last:border-b-0 sm:flex-row sm:gap-x-3"
                             >
-                                <span className="shrink-0 text-ink-faint tabular-nums">
-                                    {new Date(entry.time).toLocaleTimeString()}
-                                </span>
-                                <span
-                                    className={`w-9 shrink-0 font-medium ${levelTone[entry.level] ?? 'text-ink-soft'}`}
-                                >
-                                    {levelLabel[entry.level] ?? entry.level}
+                                <span className="flex shrink-0 items-center gap-2 sm:contents">
+                                    <span className="text-ink-faint tabular-nums">
+                                        {new Date(entry.time).toLocaleTimeString()}
+                                    </span>
+                                    <span
+                                        className={`w-9 shrink-0 font-medium ${levelTone[entry.level] ?? 'text-ink-soft'}`}
+                                    >
+                                        {levelLabel[entry.level] ?? entry.level}
+                                    </span>
                                 </span>
                                 <span className="min-w-0 break-words text-ink">{entry.message}</span>
                             </div>

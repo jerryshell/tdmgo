@@ -22,6 +22,7 @@ import {
     field,
     iconButton,
     secondaryButton,
+    stamp,
 } from './ui';
 import { SwapLabel } from './ui';
 import { useT } from '../i18n';
@@ -240,75 +241,91 @@ export default function AccessPanel() {
             ) : (
                 <ul className="divide-y divide-line-soft border-t border-line-soft">
                     {list.map((token) => (
-                        <li key={token.id} className={`flex flex-wrap items-center gap-2 ${cardRow}`}>
-                            <RoleBadge role={token.role} />
+                        // A phone stacks the row: the name and its two dates
+                        // take the full width, and the buttons follow underneath.
+                        // Side by side, the buttons leave the text a narrow
+                        // column and every date wraps into three lines.
+                        <li
+                            key={token.id}
+                            className={`flex flex-col gap-2 ${cardRow} sm:flex-row sm:flex-wrap sm:items-center`}
+                        >
+                            <div className="flex min-w-0 items-center gap-2 sm:contents">
+                                <RoleBadge role={token.role} />
 
-                            <div className="min-w-0 flex-1">
-                                <p className="truncate text-sm font-medium text-ink">{token.name}</p>
-                                {revealed === token.id && token.text ? (
-                                    <code className="mt-1.5 block truncate rounded-md border border-line bg-canvas px-2 py-1 font-mono text-[11px] text-ink-soft select-all">
-                                        {token.text}
-                                    </code>
-                                ) : null}
-                                <p className="mt-0.5 text-xs text-ink-faint tabular-nums">
-                                    {t('access.created_at')} {new Date(token.created_at).toLocaleDateString()} ·{' '}
-                                    {t('access.last_used')}{' '}
-                                    {token.last_used_at
-                                        ? new Date(token.last_used_at).toLocaleString()
-                                        : t('access.never')}
-                                </p>
+                                <div className="min-w-0 flex-1">
+                                    <p className="truncate text-sm font-medium text-ink">{token.name}</p>
+                                    {revealed === token.id && token.text ? (
+                                        <code className="mt-1.5 block truncate rounded-md border border-line bg-canvas px-2 py-1 font-mono text-[11px] text-ink-soft select-all">
+                                            {token.text}
+                                        </code>
+                                    ) : null}
+                                    <p className="mt-0.5 flex flex-wrap gap-x-1.5 text-xs text-ink-faint tabular-nums">
+                                        <span>
+                                            {t('access.created_at')} {stamp(token.created_at)}
+                                        </span>
+                                        <span aria-hidden>·</span>
+                                        <span>
+                                            {t('access.last_used')}{' '}
+                                            {token.last_used_at ? stamp(token.last_used_at) : t('access.never')}
+                                        </span>
+                                    </p>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    onClick={() => setRevealed(revealed === token.id ? null : token.id)}
+                                    aria-expanded={revealed === token.id}
+                                    title={t('access.reveal')}
+                                    className={`${iconButton} shrink-0 text-ink-faint`}
+                                >
+                                    <Icon name="key" className="size-4" />
+                                </button>
                             </div>
 
-                            <button
-                                type="button"
-                                onClick={() => setRevealed(revealed === token.id ? null : token.id)}
-                                aria-expanded={revealed === token.id}
-                                title={t('access.reveal')}
-                                className={`${iconButton} text-ink-faint`}
-                            >
-                                <Icon name="key" className="size-4" />
-                            </button>
+                            {/* The actions share a row and wrap among themselves.
+                                sm:contents puts them back beside the name. */}
+                            <div className="flex flex-wrap gap-2 sm:contents">
+                                <button
+                                    type="button"
+                                    title={t('access.copy')}
+                                    onClick={() => void copy(`${token.id}:text`, token.text ?? '')}
+                                    className={`${secondaryButton} px-2.5 py-1.5 text-xs whitespace-nowrap disabled:opacity-40`}
+                                >
+                                    <Icon name="copy" className="mr-1 inline size-3.5 align-[-2px]" />
+                                    <CopyLabel done={copied === `${token.id}:text`} />
+                                </button>
 
-                            <button
-                                type="button"
-                                title={t('access.copy')}
-                                onClick={() => void copy(`${token.id}:text`, token.text ?? '')}
-                                className={`${secondaryButton} px-2.5 py-1.5 text-xs disabled:opacity-40`}
-                            >
-                                <Icon name="copy" className="mr-1 inline size-3.5 align-[-2px]" />
-                                <CopyLabel done={copied === `${token.id}:text`} />
-                            </button>
+                                <button
+                                    type="button"
+                                    title={t('access.copyLinkHint')}
+                                    onClick={() =>
+                                        void copy(
+                                            `${token.id}:link`,
+                                            `${window.location.origin}/access?token=${token.text ?? ''}`,
+                                        )
+                                    }
+                                    className={`${secondaryButton} px-2.5 py-1.5 text-xs whitespace-nowrap disabled:opacity-40`}
+                                >
+                                    <Icon name="externalLink" className="mr-1 inline size-3.5 align-[-2px]" />
+                                    <CopyLabel done={copied === `${token.id}:link`} label={t('access.copyLink')} />
+                                </button>
 
-                            <button
-                                type="button"
-                                title={t('access.copyLinkHint')}
-                                onClick={() =>
-                                    void copy(
-                                        `${token.id}:link`,
-                                        `${window.location.origin}/access?token=${token.text ?? ''}`,
-                                    )
-                                }
-                                className={`${secondaryButton} px-2.5 py-1.5 text-xs disabled:opacity-40`}
-                            >
-                                <Icon name="externalLink" className="mr-1 inline size-3.5 align-[-2px]" />
-                                <CopyLabel done={copied === `${token.id}:link`} label={t('access.copyLink')} />
-                            </button>
-
-                            <ActionButton
-                                className="px-2.5 py-1.5 text-xs"
-                                icon="edit"
-                                label={t('access.rename')}
-                                onClick={() => {
-                                    setRenaming(token);
-                                    setRenameValue(token.name);
-                                }}
-                            />
-                            <ActionButton
-                                className="px-2.5 py-1.5 text-xs"
-                                icon="trash"
-                                label={t('access.revoke')}
-                                onClick={() => revoke(token)}
-                            />
+                                <ActionButton
+                                    className="px-2.5 py-1.5 text-xs whitespace-nowrap"
+                                    icon="edit"
+                                    label={t('access.rename')}
+                                    onClick={() => {
+                                        setRenaming(token);
+                                        setRenameValue(token.name);
+                                    }}
+                                />
+                                <ActionButton
+                                    className="px-2.5 py-1.5 text-xs whitespace-nowrap"
+                                    icon="trash"
+                                    label={t('access.revoke')}
+                                    onClick={() => revoke(token)}
+                                />
+                            </div>
                         </li>
                     ))}
                 </ul>

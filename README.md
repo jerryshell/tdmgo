@@ -96,9 +96,50 @@ pm2 save
 pm2 startup
 ```
 
-`GET /up` answers health checks. From another machine, set
-`SERVER_HOST=0.0.0.0` and put that address in `APP_URL`. Start pm2 from the
-folder that holds the binary.
+`GET /up` answers health checks. Start pm2 from the folder that holds the
+binary.
+
+### Reach it from another machine
+
+The miner listens on `127.0.0.1` until you say otherwise, so only the machine
+it runs on can open it. To open it from a phone or another computer on the same
+network:
+
+1. Find the address of the machine:
+
+   ```bash
+   hostname -I          # Linux, the first address is the one you want
+   ipconfig             # Windows
+   ```
+
+2. Open `.env` beside the binary, and set both values:
+
+   ```bash
+   SERVER_HOST=0.0.0.0
+   APP_URL=http://192.0.2.10:8000     # the address from step 1, not 0.0.0.0
+   ```
+
+3. Allow the port through the firewall, if one runs:
+
+   ```bash
+   sudo ufw allow 8000/tcp            # Debian, Ubuntu
+   sudo firewall-cmd --add-port=8000/tcp --permanent && sudo firewall-cmd --reload   # Fedora, RHEL
+   ```
+
+4. Restart, because the process reads `.env` at start:
+
+   ```bash
+   pm2 restart tdmgo
+   ```
+
+5. Open `http://192.0.2.10:8000` from the other device.
+
+`SERVER_HOST` is the address to listen on and `APP_URL` is the address you
+open; they are not the same value. A wrong `APP_URL` answers `400 The host ...
+isn't trusted` on every page.
+
+Anyone who can reach the port can open the miner until you create an access
+token. Create one under Settings, Access, before the network is untrusted.
 
 To put the miner behind a reverse proxy, follow
 [deploy/1panel.md](deploy/1panel.md). The short version: the public name goes in
@@ -221,6 +262,9 @@ resource at `/api/accounts`. Start at `/api/status`.
 ## Troubleshooting
 
 - `400 The host ... isn't trusted`: set `APP_URL` to the address you open.
+- Nothing answers from another machine: the server listens on `127.0.0.1` until
+  `SERVER_HOST=0.0.0.0` is set in `.env`, and the port must be open in the
+  firewall. Restart after the change.
 - `logged_out`: the token expired or was revoked. Sign in again.
 - `idle` with "no live channel found": no channel streams that game now. The
   miner retries on the next refresh.

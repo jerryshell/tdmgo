@@ -171,6 +171,7 @@ Each rule in "How the miner works" has a test. This list maps a rule to the test
 - No HTTP failure stays silent: `TestFailedRequestsLandInTheSystemLog`.
 - A refused paste logs without the body: `TestABadPasteWarnsInTheAccountLogWithoutTheToken`.
 - The logs page streams the account it rendered, never the system stream: `TestTheLogsPageNamesTheAccountItRendered`.
+- The html element names the language the page is in, so a screen reader picks the right voice: `TestTheDocumentNamesTheLanguageItRendered`.
 - Every file `README.md` links to ships in a release archive: `TestTheReleaseHoldsEveryFileTheReadmeLinks`, with the list in `deploy/archive.txt`.
 - `./tdmgo llmstxt` prints this install's facts, the README's words, and the live routes: `TestTheLLMsTxtCommandTeachesTheProject`.
 - A version section in `CHANGELOG.md` names a tag that exists: `TestTheChangelogNamesOnlyReleasedVersions`.

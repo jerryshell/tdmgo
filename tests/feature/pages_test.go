@@ -23,6 +23,17 @@ func TestThePagesRender(t *testing.T) {
 	}
 }
 
+// TestTheDocumentNamesTheLanguageItRendered guards the html element: it said
+// "en" whatever the interface showed, so a Chinese page was read aloud with an
+// English voice and the browser picked its fallback font for the wrong script.
+func TestTheDocumentNamesTheLanguageItRendered(t *testing.T) {
+	client := tests.New(t)
+
+	client.Get("/").AssertOK().AssertSee(`<html lang="en">`)
+
+	client.WithCookie("tdmgo_lang", "zh-CN").Get("/").AssertOK().AssertSee(`<html lang="zh-CN">`)
+}
+
 // TestTheLogsPageNamesTheAccountItRendered guards the stream: the page opened
 // the system stream by number instead of the account it shows, so the lines
 // collapsed to another account's and jumped back.

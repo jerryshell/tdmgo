@@ -324,18 +324,6 @@ func trustedPeer(host string) bool {
 	return false
 }
 
-// LocalPeer reports whether the request comes from the machine or its own
-// network. The first token may only be created there: an instance that is
-// open on a public address must not hand the admin role to a stranger.
-func LocalPeer(r *web.Request) bool {
-	peer, err := netip.ParseAddr(ClientIP(r))
-	if err != nil {
-		return false
-	}
-
-	return peer.IsLoopback() || peer.IsPrivate()
-}
-
 // failures counts refusals per address. A burst is a person guessing, so the
 // guard stops answering and leaves a line fail2ban can act on.
 const (

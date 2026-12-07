@@ -32,8 +32,9 @@ Either one works:
 - **Cloudflare in front**: set the TLS mode to Full (strict). Then install an
   origin certificate. 1Panel's SSL tab accepts a pasted certificate and key.
 
-Reach the miner only through the proxy. Bind the app to loopback, which is its
-default, and let the proxy answer on ports 80 and 443.
+Reach the miner only through the proxy. It listens on every interface by
+default, so set `SERVER_HOST=127.0.0.1` and let the proxy answer on ports 80
+and 443.
 
 ## Keep the log stream open
 

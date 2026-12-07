@@ -18,6 +18,11 @@ import (
 	"go.laravel.com/db"
 )
 
+// DefaultAppURL is the address a fresh install answers on, and the value that
+// says the operator has not named one. Trusting any host is safe only while it
+// stays: a named address narrows the trusted hosts to itself.
+const DefaultAppURL = "http://localhost:8000"
+
 // configure fills in the settings an unpacked release would otherwise force
 // someone to write by hand. A downloaded binary then serves with no .env: it
 // keeps its database and its key in storage/ beside itself.
@@ -35,7 +40,13 @@ func configure(cfg *config.Config, env *config.Env) {
 	}
 
 	if strings.TrimSpace(env.String("APP_URL", "")) == "" {
-		cfg.App.URL = "http://localhost:8000"
+		cfg.App.URL = DefaultAppURL
+	}
+
+	// A miner on a home server is opened from a phone, so it listens on every
+	// interface until the operator says otherwise.
+	if strings.TrimSpace(env.String("SERVER_HOST", "")) == "" {
+		cfg.Server.Host = "0.0.0.0"
 	}
 
 	if strings.HasPrefix(cfg.Database.URL, "sqlite:") {

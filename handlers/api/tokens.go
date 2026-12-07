@@ -51,16 +51,11 @@ func StoreToken(r *web.Request) *web.Response {
 	// signs its creator in. Otherwise the person who turns access on is the
 	// first one locked out.
 	//
-	// Only the machine or its own network may create it: an instance that is
-	// open on a public address would otherwise hand the admin role to whoever
-	// asks first.
+	// Anyone may create it, because the miner ships open and a first-run prompt
+	// is not a lock: the log names the address that did, and deleting the row
+	// opens the miner again.
 	bootstrap := !access.Any(r)
 	if bootstrap {
-		if !access.LocalPeer(r) {
-			return web.Abortf(http.StatusForbidden, "%s",
-				"create the first token from the machine that runs the miner, or set TRUSTED_PROXIES")
-		}
-
 		form.Role = models.RoleAdmin
 	}
 
@@ -71,6 +66,11 @@ func StoreToken(r *web.Request) *web.Response {
 
 	if log := access.Logger(r); log != nil {
 		log.Info("access token %q issued with role %s", token.Name, token.Role)
+
+		if bootstrap {
+			log.Warn("the first token was created from %s; if that was not you, revoke it and create your own",
+				access.ClientIP(r))
+		}
 	}
 
 	res := web.JSON(map[string]any{"token": token, "text": plain, "bootstrap": bootstrap}).

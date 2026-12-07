@@ -82,8 +82,15 @@ system.
 
 There is nothing to configure first. The first start creates
 `storage/database.sqlite`, writes the application key to `storage/app.key`, and
-applies the schema. A later release applies its own migrations on restart. Open
-<http://localhost:8000>, add an account on the Accounts page, and sign in.
+applies the schema. A later release applies its own migrations on restart.
+
+The miner listens on every interface, so a phone on the same network reaches it
+at `http://<the machine's address>:8000`. It answers whatever host you open,
+until you name one in `APP_URL`. Add an account on the Accounts page, and sign
+in with Twitch.
+
+The miner lets in anyone who reaches it until you create a token, under Access.
+Do that before the address leaves your network.
 
 Keep `public/` beside the binary: the interface is served from disk, not from
 the executable. `.env.example` lists every setting, and you need it only to
@@ -97,50 +104,24 @@ pm2 save
 pm2 startup
 ```
 
-`GET /up` answers health checks. Start pm2 from the folder that holds the
-binary.
+Start pm2 from the folder that holds the binary. `GET /up` answers health
+checks.
 
 ### Reach it from another machine
 
-The miner listens on `127.0.0.1` until you say otherwise, so only the machine
-it runs on can open it. To open it from a phone or another computer on the same
-network:
+The default already answers on the network. Three things can still block it:
 
-1. Find the address of the machine:
+- The firewall on the machine. Open the port:
 
-   ```bash
-   hostname -I          # Linux, the first address is the one you want
-   ipconfig             # Windows
-   ```
+  ```bash
+  sudo ufw allow 8000/tcp            # Debian, Ubuntu
+  sudo firewall-cmd --add-port=8000/tcp --permanent && sudo firewall-cmd --reload   # Fedora, RHEL
+  ```
 
-2. Open `.env` beside the binary, and set both values:
-
-   ```bash
-   SERVER_HOST=0.0.0.0
-   APP_URL=http://192.0.2.10:8000     # the address from step 1, not 0.0.0.0
-   ```
-
-3. Allow the port through the firewall, if one runs:
-
-   ```bash
-   sudo ufw allow 8000/tcp            # Debian, Ubuntu
-   sudo firewall-cmd --add-port=8000/tcp --permanent && sudo firewall-cmd --reload   # Fedora, RHEL
-   ```
-
-4. Restart, because the process reads `.env` at start:
-
-   ```bash
-   pm2 restart tdmgo
-   ```
-
-5. Open `http://192.0.2.10:8000` from the other device.
-
-`SERVER_HOST` is the address to listen on and `APP_URL` is the address you
-open. They are not the same value. A wrong `APP_URL` answers `400 The host ...
-isn't trusted` on every page.
-
-Anyone who can reach the port can open the miner until you create an access
-token. Create one under Settings, Access, before the network is untrusted.
+- `SERVER_HOST`, if an older `.env` pins it to `127.0.0.1`. Set `0.0.0.0`, then
+  restart: the process reads `.env` at start, with `pm2 restart tdmgo`.
+- The address you open must be the name in `APP_URL`, when you define one. A
+  wrong `APP_URL` answers `400 The host ... isn't trusted` on every page.
 
 To put the miner behind a reverse proxy, follow
 [deploy/1panel.md](deploy/1panel.md). The short version: the public name goes in
@@ -181,18 +162,18 @@ in the repository, so a release archive does not carry it.
 
 ## Access
 
-By default the miner lets in anyone who can reach it. That is fine on
-localhost and wrong on a domain. Open Settings, then Access, and create a
+The miner lets in anyone who can reach it until a token exists. That is fine on
+localhost and wrong on a domain, and it is the one setting worth changing
+before the address leaves your network. Open Settings, then Access, and create a
 token.
 
 The first token is always an admin token, and it signs in the browser that
 created it. From then on, every request needs a token, from any address.
 
-Create that first token from the machine the miner runs on, or from its own
-network. An instance with no token answers anyone, so it hands the admin role
-to the first stranger who asks. The guard therefore refuses the first token
-from any other address. Behind a proxy, add the proxy to `TRUSTED_PROXIES` so
-the guard sees your own address, not the proxy's.
+An open miner hands the admin role to whoever creates the first token, so create
+it yourself before the address is public. The log names the address that did,
+and revoking that token opens the miner again. Behind a proxy, add the proxy to
+`TRUSTED_PROXIES` so the log names your address, not the proxy's.
 
 | Role | Can do |
 | --- | --- |
@@ -253,9 +234,9 @@ the jar size and the miner state, never its contents.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `SERVER_HOST` | `127.0.0.1` | Address to listen on; `0.0.0.0` accepts other machines |
+| `SERVER_HOST` | `0.0.0.0` | Address to listen on; `127.0.0.1` keeps it on this machine |
 | `SERVER_PORT` | `8000` | HTTP port |
-| `APP_URL` | `http://localhost:8000` | The address you open; another host gets `400` |
+| `APP_URL` | unset | The address you open. Unset trusts any host; a named one gets `400` elsewhere |
 | `DATABASE_URL` | `sqlite:storage/database.sqlite` | Database file |
 | `TDMGO_PROXY` | empty | Proxy for Twitch traffic until Settings holds one |
 | `TRUSTED_PROXIES` | loopback and private ranges | Peers whose `X-Forwarded-*` headers name the client |
@@ -270,9 +251,6 @@ resource at `/api/accounts`. Start at `/api/status`.
 ## Troubleshooting
 
 - `400 The host ... isn't trusted`: set `APP_URL` to the address you open.
-- `403 create the first token from the machine that runs the miner`: no token
-  exists yet, and the request came from another address. Create it from the
-  machine itself, or list your proxy in `TRUSTED_PROXIES`.
 - Nothing answers from another machine: the server listens on `127.0.0.1` until
   `SERVER_HOST=0.0.0.0` is set in `.env`, and the port must be open in the
   firewall. Restart after the change.

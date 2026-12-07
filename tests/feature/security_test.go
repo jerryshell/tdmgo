@@ -91,18 +91,29 @@ func TestAGuestReadsNoCredentials(t *testing.T) {
 	_ = admin
 }
 
-// TestAStrangerCannotOpenTheMiner checks the open state: with no token stored,
-// anyone may reach the miner, but only the machine itself may mint the first
-// admin token. Otherwise the first visitor on a public address owns it.
-func TestAStrangerCannotOpenTheMiner(t *testing.T) {
+// TestTheFirstTokenSaysWhereItCameFrom checks the open state: anyone who
+// reaches an open miner may create the first token, because the miner ships
+// open. The log names the address that did it, so the operator can tell whether
+// it was them, and revoke a token they did not create.
+func TestTheFirstTokenSaysWhereItCameFrom(t *testing.T) {
 	client := tests.New(t)
+	service := services.From(client.Context()).Miner
 
-	stranger := client.WithIP("203.0.113.7")
-	stranger.PostJSON("/api/tokens", map[string]string{"name": "takeover"}).AssertForbidden()
-
-	local := client.WithIP("127.0.0.1")
-	local.PostJSON("/api/tokens", map[string]string{"name": "owner"}).AssertCreated().
+	client.WithIP("203.0.113.7").
+		PostJSON("/api/tokens", map[string]string{"name": "owner"}).
+		AssertCreated().
 		AssertJSONPath("token.role", models.RoleAdmin)
+
+	found := false
+	for _, entry := range service.SystemLog().Entries(0, 0) {
+		if entry.Level == "WARNING" && strings.Contains(entry.Message, "the first token was created from 203.0.113.7") {
+			found = true
+		}
+	}
+
+	if !found {
+		t.Error("the log does not name the address that created the first token")
+	}
 }
 
 // TestATrustedProxyNamesTheClient checks the address the guard counts and logs.

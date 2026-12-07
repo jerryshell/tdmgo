@@ -44,21 +44,25 @@ func Options() laravel.Options {
 			Health: "/up",
 		},
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
-			// The miner is reached from the local machine and from the LAN,
-			// so accept common local hosts in addition to APP_URL.
-			hosts := strings.TrimPrefix(strings.TrimPrefix(cfg.App.URL, "http://"), "https://")
-			if host, _, ok := strings.Cut(hosts, ":"); ok {
-				hosts = host
-			}
-
 			// The framework strips the forwarded headers from a peer that is
 			// not in this list, so both it and the guard read the client
 			// address from the same trust decision.
 			m.Proxies = access.TrustedProxies()
 
-			m.Replace(middleware.TrustHosts{Hosts: []string{
-				"localhost", "127.0.0.1", "::1", hosts, "*." + hosts,
-			}})
+			// An install with no APP_URL answers whatever address the operator
+			// opens, such as the LAN address of the machine. A named address
+			// narrows this to itself, its subdomains, and loopback.
+			hosts := []string{"*"}
+			if cfg.App.URL != DefaultAppURL {
+				name := strings.TrimPrefix(strings.TrimPrefix(cfg.App.URL, "http://"), "https://")
+				if host, _, ok := strings.Cut(name, ":"); ok {
+					name = host
+				}
+
+				hosts = []string{"localhost", "127.0.0.1", "::1", name, "*." + name}
+			}
+
+			m.Replace(middleware.TrustHosts{Hosts: hosts})
 
 			// JSON pages are polled and large, so gzip them for every route.
 			m.Global.Append(compress.Middleware{})
@@ -128,13 +132,12 @@ func runMiner(ctx context.Context) error {
 		)
 	}
 
-	// An open miner on a reachable address is the one state a stranger can take
-	// over, so the log says so at every boot.
+	// An open miner is the one state anyone who reaches it can take over, so the
+	// log says so at every boot.
 	if !access.Any(ctx) {
-		if host := config.From(ctx).Server.Host; host != "127.0.0.1" && host != "::1" && host != "localhost" {
-			services.From(ctx).Miner.SystemLog().Warn(
-				"the miner is open: no access token exists and it listens on %s; create the first token from this machine", host)
-		}
+		services.From(ctx).Miner.SystemLog().Warn(
+			"the miner is open: no access token exists, so anyone who reaches %s:%d can change it; open Access and create one",
+			config.From(ctx).Server.Host, config.From(ctx).Server.Port)
 	}
 
 	services.From(ctx).Miner.Start(ctx)

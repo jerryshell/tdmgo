@@ -11,11 +11,9 @@ import { toast } from '@ui-sdk/react/toast';
 
 import {
     ActionButton,
-    Badge,
     FormField,
     Icon,
     RoleBadge,
-    Spinner,
     cardBody,
     cardHead,
     cardRow,
@@ -140,11 +138,16 @@ export default function AccessPanel() {
 
     return (
         <div>
-            <div className={`flex flex-wrap items-center gap-x-2 ${cardHead}`}>
-                <Badge tone={known ? (list.length > 0 ? 'success' : 'warn') : 'neutral'}>
-                    {known ? list.length > 0 ? t('access.enabled') : t('access.open') : <Spinner className="size-3" />}
-                </Badge>
-            </div>
+            {/* The state is said once, and only when it is worth saying. A
+                badge repeating "sign-in required" sits above a list that is
+                the proof of it; the case a reader has to be told about is an
+                open page, and that is a sentence, not a label. */}
+            {known && list.length === 0 ? (
+                <p className={`flex items-start gap-2 border-b border-line-soft text-sm text-warn-ink ${cardHead}`}>
+                    <Icon name="alert" className="mt-0.5 size-4 shrink-0" />
+                    {t('access.open')}
+                </p>
+            ) : null}
 
             <div className={`grid grid-cols-1 gap-4 sm:grid-cols-[1fr_auto_auto] sm:items-end ${cardBody}`}>
                 <FormField id="token-name" label={t('access.name')} className="min-w-0">

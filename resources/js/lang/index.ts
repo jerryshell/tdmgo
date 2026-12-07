@@ -96,7 +96,6 @@ export const en = {
     'access.section': 'Access',
     'access.sectionHint':
         'Once a token exists, it is the only way in. An admin token can operate the miner, a guest token can only watch.',
-    'access.enabled': 'Sign-in required',
     'access.open': 'No sign-in yet: anyone who reaches this miner can open it',
     'access.name': 'Label',
     'access.namePlaceholder': 'Phone',
@@ -382,7 +381,6 @@ export const zhCN: Dictionary = {
     'access.howto': '请向本程序的管理员索取访问 token。',
     'access.section': '访问',
     'access.sectionHint': '有 token 之后，就只能用 token 进入。管理员 token 可以操作，游客 token 只能查看。',
-    'access.enabled': '需要登录',
     'access.open': '尚未设置登录：能访问到本程序的人都能打开它',
     'access.name': '名称',
     'access.namePlaceholder': '手机',

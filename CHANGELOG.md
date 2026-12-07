@@ -18,6 +18,7 @@ What changed in each release, in the words a person reads before upgrading. The 
 - Deleting an account revokes its token at Twitch, so the session ends instead of the credential living on in a backup. A failed revoke is logged and does not block the delete.
 - Deleting the last account says what that means: the miner goes back to the setup it ships in. It used to promise that the oldest remaining account would become the default, with no account left to take it.
 - With no account, the header and the command palette offer only the account page. Every other section is scoped to an account and sends a visitor without one there anyway, and the mining actions had nothing to act on.
+- The Access panel says a miner is open only when it is: one warning line inside the card, instead of a badge above an empty head that read "sign-in required" to everyone who could already see the token list.
 - The account summary reads with one separator. It drew the one in its own words and a second from the page, so a Chinese reader saw `挂机·新账号`.
 
 ## v0.4.2

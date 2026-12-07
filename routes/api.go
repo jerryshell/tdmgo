@@ -28,10 +28,6 @@ func API(route *routing.Router, cfg *config.Config) {
 	route.Post("/accounts/{account}/miner/stop", api.AccountStop)
 	route.Post("/accounts/{account}/miner/refresh", api.AccountRefresh)
 
-	route.Post("/accounts/{account}/device", api.AccountStartDeviceLogin)
-	route.Get("/accounts/{account}/device", api.AccountDeviceLoginState)
-	route.Delete("/accounts/{account}/device", api.AccountCancelDeviceLogin)
-
 	route.Get("/status", api.ShowStatus)
 	route.Get("/campaigns", api.Campaigns)
 	route.Get("/games", api.Games)
@@ -52,8 +48,5 @@ func API(route *routing.Router, cfg *config.Config) {
 
 	route.Post("/cookies", api.Cookies)
 
-	route.Post("/login/device", api.StartDeviceLogin)
-	route.Get("/login/device", api.DeviceLoginState)
-	route.Delete("/login/device", api.CancelDeviceLogin)
 	route.Post("/logout", api.Logout)
 }

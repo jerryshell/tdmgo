@@ -2,6 +2,12 @@
 
 What changed in each release, in the words a person reads before upgrading. The release workflow prints the section for a tag as that release's notes, so a tag without a section here fails its build.
 
+## v0.4.4
+
+- Signing in with Twitch works again. Twitch's device-code grant is issued only to its mobile web client, and GraphQL refuses the token that grant returns, so the flow could never sign an account in. The Setting page now opens Twitch's login page in a browser, and the sign-in takes the address it lands on, which carries a token GraphQL accepts.
+- The sign-in field accepts a bare access token, that address, or a cookie jar.
+- The database, the API and the page stop offering the device-code endpoints.
+
 ## v0.4.3
 
 - The dashboard button now stops and starts mining, and a stopped account stays stopped after a restart. The stop is stored beside the account's settings; the start clears it.

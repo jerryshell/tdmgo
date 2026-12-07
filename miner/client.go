@@ -47,10 +47,9 @@ type Client struct {
 	gqlURL      string
 	usherURL    string
 
-	// OAuth endpoints for the device login and the token revoke.
-	DeviceCodeURL string
-	TokenURL      string
-	RevokeURL     string
+	// OAuth endpoints for the token revoke.
+	TokenURL  string
+	RevokeURL string
 
 	identity Identity
 }
@@ -125,23 +124,25 @@ func NewClient(token string, opts ClientOptions) *Client {
 		gqlURL:       "https://gql.twitch.tv/gql",
 		usherURL:     "https://usher.ttvnw.net/api/channel/hls/",
 
-		DeviceCodeURL: "https://id.twitch.tv/oauth2/device",
-		TokenURL:      "https://id.twitch.tv/oauth2/token",
-		RevokeURL:     "https://id.twitch.tv/oauth2/revoke",
+		TokenURL:  "https://id.twitch.tv/oauth2/token",
+		RevokeURL: "https://id.twitch.tv/oauth2/revoke",
 	}
 }
 
-// firstPartyClients are the Twitch clients whose tokens this miner accepts. A
-// token is a bearer credential: Twitch honours it in GraphQL whatever client
-// minted it, so the choice only decides which app the person signed in with.
-// The web client and the Android app are here beside the two this miner asks
-// with, because a pasted jar came from one of them.
-const webClientID = "kimne78kx3ncx6brgo4mv6wki5h1ko"
+// The first-party clients whose tokens this miner accepts. Twitch mints a
+// token for the client a person signs in with, and the miner asks GraphQL as
+// the Android app, so a token from any of them is welcome.
+const (
+	// webClientID is the browser client a sign-in on twitch.tv comes from.
+	webClientID = "kimne78kx3ncx6brgo4mv6wki5h1ko"
+	// mobileWebClientID is the mobile browser client.
+	mobileWebClientID = "r8s4dac0uhzifbpu9sjdiwzctle17ff"
+)
 
 var firstPartyClients = map[string]bool{
-	DefaultClientID: true, // the Android app, which GraphQL asks as
-	deviceClientID:  true, // the mobile web client, which the device login asks as
-	webClientID:     true, // the web client, which a pasted jar comes from
+	DefaultClientID:   true, // the Android app, which GraphQL asks as
+	webClientID:       true, // the browser client
+	mobileWebClientID: true, // the mobile browser client
 }
 
 // NewDeviceID returns a fresh device ID. The application persists the first
@@ -253,9 +254,8 @@ func (c *Client) Validate(ctx context.Context) (Identity, error) {
 		return Identity{}, fmt.Errorf("decode validate response: %w", err)
 	}
 
-	// Twitch accepts a token from any first-party client, whatever client asks
-	// for it. The device login mints its token with the mobile web client while
-	// GraphQL asks with the Android one, so comparing against a single id
+	// Twitch mints a token for the client a person signs in with, and the
+	// miner asks GraphQL as the Android app. Comparing against a single id
 	// refused a token the person had just been granted.
 	if !firstPartyClients[identity.ClientID] {
 		return Identity{}, fmt.Errorf("%w: client %q is not a Twitch client", ErrInvalidToken, identity.ClientID)

@@ -77,10 +77,7 @@ type Service struct {
 	deviceID string
 	deviceMu sync.Mutex
 
-	// login is the device-code login in flight, nil once it settles. It is
-	// global: one flow at a time, and it signs in the account it started for.
-	login       *loginFlow
-	loginMu     sync.Mutex
+	// loginClient builds a client for a token; tests replace it.
 	loginClient func(token, deviceID string) *miner.Client
 
 	// events is the system log stream (account 0).
@@ -638,9 +635,6 @@ func (s *Service) SetRecordHook(hook func(ctx context.Context, accountID int64, 
 
 // SetLoginClientFactory replaces the client the login flow builds, for tests.
 func (s *Service) SetLoginClientFactory(factory func(token, deviceID string) *miner.Client) {
-	s.loginMu.Lock()
-	defer s.loginMu.Unlock()
-
 	s.loginClient = factory
 }
 

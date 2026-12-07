@@ -727,46 +727,6 @@ func LogStream(r *web.Request) *web.Response {
 	return response
 }
 
-// StartDeviceLogin begins the Twitch device login: the person opens the
-// verification page and enters the code the interface shows.
-func StartDeviceLogin(r *web.Request) *web.Response {
-	id, err := resolveAccount(r)
-	if err != nil {
-		return web.Abortf(http.StatusNotFound, "%s", err.Error())
-	}
-
-	state, _ := services.From(r).Miner.StartDeviceLogin(r, id)
-
-	// One shape for the caller: the state carries its own status and reason.
-	return web.JSON(state)
-}
-
-// DeviceLoginState reports the device login flow's progress.
-func DeviceLoginState(r *web.Request) *web.Response {
-	if !access.CanWrite(access.IdentityOf(r)) {
-		return web.Abortf(http.StatusForbidden, "%s", "only an admin can read the device code")
-	}
-
-	id, response, ok := accountOr404(r)
-	if !ok {
-		return response
-	}
-
-	return web.JSON(services.From(r).Miner.DeviceLogin(r, id))
-}
-
-// CancelDeviceLogin stops waiting for the person to enter the code.
-func CancelDeviceLogin(r *web.Request) *web.Response {
-	id, response, ok := accountOr404(r)
-	if !ok {
-		return response
-	}
-
-	services.From(r).Miner.CancelDeviceLogin(r, id)
-
-	return web.JSON(map[string]any{"status": "idle"})
-}
-
 // Logout revokes the account's token and removes its cookie jar.
 func Logout(r *web.Request) *web.Response {
 	id, response, ok := accountOr404(r)
@@ -864,44 +824,6 @@ func AccountRefresh(r *web.Request) *web.Response {
 	}
 
 	return refreshAccount(r, account.ID)
-}
-
-// AccountStartDeviceLogin begins the device login for the account in the path.
-func AccountStartDeviceLogin(r *web.Request) *web.Response {
-	account, err := model.FromRoute[models.Account](r, "account")
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	state, _ := services.From(r).Miner.StartDeviceLogin(r, account.ID)
-
-	return web.JSON(state)
-}
-
-// AccountDeviceLoginState reports the account's device login flow.
-func AccountDeviceLoginState(r *web.Request) *web.Response {
-	if !access.CanWrite(access.IdentityOf(r)) {
-		return web.Abortf(http.StatusForbidden, "%s", "only an admin can read the device code")
-	}
-
-	account, err := model.FromRoute[models.Account](r, "account")
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	return web.JSON(services.From(r).Miner.DeviceLogin(r, account.ID))
-}
-
-// AccountCancelDeviceLogin stops the account's device login flow.
-func AccountCancelDeviceLogin(r *web.Request) *web.Response {
-	account, err := model.FromRoute[models.Account](r, "account")
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	services.From(r).Miner.CancelDeviceLogin(r, account.ID)
-
-	return web.JSON(map[string]any{"status": "idle"})
 }
 
 // cookieBytes reads a cookie jar from an upload, the "cookie" field, or the

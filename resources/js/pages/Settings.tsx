@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { confirm } from '@ui-sdk/react/alert-dialog';
 import { Avatar, AvatarFallback } from '@ui-sdk/react/avatar';
-import { Button } from '@ui-sdk/react/button';
 import { Field, FieldDescription, FieldLabel } from '@ui-sdk/react/field';
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible';
 import { FileInput, FileInputTrigger } from '@ui-sdk/react/file-input';
@@ -32,6 +31,7 @@ import {
     cardBody,
     field,
     pageStack,
+    primaryButton,
     rowTitle,
     secondaryButton,
     segmented,
@@ -40,7 +40,7 @@ import {
     textarea,
 } from '../components/ui';
 import { useAccess } from '../lib/access';
-import { api, type DeviceLoginState, type Settings as SettingsValue } from '../lib/api';
+import { api, type Settings as SettingsValue } from '../lib/api';
 
 interface Props {
     settings: SettingsValue;
@@ -138,11 +138,13 @@ function Stepper({
 }
 
 export default function Settings({ settings: initial, login, jar, state }: Props) {
+    // The sign-in link the server builds: the browser opens it, and the address
+    // it lands on carries the token this page asks for.
+    const { twitch_login_url: loginURL } = usePage().props as unknown as { twitch_login_url: string };
     const [settings, setSettings] = useState<SettingsValue>(initial);
     const [failure, setFailure] = useState('');
     const [jarText, setJarText] = useState('');
     const [jarOpen, setJarOpen] = useState(false);
-    const [deviceLogin, setDeviceLogin] = useState<DeviceLoginState | null>(null);
     // The server normalizes what it stores, and an address that is still being
     // typed is not a URL. Following that echo would wipe the field under the
     // person typing it, so the field keeps its own text while it has focus.
@@ -257,26 +259,6 @@ export default function Settings({ settings: initial, login, jar, state }: Props
         await upload(await file.text());
     };
 
-    const startLogin = async () => {
-        setFailure('');
-
-        try {
-            setDeviceLogin(await api.startDeviceLogin());
-        } catch (problem) {
-            setFailure(
-                problem instanceof Error && problem.message !== '' ? problem.message : t('settings.loginFailed'),
-            );
-        }
-    };
-
-    const cancelLogin = async () => {
-        try {
-            await api.cancelDeviceLogin();
-        } finally {
-            setDeviceLogin(null);
-        }
-    };
-
     const signOut = async () => {
         if (
             !(await confirm({
@@ -301,37 +283,6 @@ export default function Settings({ settings: initial, login, jar, state }: Props
             );
         }
     };
-
-    // While the code is waiting on Twitch, follow the flow until it settles.
-    useEffect(() => {
-        if (!deviceLogin || deviceLogin.status === 'idle') {
-            return;
-        }
-
-        if (deviceLogin.status === 'done') {
-            toast.success(t('settings.signedInAs', { login: deviceLogin.login ?? t('common.none') }));
-            setDeviceLogin(null);
-            router.reload();
-
-            return;
-        }
-
-        // A refusal stays on screen next to the button that caused it, so the
-        // reason and the way around it are in the same place.
-        if (deviceLogin.status === 'error') {
-            return;
-        }
-
-        const timer = window.setInterval(async () => {
-            try {
-                setDeviceLogin(await api.deviceLogin());
-            } catch {
-                /* a failed poll keeps the flow on screen */
-            }
-        }, 2000);
-
-        return () => window.clearInterval(timer);
-    }, [deviceLogin, t]);
 
     return (
         <AppShell title={t('settings.title')}>
@@ -388,17 +339,16 @@ export default function Settings({ settings: initial, login, jar, state }: Props
                                         onClick={() => signOut()}
                                     />
                                 ) : (
-                                    <ActionButton
-                                        variant="primary"
-                                        className="w-full sm:w-auto"
-                                        icon="externalLink"
-                                        label={t('settings.loginWithTwitch')}
-                                        busyLabel={t('settings.loginStarting')}
+                                    <a
+                                        href={loginURL}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className={`${primaryButton} w-full sm:w-auto`}
                                         title={canWrite ? undefined : t('common.readOnly')}
-                                        disabled={!canWrite}
-                                        focusableWhenDisabled
-                                        onClick={() => startLogin()}
-                                    />
+                                    >
+                                        <Icon name="externalLink" className="mr-1.5 inline size-3.5 align-[-2px]" />
+                                        {t('settings.loginWithTwitch')}
+                                    </a>
                                 )}
                             </div>
 
@@ -462,47 +412,6 @@ export default function Settings({ settings: initial, login, jar, state }: Props
                                 </Collapsible>
                             ) : null}
                         </div>
-
-                        {/* Twitch refused the flow: say so, and point at the jar. */}
-                        {deviceLogin?.status === 'error' ? (
-                            <div className={`border-t border-line-soft ${cardBody}`}>
-                                {/* The reason travels with the state, so a code
-                                    that expired and a refusal read apart. */}
-                                <Notice tone="error">
-                                    {deviceLogin.error
-                                        ? `${t('settings.loginRefused')} ${deviceLogin.error}`
-                                        : t('settings.loginRefused')}
-                                </Notice>
-                            </div>
-                        ) : null}
-
-                        {/* The code is the whole answer while Twitch waits for it. */}
-                        {deviceLogin?.status === 'pending' ? (
-                            <div className={`border-t border-line-soft ${cardBody}`}>
-                                <p className="text-[11px] font-semibold tracking-[0.14em] text-ink-faint uppercase">
-                                    {t('settings.loginCodeLabel')}
-                                </p>
-                                <p className="mt-2 font-mono text-2xl font-semibold tracking-[0.2em] text-ink">
-                                    {deviceLogin.user_code}
-                                </p>
-                                <p className="mt-2 text-xs text-ink-soft">{t('settings.loginCodeHint')}</p>
-
-                                <div className="mt-4 flex flex-wrap gap-2">
-                                    <a
-                                        href={deviceLogin.verification_uri}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className={secondaryButton}
-                                    >
-                                        <Icon name="externalLink" className="mr-1.5 inline size-3.5 align-[-2px]" />
-                                        {t('settings.loginOpen')}
-                                    </a>
-                                    <Button className={secondaryButton} onClick={cancelLogin}>
-                                        {t('settings.cancelLogin')}
-                                    </Button>
-                                </div>
-                            </div>
-                        ) : null}
                     </Card>
                 </Section>
 

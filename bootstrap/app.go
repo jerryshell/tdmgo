@@ -162,10 +162,11 @@ func share(r *web.Request) (inertia.Props, error) {
 
 	// The account summaries feed the switcher and the dashboard strip.
 	return inertia.Props{
-		"name":     config.From(r).App.Name,
-		"access":   access.Shared(r),
-		"status":   r.Session().Get("status"),
-		"language": language,
-		"accounts": service.Overview(r),
+		"twitch_login_url": miner.TwitchLoginURL(),
+		"name":             config.From(r).App.Name,
+		"access":           access.Shared(r),
+		"status":           r.Session().Get("status"),
+		"language":         language,
+		"accounts":         service.Overview(r),
 	}, nil
 }

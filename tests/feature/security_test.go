@@ -1,7 +1,6 @@
 package feature_test
 
 import (
-	"strconv"
 	"strings"
 	"testing"
 
@@ -56,9 +55,8 @@ func TestARefusalForgesNoLogLine(t *testing.T) {
 	}
 }
 
-// TestAGuestReadsNoCredentials checks the two places a guest could learn a
-// secret: the proxy password in the settings, and a device code that links a
-// Twitch account to this slot.
+// TestAGuestReadsNoCredentials checks the place a guest could learn a secret:
+// the proxy password in the settings.
 func TestAGuestReadsNoCredentials(t *testing.T) {
 	client := tests.New(t)
 	other := secondAccount(t, client, "guarded")
@@ -78,8 +76,6 @@ func TestAGuestReadsNoCredentials(t *testing.T) {
 	}
 
 	guest := client.WithToken(guestPlain)
-	guest.GetJSON("/api/accounts/" + strconv.FormatInt(other.ID, 10) + "/device").AssertForbidden()
-
 	guest.GetJSON("/api/settings").
 		AssertOK().
 		AssertJSONPathWhere("proxy", func(proxy string) bool { return !strings.Contains(proxy, "secret") })
@@ -91,6 +87,7 @@ func TestAGuestReadsNoCredentials(t *testing.T) {
 		AssertJSONPathWhere("proxy", func(proxy string) bool { return strings.Contains(proxy, "secret") })
 
 	_ = admin
+	_ = other
 }
 
 // TestTheFirstTokenSaysWhereItCameFrom checks the open state: anyone who

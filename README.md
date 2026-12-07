@@ -33,7 +33,7 @@ Each archive holds the binary, the built interface in `public/`, `.env.example`,
 
 ## What it does
 
-- Signs in with the Twitch device-code flow, so no password reaches the server.
+- Signs in with a token copied from a browser sign-in, so no password reaches the server.
 - Ranks campaigns by end time or by lowest availability, and mines only the games in your priority list when you ask for that.
 - Watches a live channel per campaign and claims drops as Twitch issues them.
 - Runs several accounts at once, each with its own jar, settings and engine.

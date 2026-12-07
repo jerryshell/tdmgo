@@ -129,7 +129,6 @@ func (s *Service) DeleteAccount(ctx context.Context, accountID int64) error {
 		rt.stop()
 	}
 
-	s.cancelLoginFor(accountID)
 	s.events.Info("account %d (%s) deleted", account.ID, account.Name)
 
 	err = db.Transaction(ctx, func(ctx context.Context) error {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -21,7 +22,7 @@ func TestRevokeTriesTheClientThatMintedTheToken(t *testing.T) {
 		client := r.PostFormValue("client_id")
 		tried = append(tried, client)
 
-		if client != deviceClientID {
+		if client != mobileWebClientID {
 			w.WriteHeader(http.StatusBadRequest)
 
 			return
@@ -38,7 +39,26 @@ func TestRevokeTriesTheClientThatMintedTheToken(t *testing.T) {
 		t.Fatalf("RevokeToken() error = %v", err)
 	}
 
-	if len(tried) != 1 || tried[0] != deviceClientID {
+	if len(tried) != 1 || tried[0] != mobileWebClientID {
 		t.Fatalf("tried clients %v, want the device client alone", tried)
+	}
+}
+
+// TestTwitchLoginURLCarriesTheClientAndTheTokenRedirect checks the address the
+// page opens. The client id is the one GraphQL asks as, and the redirect is the
+// one that leaves the token where a person can copy it.
+func TestTwitchLoginURLCarriesTheClientAndTheTokenRedirect(t *testing.T) {
+	t.Parallel()
+
+	login := TwitchLoginURL()
+
+	for _, want := range []string{
+		"https://www.twitch.tv/login?client_id=" + DefaultClientID,
+		"redirect_params=",
+		"response_type%3Dtoken",
+	} {
+		if !strings.Contains(login, want) {
+			t.Errorf("TwitchLoginURL() = %q, want it to contain %q", login, want)
+		}
 	}
 }

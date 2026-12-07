@@ -645,3 +645,27 @@ func TestRevokeTokenAsksTwitchToInvalidateIt(t *testing.T) {
 		t.Fatalf("revoke request = %s, want the token in the form", body)
 	}
 }
+
+// TestValidateAcceptsTheDeviceClient checks the case the sign-in flow creates:
+// the device grant mints its token with the mobile web client, while GraphQL
+// asks with the Android one. Both are Twitch clients, so both are welcome.
+func TestValidateAcceptsTheDeviceClient(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"user_id": "1", "login": "someone", "client_id": "r8s4dac0uhzifbpu9sjdiwzctle17ff"}`))
+	}))
+	defer server.Close()
+
+	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
+	client.ValidateURL = server.URL
+
+	identity, err := client.Validate(context.Background())
+	if err != nil {
+		t.Fatalf("Validate() error = %v", err)
+	}
+
+	if identity.Login != "someone" {
+		t.Fatalf("Login = %q, want someone", identity.Login)
+	}
+}

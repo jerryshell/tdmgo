@@ -116,6 +116,7 @@ func (s *Service) pollDeviceLogin(ctx context.Context, accountID int64, deviceID
 
 			return
 		case errors.Is(err, miner.ErrDeviceCodeExpired), errors.Is(err, miner.ErrDeviceCodeDenied):
+			s.logTo(accountID, miner.LevelWarn, "device login failed: %s", err.Error())
 			s.setLoginState(DeviceLoginState{Status: LoginError, Error: err.Error()})
 
 			return
@@ -137,12 +138,14 @@ func (s *Service) finishDeviceLogin(ctx context.Context, accountID int64, device
 	cancel()
 
 	if err != nil {
+		s.logTo(accountID, miner.LevelError, "device login failed: the code was granted but the token is refused: %s", err.Error())
 		s.setLoginState(DeviceLoginState{Status: LoginError, Error: err.Error()})
 
 		return
 	}
 
 	if err := s.storeJar(ctx, accountID, miner.AuthTokenJar(token)); err != nil {
+		s.logTo(accountID, miner.LevelError, "device login failed: the jar could not be stored: %s", err.Error())
 		s.setLoginState(DeviceLoginState{Status: LoginError, Error: err.Error()})
 
 		return

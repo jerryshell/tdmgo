@@ -131,6 +131,19 @@ func NewClient(token string, opts ClientOptions) *Client {
 	}
 }
 
+// firstPartyClients are the Twitch clients whose tokens this miner accepts. A
+// token is a bearer credential: Twitch honours it in GraphQL whatever client
+// minted it, so the choice only decides which app the person signed in with.
+// The web client and the Android app are here beside the two this miner asks
+// with, because a pasted jar came from one of them.
+const webClientID = "kimne78kx3ncx6brgo4mv6wki5h1ko"
+
+var firstPartyClients = map[string]bool{
+	DefaultClientID: true, // the Android app, which GraphQL asks as
+	deviceClientID:  true, // the mobile web client, which the device login asks as
+	webClientID:     true, // the web client, which a pasted jar comes from
+}
+
 // NewDeviceID returns a fresh device ID. The application persists the first
 // one, so Twitch keeps seeing the same device across restarts.
 func NewDeviceID() string {
@@ -240,8 +253,12 @@ func (c *Client) Validate(ctx context.Context) (Identity, error) {
 		return Identity{}, fmt.Errorf("decode validate response: %w", err)
 	}
 
-	if identity.ClientID != c.clientID {
-		return Identity{}, fmt.Errorf("%w: client id does not match %s", ErrInvalidToken, c.clientID)
+	// Twitch accepts a token from any first-party client, whatever client asks
+	// for it. The device login mints its token with the mobile web client while
+	// GraphQL asks with the Android one, so comparing against a single id
+	// refused a token the person had just been granted.
+	if !firstPartyClients[identity.ClientID] {
+		return Identity{}, fmt.Errorf("%w: client %q is not a Twitch client", ErrInvalidToken, identity.ClientID)
 	}
 
 	if identity.UserID == "" {

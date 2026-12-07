@@ -466,7 +466,13 @@ export default function Settings({ settings: initial, login, jar, state }: Props
                         {/* Twitch refused the flow: say so, and point at the jar. */}
                         {deviceLogin?.status === 'error' ? (
                             <div className={`border-t border-line-soft ${cardBody}`}>
-                                <Notice tone="error">{t('settings.loginRefused')}</Notice>
+                                {/* The reason travels with the state, so a code
+                                    that expired and a refusal read apart. */}
+                                <Notice tone="error">
+                                    {deviceLogin.error
+                                        ? `${t('settings.loginRefused')} ${deviceLogin.error}`
+                                        : t('settings.loginRefused')}
+                                </Notice>
                             </div>
                         ) : null}
 

@@ -150,22 +150,36 @@ func (c *Client) PollDeviceCode(ctx context.Context, deviceCode string, interval
 
 // RevokeToken invalidates the account's token at Twitch, so a signed-out
 // session cannot be restored with it.
+//
+// Twitch matches a token to the client that minted it, and the token in the
+// jar may come from any first-party client: the device login asks with the
+// mobile web one, a pasted jar with the web one, and the miner's own requests
+// with the Android one. The revoke is tried with each of them until one is
+// accepted, so a sign-out really ends the session.
 func (c *Client) RevokeToken(ctx context.Context) error {
-	form := url.Values{
-		"client_id": {c.clientID},
-		"token":     {c.token},
+	var last error
+
+	for _, clientID := range []string{deviceClientID, DefaultClientID, webClientID} {
+		form := url.Values{
+			"client_id": {clientID},
+			"token":     {c.token},
+		}
+
+		_, status, err := c.doForm(ctx, c.RevokeURL, form)
+		if err != nil {
+			last = err
+
+			continue
+		}
+
+		if status == http.StatusOK {
+			return nil
+		}
+
+		last = fmt.Errorf("revoke token: unexpected status %d", status)
 	}
 
-	_, status, err := c.doForm(ctx, c.RevokeURL, form)
-	if err != nil {
-		return err
-	}
-
-	if status != http.StatusOK {
-		return fmt.Errorf("revoke token: unexpected status %d", status)
-	}
-
-	return nil
+	return last
 }
 
 // doDeviceForm posts a form as the client that holds the device grant. Twitch

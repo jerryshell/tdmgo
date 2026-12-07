@@ -1,8 +1,8 @@
 # TDM Go
 
-Twitch Drops miner in Go, with a web interface. It never downloads video. It
-sends the playlist requests that Twitch counts as watching, then claims the
-drops it earns.
+Twitch Drops miner written in Go, with a web interface. It never downloads the
+video: it sends the playlist requests that Twitch counts as watching, then
+claims the drops Twitch grants.
 
 A rewrite of [DevilXD/TwitchDropsMiner](https://github.com/DevilXD/TwitchDropsMiner)
 on [Laravel for Go](https://laravel.com/go/docs), with Inertia, React, SQLite
@@ -15,43 +15,42 @@ and [pm2](https://pm2.keymetrics.io).
 ## Compared with the Python miner
 
 [TwitchDropsMiner](https://github.com/DevilXD/TwitchDropsMiner) is a desktop
-application: it opens a window, wants a Python install and a graphical session,
-and keeps one account per copy.
+application: it opens a window, needs Python and a graphical session, and keeps
+one account per copy.
 
 TDM Go is built for the machine that has no screen.
 
 | | TwitchDropsMiner | TDM Go |
 | --- | --- | --- |
 | Interface | Desktop window | A web page, on a phone too |
-| Needs a display | Yes | No. It answers HTTP and nothing else |
+| Needs a display | Yes | No. It serves a web page |
 | Install | Python, dependencies, GUI toolchain | One binary and a SQLite file |
 | Several accounts | One per copy | All of them in one process |
 | Reach it from elsewhere | Screen sharing | A reverse proxy, with tokens |
 | Memory | A Python process and a GUI | About 40 MB, measured while mining |
 
-The last row is the one worth knowing before you pick a small server: this
-miner is a single Go process, so a 512 MB instance runs it with room to spare,
-next to whatever else lives there.
+The memory row matters when you pick a small server: the miner is one Go
+process, so it runs comfortably on 512 MB.
 
 ## Releases
 
-A tag is a release. Pushing `v1.2.3` builds five binaries (Linux amd64 and arm64,
-macOS Intel and Apple silicon, Windows amd64) and attaches them to a GitHub
-Release with notes taken from the commits.
+A tag is a release. Pushing `v1.2.3` builds five binaries (Linux amd64 and
+arm64, macOS Intel and Apple silicon, Windows amd64) and attaches them to a
+GitHub Release.
 
 Each archive holds the binary, the built interface in `public/`, `.env.example`,
-the README and the licence. Unpack it, keep `public/` beside the binary, and run
-the binary: the first start creates what it needs.
+the README and the licence. Unpack it and start the binary; the first start
+creates what it needs.
 
 ## What it does
 
 - Signs in with the Twitch device-code flow, so no password reaches the server.
-- Ranks campaigns by end time or by lowest availability, and can mine only the
-  games in your priority list.
+- Ranks campaigns by end time or by lowest availability, and mines only the
+  games in your priority list when you ask for that.
 - Watches a live channel per campaign and claims drops as Twitch issues them.
 - Runs several accounts at once, each with its own jar, settings and engine.
-- Shows progress, channels, claims and logs in English or Simplified Chinese,
-  on a phone.
+- Shows progress, channels, claims and logs on a phone, in English or
+  Simplified Chinese.
 
 ## Run it
 
@@ -107,8 +106,8 @@ log stream.
 
 ## Develop it
 
-Needs Go 1.27+ and Node.js 22.18+, 24.11+, or 26+. No display server, no Docker
-image.
+Needs Go 1.27+ and Node.js 22.18+, 24.11+ or 26+ (the versions Vite supports).
+No display server and no Docker image are needed.
 
 ```bash
 git clone git@github.com:jerryshell/tdmgo.git
@@ -118,13 +117,13 @@ npm run build          # or: npm run dev, which serves assets instead
 go run . serve
 ```
 
-A source checkout needs the same first start as a release: the database, the
-key and the schema appear by themselves. `go run . migrate` is there when you
-want to see the migrations report.
+A checkout starts the same way as a release: the database, the key and the
+schema appear on the first run. Run `go run . migrate` when you want to see the
+migrations report.
 
 Before a commit, in this order:
 
-| Command | It answers |
+| Command | What it checks |
 | --- | --- |
 | `npm run check` | Format, lint and type errors; `npm run check:fix` applies what it can |
 | `go vet ./...` | Go vet across every package |
@@ -143,8 +142,8 @@ By default the miner answers anyone who can reach it. That is fine on
 localhost and wrong on a domain. Open Settings, then Access, and create a
 token.
 
-The first token is always an admin token, and it signs the browser that
-created it in. Every later request needs a token, whatever the address.
+The first token is always an admin token, and it signs in the browser that
+created it. From then on, every request needs a token, from any address.
 
 | Role | Can do |
 | --- | --- |
@@ -152,9 +151,9 @@ created it in. Every later request needs a token, whatever the address.
 | Guest | Read every page. Change nothing |
 
 A token starts with `tdmgo_admin_` or `tdmgo_guest_`, so the role shows at a
-glance. Copy it when it appears: only a digest is stored, and the text is never
-shown again. A double click selects the whole token. Paste it on the page the
-miner sends you to, or send it as `Authorization: Bearer <token>` from a script.
+glance. Only an admin can read the list of tokens. A double click selects the
+whole text. Paste it on the sign-in page, or send it as
+`Authorization: Bearer <token>` from a script.
 
 Anyone without a valid token gets 401 on `/api/*` and a redirect to `/access`.
 A guest sending a change gets 403.
@@ -170,18 +169,18 @@ access blocked ip=203.0.113.7 failures=7
 ```
 
 `deploy/fail2ban/` holds a filter and a jail that match those lines. Copy them,
-point `logpath` at the miner's log, and reload fail2ban. The miner already
-answers 429 for ten minutes after six refusals from one address. The ban
-outlives that window.
+point `logpath` at the miner's log, and reload fail2ban. The miner answers 429
+for ten minutes after six refusals from one address; a fail2ban ban can last
+longer.
 
-Refusals reach the process log, which is the file the jail reads: pm2 keeps it
-in `~/.pm2/logs/tdmgo-error.log`.
+Refusals reach the process log, and that is the file the jail reads: pm2 keeps
+it in `~/.pm2/logs/tdmgo-error.log`.
 
-Behind a reverse proxy the miner takes the client address from
-`CF-Connecting-IP`, then `X-Forwarded-For`, then `X-Real-IP`, and only when the
-peer is local or on a private network. With Cloudflare in front, that first
-header is the one that names the person; `X-Real-IP` holds the edge address.
-Keep the miner reachable only through the proxy, and let the proxy set those
+Behind a reverse proxy the miner reads the client address from
+`CF-Connecting-IP`, then `X-Forwarded-For`, then `X-Real-IP`; it trusts those
+headers only when the peer is local or on a private network. With Cloudflare in
+front, the first header names the client and `X-Real-IP` holds the edge. Keep
+the miner reachable only through the proxy, and make sure the proxy sets those
 headers.
 
 ## Settings
@@ -193,28 +192,29 @@ headers.
 
 ## Data
 
-The SQLite database at `storage/database.sqlite` holds every cookie jar. The
-migration sets the file mode to `0600`, and every start tightens it again.
+The SQLite database at `storage/database.sqlite` holds every cookie jar. Its
+file mode is `0600`, and every start tightens it again.
 
 A cookie jar grants full access to a Twitch account. Never share the database
-file or a jar. Rotate the token in Twitch settings if one leaks. The token never
-reaches a log line, and `GET /api/diagnostics` reports the jar size and the
-miner state, never the jar contents.
+file or a jar. If a jar leaks, sign the account out in the miner, which revokes
+the token. A token never reaches a log line, and `GET /api/diagnostics` reports
+the jar size and the miner state, never its contents.
 
 ## Configuration
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
+| `SERVER_HOST` | `127.0.0.1` | Address to listen on; `0.0.0.0` accepts other machines |
 | `SERVER_PORT` | `8000` | HTTP port |
-| `APP_URL` | `http://localhost:8000` | Address you open; other hosts get `400` |
+| `APP_URL` | `http://localhost:8000` | The address you open; another host gets `400` |
 | `DATABASE_URL` | `sqlite:storage/database.sqlite` | Database file |
 | `TDMGO_PROXY` | empty | Proxy for Twitch traffic until Settings holds one |
-| `APP_ENV`, `APP_DEBUG` | `local`, `true` | Set `production` and `false` on a server |
+| `APP_ENV`, `APP_DEBUG` | `local`, `true` | Use `production` and `false` on a server |
 
 ## API
 
 Every endpoint returns JSON under `/api`. Reads and miner actions accept
-`?account=ID` and default to the default account. Accounts are their own
+`?account=ID` and fall back to the default account. Accounts are their own
 resource at `/api/accounts`. Start at `/api/status`.
 
 ## Troubleshooting
@@ -228,7 +228,7 @@ resource at `/api/accounts`. Start at `/api/status`.
   architecture. Compare `uname -m` with the table above. Stop the wrong process
   with `pm2 delete tdmgo` before starting the right one, or pm2 keeps the old
   path.
-- Otherwise: start a bug report from `/api/diagnostics` and the Logs page.
+- Otherwise: attach `/api/diagnostics` and the Logs page to a bug report.
 
 Miner rules, architecture and invariants live in
 [AGENTS.md](https://github.com/jerryshell/tdmgo/blob/main/AGENTS.md).

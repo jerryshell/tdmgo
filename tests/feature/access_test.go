@@ -64,6 +64,10 @@ func TestAGuestReadsAndCannotWrite(t *testing.T) {
 	guest.PostJSON("/api/accounts", map[string]string{"name": "blocked"}).AssertForbidden()
 
 	// Settings are a write too, which is why the interface keeps its controls
+	// A token's text is a credential: the list is what an admin reads it from,
+	// so a guest who could read it would sign in as an admin.
+	guest.GetJSON("/api/tokens").AssertForbidden()
+
 	// still for a guest instead of letting them fail.
 	guest.PutJSON("/api/settings", map[string]string{"priority_mode": "ending_soonest"}).AssertForbidden()
 }

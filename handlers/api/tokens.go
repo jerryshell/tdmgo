@@ -11,8 +11,13 @@ import (
 	"app/models"
 )
 
-// Tokens lists every access token, without any secret.
+// Tokens lists every access token. A token's text is a credential: a guest who
+// could read the list would sign in as an admin, so the list is admin-only.
 func Tokens(r *web.Request) *web.Response {
+	if access.IdentityOf(r).Role != access.RoleAdmin {
+		return web.Abortf(http.StatusForbidden, "%s", "only an admin can read the access tokens")
+	}
+
 	tokens, err := access.List(r)
 	if err != nil {
 		return web.Fail(err)

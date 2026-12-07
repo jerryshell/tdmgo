@@ -10,8 +10,7 @@ whatever the proxy is:
 - The public name is in `APP_URL`, because `TrustHosts` trusts only that host
   and `localhost`. Otherwise every page is a 400.
 - The proxy sets `X-Forwarded-Proto`, so the app knows it is behind TLS.
-- The log stream keeps its connection, which needs the two proxy settings
-  below.
+- The log stream must stay open, which needs the two proxy settings below.
 
 ## Create the site
 
@@ -39,8 +38,8 @@ default, and let the proxy answer on ports 80 and 443.
 ## Keep the log stream open
 
 The Logs page holds one connection and reads events from it. A buffering proxy
-or a one-minute idle timeout turns that page into a slideshow. OpenResty's
-default is both, so add a file beside the proxy config:
+or a one-minute idle timeout makes that page update only every few seconds.
+OpenResty does both by default, so add a file beside the proxy config:
 
 `/opt/1panel/www/sites/<domain>/proxy/stream.conf`
 
@@ -89,15 +88,15 @@ Two places, pick one:
 
 Cloudflare names the client in `CF-Connecting-IP`, and leaves the proxy address
 in `X-Real-IP`. The miner reads them in that order, so a refusal names the
-person rather than the edge:
+client, not the edge:
 
 ```
 access denied ip=203.0.113.7 reason=invalid path=/api/status
 ```
 
-That order is only safe while the only way in is the proxy. Firewall the origin
+That order is safe only while the proxy is the only way in. Firewall the origin
 to Cloudflare's ranges, or keep the app on loopback and reach it through the
-proxy, so nobody can send a header of their own.
+proxy, so nobody can set those headers themselves.
 
 ## Check it
 
@@ -107,7 +106,7 @@ curl -s -o /dev/null -w '%{http_code}\n' https://tdm.example.com/access      # 2
 curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' https://tdm.example.com/   # 302 to /access
 ```
 
-A 400 on every page is `APP_URL` not matching the name you used.
+A 400 on every page means `APP_URL` does not match the name you used.
 
 The log stream answers at once and keeps answering:
 
@@ -130,5 +129,5 @@ sudo fail2ban-regex /home/<user>/.pm2/logs/tdmgo-error.log \
 ## Before the first visitor
 
 Create an access token under Settings, Access. The first one is an admin token
-and signs the browser that made it in. An instance without a token answers
-anyone who finds the name.
+and signs in the browser that made it. An instance without a token is open to
+anyone who finds the address.

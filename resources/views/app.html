@@ -1,12 +1,23 @@
 <!DOCTYPE html>
-<html lang="en">
+{{/*
+    The document's language is the language the page is in, so a screen reader
+    reads Chinese with a Chinese voice and the browser picks the right fallback
+    font. The root view only renders on a full page load, so a language chosen
+    in the interface later sets it again in `app.tsx`.
+*/}}
+<html lang="{{shared "lang"}}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="theme-color" content="#0a0a0a">
         <link rel="icon" type="image/png" href="/pickaxe.png">
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link rel="stylesheet" href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600|instrument-serif:400,400i">
+        {{/*
+            crossorigin is not decoration: a font file is fetched over a CORS
+            connection, so a preconnect without it opens a socket the font
+            download cannot reuse.
+        */}}
+        <link rel="preconnect" href="https://fonts.bunny.net" crossorigin>
+        <link rel="stylesheet" href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600&display=swap">
         {{viteReactRefresh}}
         {{vite "resources/js/app.tsx" (print "resources/js/pages/" .Component ".tsx")}}
         {{.Head}}

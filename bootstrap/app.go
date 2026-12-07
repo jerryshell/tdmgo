@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/db/sqlite"
 	"go.laravel.com/inertia"
 	"go.laravel.com/middleware"
+	"go.laravel.com/view"
 	"go.laravel.com/web"
 
 	"app/commands"
@@ -85,6 +86,11 @@ func Options() laravel.Options {
 
 			m.Web.Append(auth.Session[models.User]{})
 
+			// The root view names the page's language on the html element, so a
+			// screen reader and the browser's font fallback both read it. The
+			// value has to be on the request before inertia renders the page.
+			m.Web.Append(web.MiddlewareFunc(shareLanguage))
+
 			m.Web.Append(inertia.Middleware{
 				Share:     share,
 				ErrorPage: "Error",
@@ -148,17 +154,32 @@ func runMiner(ctx context.Context) error {
 	return nil
 }
 
+// pageLanguage is the interface language of one request. A reader's own choice,
+// kept in a cookie, wins over the stored setting: it needs no permission and it
+// follows the person, not the account. The rule is here once, so the page prop
+// and the html element cannot disagree.
+func pageLanguage(r *web.Request) string {
+	language := services.From(r).Miner.Language(r)
+	if cookie, err := r.Cookie(gate.LanguageCookie); err == nil && miner.KnownLanguage(cookie.Value) {
+		language = cookie.Value
+	}
+
+	return language
+}
+
+// shareLanguage puts the language on the request, where the root view reads it
+// for the html element's lang attribute. The value has to be there before
+// inertia renders the page.
+func shareLanguage(r *web.Request, next web.Next) *web.Response {
+	return next(view.Share(r, "lang", pageLanguage(r)))
+}
+
 func share(r *web.Request) (inertia.Props, error) {
 	service := services.From(r).Miner
 
 	// The language is shared with every page, so the interface can translate
-	// without each handler passing it along. A reader's own choice, kept in a
-	// cookie, wins over the stored setting: it needs no permission and it
-	// follows the person, not the account.
-	language := service.Language(r)
-	if cookie, err := r.Cookie(gate.LanguageCookie); err == nil && miner.KnownLanguage(cookie.Value) {
-		language = cookie.Value
-	}
+	// without each handler passing it along.
+	language := pageLanguage(r)
 
 	// The account summaries feed the switcher and the dashboard strip.
 	return inertia.Props{

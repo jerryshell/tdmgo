@@ -18,6 +18,7 @@ import {
     duration,
     pageStack,
     stamp,
+    useSectionLabel,
 } from '../components/ui';
 import { useT } from '../i18n';
 import { useAccess } from '../lib/access';
@@ -43,6 +44,7 @@ export default function Dashboard({ status: initial }: Props) {
     const [error, setError] = useState('');
     const t = useT();
     const { canWrite } = useAccess();
+    const sectionLabel = useSectionLabel();
 
     // A poll and a pressed button can answer out of order. The newest request
     // owns the screen, so an older snapshot never paints over a newer one.
@@ -197,9 +199,7 @@ export default function Dashboard({ status: initial }: Props) {
                     </div>
                     <div className="grid grid-cols-1 gap-px bg-line-soft sm:grid-cols-5">
                         <div className="min-w-0 bg-surface p-6 sm:col-span-2">
-                            <p className="text-[11px] font-semibold tracking-[0.14em] text-ink-faint uppercase">
-                                {t('common.state')}
-                            </p>
+                            <p className={sectionLabel}>{t('common.state')}</p>
                             <div className="mt-3 flex items-center gap-2">
                                 <StateChip state={status.state} />
                             </div>
@@ -211,17 +211,13 @@ export default function Dashboard({ status: initial }: Props) {
 
                             <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-line-soft pt-5">
                                 <div>
-                                    <dt className="text-[11px] tracking-[0.1em] text-ink-faint uppercase">
-                                        {t('dashboard.claimedToday')}
-                                    </dt>
+                                    <dt className={sectionLabel}>{t('dashboard.claimedToday')}</dt>
                                     <dd className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">
                                         {status.claimed_today}
                                     </dd>
                                 </div>
                                 <div>
-                                    <dt className="text-[11px] tracking-[0.1em] text-ink-faint uppercase">
-                                        {t('dashboard.claimedAll')}
-                                    </dt>
+                                    <dt className={sectionLabel}>{t('dashboard.claimedAll')}</dt>
                                     <dd className="mt-1 text-2xl font-semibold tracking-tight text-ink-soft tabular-nums">
                                         {status.claimed_total}
                                     </dd>
@@ -230,7 +226,7 @@ export default function Dashboard({ status: initial }: Props) {
                         </div>
 
                         <div className="min-w-0 bg-surface p-6 sm:col-span-3">
-                            <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.14em] text-ink-faint uppercase">
+                            <p className={`flex items-center gap-1.5 ${sectionLabel}`}>
                                 <Icon name="gift" className="size-3.5" />
                                 {t('dashboard.currentDrop')}
                             </p>

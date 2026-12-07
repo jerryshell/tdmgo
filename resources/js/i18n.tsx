@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, type ReactNode } from 'react';
 
 import { defaultLanguage, languageCodes, translate, type MessageKey } from './lang';
 
@@ -28,6 +28,17 @@ export function LanguageProvider({
     children: ReactNode;
 }) {
     const resolved = languageCodes.includes(language) ? language : defaultLanguage;
+
+    // The document element names the language the page is in, so a screen reader
+    // reads a Chinese page with a Chinese voice and the browser picks its
+    // fallback font for the right script. The root view writes it once on a full
+    // page load; a switch happens without asking the server for a page, so it is
+    // set here, in the one provider every page renders under. The sign-in page
+    // mounts its own provider, and that is why this belongs here and not in the
+    // app root.
+    useEffect(() => {
+        document.documentElement.lang = resolved;
+    }, [resolved]);
 
     return (
         <LanguageContext.Provider

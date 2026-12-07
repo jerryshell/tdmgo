@@ -10,7 +10,7 @@ import {
 } from '@ui-sdk/react/command';
 import { useEffect, useRef } from 'react';
 
-import { Icon } from './ui';
+import { Icon, useSectionLabel } from './ui';
 import { useLanguage } from '../i18n';
 import { useAccess } from '../lib/access';
 import { languages, type MessageKey } from '../lang';
@@ -41,6 +41,7 @@ export default function CommandPalette({
     withAccount: (href: string) => string;
 }) {
     const { t, language, setLanguage } = useLanguage();
+    const sectionLabel = useSectionLabel();
     const { canWrite, enabled: accessOn } = useAccess();
     const { accounts } = usePage().props as unknown as { accounts?: AccountSummary[] };
 
@@ -149,7 +150,7 @@ export default function CommandPalette({
                         </CommandEmpty>
 
                         <CommandGroup>
-                            <CommandGroupLabel className="px-2.5 py-1.5 text-[11px] font-semibold tracking-[0.12em] text-ink-faint uppercase">
+                            <CommandGroupLabel className={`px-2.5 py-1.5 ${sectionLabel}`}>
                                 {t('command.go')}
                             </CommandGroupLabel>
                             {places.map((item) => (
@@ -169,7 +170,7 @@ export default function CommandPalette({
                         {canWrite && hasAccount ? (
                             <>
                                 <CommandGroup>
-                                    <CommandGroupLabel className="px-2.5 py-1.5 text-[11px] font-semibold tracking-[0.12em] text-ink-faint uppercase">
+                                    <CommandGroupLabel className={`px-2.5 py-1.5 ${sectionLabel}`}>
                                         {t('command.actions')}
                                     </CommandGroupLabel>
                                     <CommandItem
@@ -202,7 +203,7 @@ export default function CommandPalette({
 
                         {accounts && accounts.length > 1 ? (
                             <CommandGroup>
-                                <CommandGroupLabel className="px-2.5 py-1.5 text-[11px] font-semibold tracking-[0.12em] text-ink-faint uppercase">
+                                <CommandGroupLabel className={`px-2.5 py-1.5 ${sectionLabel}`}>
                                     {t('command.accounts')}
                                 </CommandGroupLabel>
                                 {accounts.map((account) => (
@@ -220,7 +221,7 @@ export default function CommandPalette({
                         ) : null}
 
                         <CommandGroup>
-                            <CommandGroupLabel className="px-2.5 py-1.5 text-[11px] font-semibold tracking-[0.12em] text-ink-faint uppercase">
+                            <CommandGroupLabel className={`px-2.5 py-1.5 ${sectionLabel}`}>
                                 {t('common.language')}
                             </CommandGroupLabel>
                             {languages.map((item) => (

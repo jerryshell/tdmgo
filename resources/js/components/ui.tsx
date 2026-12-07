@@ -610,11 +610,23 @@ export function Section({
     );
 }
 
-/** A panel heading, a label above a surface with room for an aside. */
+/** The small all-caps label above a block, and the one place its treatment is
+ *  written. Letter spacing and capitals are how Latin text reads as a label;
+ *  Chinese has neither, so there the same classes only pull the two characters
+ *  of 频道 apart. The reader's language picks which one applies. */
+export function useSectionLabel(): string {
+    const { language } = useLanguage();
+
+    return language === 'en'
+        ? 'text-[11px] font-semibold tracking-[0.12em] text-ink-faint uppercase'
+        : 'text-[11px] font-semibold text-ink-faint';
+}
+
+/** SectionTitle is the label above a surface with room for an aside. */
 export function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
     return (
         <div className="mb-3 flex items-baseline justify-between gap-3">
-            <h2 className="text-[11px] font-semibold tracking-[0.14em] text-ink-faint uppercase">{children}</h2>
+            <h2 className={useSectionLabel()}>{children}</h2>
             {aside}
         </div>
     );

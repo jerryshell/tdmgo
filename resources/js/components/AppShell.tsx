@@ -4,7 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Drawer, DrawerBackdrop, DrawerClose, DrawerContent, DrawerTitle, DrawerTrigger } from '@ui-sdk/react/drawer';
 
 import CommandPalette from './CommandPalette';
-import { AccessBadge, Icon, LanguageSwitch, SiteFooter } from './ui';
+import { AccessBadge, Icon, LanguageSwitch, SiteFooter, useSectionLabel } from './ui';
 import { currentAccount } from '../lib/account';
 import type { AccountSummary } from '../lib/api';
 import { useT } from '../i18n';
@@ -58,6 +58,7 @@ export default function AppShell({ children, title }: Props) {
     const { url } = usePage();
     const { accounts } = usePage().props as unknown as SharedProps;
     const t = useT();
+    const sectionLabel = useSectionLabel();
     const current = url.split('?')[0];
     const selected = accountId(accounts);
     const [menuOpen, setMenuOpen] = useState(false);
@@ -184,9 +185,7 @@ export default function AppShell({ children, title }: Props) {
 
                                 {accounts.length > 1 ? (
                                     <div className="mt-4 border-t border-line-soft pt-4">
-                                        <p className="mb-1.5 text-[11px] font-semibold tracking-[0.14em] text-ink-faint uppercase">
-                                            {t('nav.accounts')}
-                                        </p>
+                                        <p className={`mb-1.5 ${sectionLabel}`}>{t('nav.accounts')}</p>
                                         <Select value={selected} onValueChange={(value) => value && switchTo(value)}>
                                             <SelectTrigger aria-label={t('nav.accounts')} className="w-full">
                                                 <SelectValue />
@@ -204,9 +203,7 @@ export default function AppShell({ children, title }: Props) {
 
                                 <div className="mt-4 space-y-4 border-t border-line-soft pt-4">
                                     <div>
-                                        <p className="mb-1.5 text-[11px] font-semibold tracking-[0.14em] text-ink-faint uppercase">
-                                            {t('common.language')}
-                                        </p>
+                                        <p className={`mb-1.5 ${sectionLabel}`}>{t('common.language')}</p>
                                         <LanguageSwitch className="w-fit" />
                                     </div>
                                     <AccessBadge className="w-fit" />

@@ -27,6 +27,7 @@ import {
     field,
     iconButton,
     pageStack,
+    useSectionLabel,
 } from '../components/ui';
 import { useT } from '../i18n';
 import { useAccess } from '../lib/access';
@@ -44,6 +45,7 @@ export default function Accounts({ accounts: initial }: Props) {
     const [renameValue, setRenameValue] = useState('');
     const t = useT();
     const { canWrite } = useAccess();
+    const sectionLabel = useSectionLabel();
 
     useEffect(() => {
         setAccounts(initial);
@@ -223,17 +225,13 @@ export default function Accounts({ accounts: initial }: Props) {
 
                                     <dl className="hidden shrink-0 items-baseline gap-6 sm:flex">
                                         <div className="text-right">
-                                            <dt className="text-[10px] tracking-[0.1em] text-ink-faint uppercase">
-                                                {t('accounts.now')}
-                                            </dt>
+                                            <dt className={sectionLabel}>{t('accounts.now')}</dt>
                                             <dd className="mt-0.5 max-w-32 truncate text-[13px] text-ink">
                                                 {account.game || account.campaign || t('common.none')}
                                             </dd>
                                         </div>
                                         <div className="text-right">
-                                            <dt className="text-[10px] tracking-[0.1em] text-ink-faint uppercase">
-                                                {t('accounts.claimsToday')}
-                                            </dt>
+                                            <dt className={sectionLabel}>{t('accounts.claimsToday')}</dt>
                                             <dd className="mt-0.5 text-[13px] tabular-nums text-ink">
                                                 {account.claimed_today}
                                             </dd>

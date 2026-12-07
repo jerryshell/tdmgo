@@ -624,3 +624,286 @@ func TestAllowChannelsSkipWhatCannotBeWatched(t *testing.T) {
 		t.Fatalf("channels = %+v, want only the named one", channels)
 	}
 }
+
+// TestCurrentDropReadsTheProgressTwitchReports checks the call every beat makes
+// to learn how far the drop has come. The three answers matter: a session with
+// a drop, no session at all, and a session whose id is empty. Only the first is
+// progress; the other two must not invent a drop id.
+func TestCurrentDropReadsTheProgressTwitchReports(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		body    string
+		wantID  string
+		wantMin int
+		wantOK  bool
+	}{
+		"progress": {
+			body:    `[{"data": {"currentUser": {"dropCurrentSession": {"dropID": "drop-1", "currentMinutesWatched": 37}}}}]`,
+			wantID:  "drop-1",
+			wantMin: 37,
+			wantOK:  true,
+		},
+		"no session": {
+			body: `[{"data": {"currentUser": {"dropCurrentSession": null}}}]`,
+		},
+		"empty id": {
+			body: `[{"data": {"currentUser": {"dropCurrentSession": {"dropID": "", "currentMinutesWatched": 12}}}}]`,
+		},
+		"no user": {
+			body: `[{"data": {"currentUser": null}}]`,
+		},
+	}
+
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = w.Write([]byte(test.body))
+			}))
+			defer server.Close()
+
+			client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
+			client.gqlURL = server.URL
+
+			id, minutes, ok, err := client.CurrentDrop(context.Background(), "channel-1")
+			if err != nil {
+				t.Fatalf("CurrentDrop() error = %v", err)
+			}
+
+			if id != test.wantID || minutes != test.wantMin || ok != test.wantOK {
+				t.Fatalf("CurrentDrop() = %q, %d, %v; want %q, %d, %v",
+					id, minutes, ok, test.wantID, test.wantMin, test.wantOK)
+			}
+		})
+	}
+}
+
+// TestCurrentDropReportsTheFailure checks that a refusal reaches the caller
+// instead of looking like "no progress". A beat that reads silence as zero would
+// reset a drop that is minutes from done.
+//
+// A rejected token is the answer used here: the client returns it at once,
+// while a 5xx is retried and would make the test wait for the backoff.
+func TestCurrentDropReportsTheFailure(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusUnauthorized)
+	}))
+	defer server.Close()
+
+	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
+	client.gqlURL = server.URL
+
+	if _, _, ok, err := client.CurrentDrop(context.Background(), "channel-1"); err == nil || ok {
+		t.Fatalf("CurrentDrop() = ok %v, err %v; want the failure reported", ok, err)
+	}
+}
+
+// watchServer answers a playback token, a master playlist, a variant playlist
+// with the segments given, and a 200 for each segment. It counts the segment
+// requests, which is what Twitch reads as watching.
+func watchServer(t *testing.T, segments []string) (*httptest.Server, *int32) {
+	t.Helper()
+
+	var heads int32
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case strings.Contains(r.URL.Path, "/gql"):
+			_, _ = w.Write([]byte(`[{"data": {"streamPlaybackAccessToken": {"value": "v", "signature": "s"}}}]`))
+		case strings.Contains(r.URL.Path, "/master.m3u8"), strings.HasSuffix(r.URL.Path, ".m3u8") && !strings.Contains(r.URL.Path, "/variant"):
+			_, _ = w.Write([]byte("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=100\n" + server0(r) + "/variant.m3u8\n"))
+		case strings.Contains(r.URL.Path, "/variant.m3u8"):
+			// The segments name this server, so the beat reaches it instead of
+			// the network. A test that dialed a real host would be flaky and
+			// slow, and it would prove nothing about the beat.
+			lines := make([]string, 0, len(segments))
+
+			for _, segment := range segments {
+				lines = append(lines, "http://"+r.Host+"/"+segment)
+			}
+
+			_, _ = w.Write([]byte("#EXTM3U\n" + strings.Join(lines, "\n") + "\n"))
+		case r.Method == http.MethodHead:
+			atomic.AddInt32(&heads, 1)
+			w.WriteHeader(http.StatusOK)
+		default:
+			w.WriteHeader(http.StatusOK)
+		}
+	}))
+	t.Cleanup(server.Close)
+
+	return server, &heads
+}
+
+// server0 is the server's own address, for a playlist that names absolute URLs.
+func server0(r *http.Request) string {
+	return "http://" + r.Host
+}
+
+// TestSendWatchAsksForEverySegment checks the beat Twitch counts as watching:
+// each segment in the variant playlist gets a request, and a playlist with none
+// is a failure instead of a silent success.
+func TestSendWatchAsksForEverySegment(t *testing.T) {
+	t.Parallel()
+
+	server, heads := watchServer(t, []string{"seg1.ts", "seg2.ts", "seg3.ts"})
+
+	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
+	client.gqlURL = server.URL + "/gql"
+	client.usherURL = server.URL + "/hls/"
+
+	if err := client.SendWatch(context.Background(), "channel"); err != nil {
+		t.Fatalf("SendWatch() error = %v", err)
+	}
+
+	if got := atomic.LoadInt32(heads); got != 3 {
+		t.Fatalf("segment requests = %d, want 3", got)
+	}
+}
+
+// TestSendWatchRefusesAPlaylistWithoutSegments checks the empty case. A beat that
+// reports success without asking for anything would mine nothing while the
+// interface says it is watching.
+func TestSendWatchRefusesAPlaylistWithoutSegments(t *testing.T) {
+	t.Parallel()
+
+	server, _ := watchServer(t, nil)
+
+	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
+	client.gqlURL = server.URL + "/gql"
+	client.usherURL = server.URL + "/hls/"
+
+	if err := client.SendWatch(context.Background(), "channel"); err == nil {
+		t.Fatal("SendWatch() reported success for a playlist with no segments")
+	}
+}
+
+// TestSendWatchReportsAFailedSegment checks that one refused segment fails the
+// beat. Twitch does not count a screen it could not fetch.
+func TestSendWatchReportsAFailedSegment(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case strings.Contains(r.URL.Path, "/gql"):
+			_, _ = w.Write([]byte(`[{"data": {"streamPlaybackAccessToken": {"value": "v", "signature": "s"}}}]`))
+		case strings.Contains(r.URL.Path, "/variant.m3u8"):
+			_, _ = w.Write([]byte("#EXTM3U\nhttp://" + r.Host + "/seg1.ts\n"))
+		case strings.Contains(r.URL.Path, "/hls/"):
+			_, _ = w.Write([]byte("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=100\n" + "http://" + r.Host + "/variant.m3u8\n"))
+		case r.Method == http.MethodHead:
+			w.WriteHeader(http.StatusInternalServerError)
+		default:
+			w.WriteHeader(http.StatusOK)
+		}
+	}))
+	defer server.Close()
+
+	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
+	client.gqlURL = server.URL + "/gql"
+	client.usherURL = server.URL + "/hls/"
+
+	if err := client.SendWatch(context.Background(), "channel"); err == nil {
+		t.Fatal("SendWatch() reported success while a segment was refused")
+	}
+}
+
+// TestClaimedDropsCountsWhatIsAlreadyMine checks the count the inventory page
+// shows. A drop counts once it is claimed. A drop Twitch lists with no minutes
+// to watch and an id also counts, which is how a grant of a zero-minute reward
+// arrives: the drop is done the moment it exists. A drop without an id is not a
+// drop yet, and an unclaimed one still owes minutes.
+func TestClaimedDropsCountsWhatIsAlreadyMine(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		drops []Drop
+		want  int
+	}{
+		"claimed":            {[]Drop{{ID: "a", RequiredMinutes: 60, CurrentMinutes: 60, Claimed: true}}, 1},
+		"granted at zero":    {[]Drop{{ID: "a", RequiredMinutes: 0}}, 1},
+		"minutes still owed": {[]Drop{{ID: "a", RequiredMinutes: 60, CurrentMinutes: 30}}, 0},
+		"no id":              {[]Drop{{ID: "", RequiredMinutes: 0}}, 0},
+		"nothing":            {nil, 0},
+	}
+
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := (Campaign{Drops: test.drops}).ClaimedDrops(); got != test.want {
+				t.Fatalf("ClaimedDrops() = %d, want %d", got, test.want)
+			}
+		})
+	}
+}
+
+// TestFetchInventoryReadsThreeCallsIntoOneInventory checks the refresh: the
+// inventory call, the dashboard call, and one detail call for each campaign that
+// can still be earned. A detail Twitch refuses is recorded as skipped rather
+// than failing the whole refresh.
+func TestFetchInventoryReadsThreeCallsIntoOneInventory(t *testing.T) {
+	t.Parallel()
+
+	refused := 0
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		text := string(body)
+
+		switch {
+		case strings.Contains(text, "Inventory"):
+			_, _ = w.Write([]byte(`[{"data": {"currentUser": {"inventory": {"dropCampaignsInProgress": []}}}}]`))
+		case strings.Contains(text, "ViewerDropsDashboard"):
+			_, _ = w.Write([]byte(`[{"data": {"currentUser": {"dropCampaigns": [
+				{"id": "keep", "name": "Keep", "status": "ACTIVE", "startAt": "2026-01-01T00:00:00Z", "endAt": "2027-01-01T00:00:00Z", "game": {"id": "1", "name": "Game"}},
+				{"id": "refused", "name": "Refused", "status": "ACTIVE", "startAt": "2026-01-01T00:00:00Z", "endAt": "2027-01-01T00:00:00Z", "game": {"id": "1", "name": "Game"}}
+			]}}}]`))
+		case strings.Contains(text, "DropCampaignDetails"):
+			if strings.Contains(text, "refused") {
+				refused++
+
+				// A refused detail is a GraphQL error inside a 200, not a
+				// rejected token: a 401 ends the sign-in, not the campaign.
+				_, _ = w.Write([]byte(`[{"errors": [{"message": "campaign not found"}],
+					"extensions": {"operationName": "DropCampaignDetails"}}]`))
+
+				return
+			}
+
+			_, _ = w.Write([]byte(`[{"data": {"user": {"dropCampaign": {
+				"id": "keep", "name": "Keep", "status": "ACTIVE",
+				"startAt": "2026-01-01T00:00:00Z", "endAt": "2027-01-01T00:00:00Z",
+				"game": {"id": "1", "name": "Game"},
+				"drops": [{"id": "d1", "name": "Drop", "requiredMinutesWatched": 30}]
+			}}}}]`))
+		default:
+			w.WriteHeader(http.StatusOK)
+		}
+	}))
+	defer server.Close()
+
+	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
+	client.gqlURL = server.URL
+
+	inventory, err := client.FetchInventory(context.Background())
+	if err != nil {
+		t.Fatalf("FetchInventory() error = %v, a refused detail must not fail the refresh", err)
+	}
+
+	if len(inventory.Campaigns) == 0 {
+		t.Fatal("FetchInventory() returned no campaign")
+	}
+
+	if inventory.SkippedDetails != 1 {
+		t.Fatalf("SkippedDetails = %d, want 1", inventory.SkippedDetails)
+	}
+
+	if refused == 0 {
+		t.Fatal("the refused detail was never asked for")
+	}
+}

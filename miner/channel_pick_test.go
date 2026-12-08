@@ -194,6 +194,87 @@ func TestAStreamUpEventConfirmsTheStreamBeforeItCounts(t *testing.T) {
 	}
 }
 
+func TestAStreamUpFromAnUnprioritizedGameDoesNotSwitch(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+
+		if strings.Contains(string(body), "VideoPlayerStreamInfoOverlayChannel") {
+			_, _ = w.Write([]byte(`[{"data": {"user": {
+				"id": "2", "login": "busy", "displayName": "Busy",
+				"stream": {"id": "9", "viewersCount": 900,
+					"game": {"id": "2", "displayName": "Chess", "slug": "chess"}}
+			}}}]`))
+
+			return
+		}
+
+		_, _ = w.Write([]byte(`[{"data": {}}]`))
+	}))
+	defer server.Close()
+
+	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
+	client.gqlURL = server.URL
+
+	engine := NewEngine(EngineOptions{OnlineDelay: 20 * time.Millisecond})
+	engine.client = client
+
+	watched := Channel{
+		ID: "1", Login: "watched", DisplayName: "Watched", Online: true, Viewers: 5,
+		Game: Game{ID: "1", Name: "Fortnite", Slug: "fortnite"},
+	}
+	busy := Channel{
+		ID: "2", Login: "busy", DisplayName: "Busy",
+		Game: Game{ID: "2", Name: "Chess", Slug: "chess"},
+	}
+
+	engine.channel = &watched
+	engine.channels = map[string]Channel{watched.ID: watched, busy.ID: busy}
+
+	engine.ChannelState(Channel{ID: busy.ID, Online: true})
+	waitFor(t, func() bool { return tracked(engine, busy.ID).Online })
+
+	// The confirmation marks the channel online before it decides whether to
+	// switch, so give it a beat to reach that decision.
+	time.Sleep(20 * time.Millisecond)
+
+	// Neither game is in the priority list, so the busier stream must not move
+	// the miner away from the campaign it is already earning.
+	if engine.takeSwitchRequest() {
+		t.Fatal("a busier stream in an unprioritized game asked for a switch")
+	}
+}
+
+func TestTheChannelPickFollowsTheCurrentCampaign(t *testing.T) {
+	t.Parallel()
+
+	engine := NewEngine(EngineOptions{})
+
+	held := testCampaign("held", "Held Game", 120*time.Minute, 60, 0)
+	other := testCampaign("other", "Other Game", 120*time.Minute, 60, 0)
+
+	engine.ranked = []Campaign{held, other}
+	engine.campaign = &held
+
+	heldChannel := Channel{ID: "1", Login: "held", Online: true, Viewers: 5, Game: held.Game}
+	busy := Channel{ID: "2", Login: "busy", Online: true, Viewers: 900, Game: other.Game}
+	engine.channels = map[string]Channel{heldChannel.ID: heldChannel, busy.ID: busy}
+
+	channel, campaign, drop := engine.bestTrackedChannel()
+	if channel == nil || channel.ID != heldChannel.ID {
+		t.Fatalf("channel = %v, want the channel of the campaign being mined", channel)
+	}
+
+	if campaign == nil || campaign.ID != held.ID {
+		t.Fatalf("campaign = %v, want the campaign being mined", campaign)
+	}
+
+	if drop == nil {
+		t.Fatal("the pick lost the drop")
+	}
+}
+
 // tracked returns a copy of a tracked channel, so a test never reads the
 // engine's map without its lock.
 func tracked(engine *Engine, id string) Channel {

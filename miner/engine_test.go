@@ -508,6 +508,11 @@ func TestWatchChannelSwitchesToATrackedChannel(t *testing.T) {
 	if snapshot.Campaign == nil || snapshot.Campaign.ID != campaign.ID {
 		t.Fatalf("campaign = %v, want %q", snapshot.Campaign, campaign.ID)
 	}
+
+	// The pick must outrank the next refresh, or the ranking moves it away.
+	if engine.manualCampaign != campaign.ID {
+		t.Fatalf("manual campaign = %q, want %q", engine.manualCampaign, campaign.ID)
+	}
 }
 
 func TestWatchChannelRejectsAChannelThatCannotBeWatched(t *testing.T) {

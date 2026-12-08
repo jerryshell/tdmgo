@@ -2,6 +2,12 @@
 
 What changed in each release, in the words a person reads before upgrading. The release workflow prints the section for a tag as that release's notes, so a tag without a section here fails its build.
 
+## Unreleased
+
+- The dashboard's current campaign stays put. A refresh used to re-rank from scratch, so two campaigns with similar deadlines swapped places every minute, and a busier stream going live could move the miner to another game even when the priority list did not ask for it. The miner now keeps the campaign it is earning from until it finishes, a game higher in the priority list takes over, or the low-availability mode finds one at least a fifth tighter. Viewers only choose a channel inside the campaign.
+- A manual channel switch holds its campaign across refreshes instead of being re-ranked away a minute later.
+- Campaigns with identical ranking values now rank by ID, so the order no longer changes with the inventory map.
+
 ## v0.5.1
 
 - A full channel set no longer puts more than 50 topics on one connection. Twitch accepts the extra topics and then sends nothing for them, so the channels past the limit lost their stream events without an error in the log.

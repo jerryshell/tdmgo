@@ -258,3 +258,144 @@ func TestChooseCampaignKeepsThePriorityListOrder(t *testing.T) {
 		t.Fatalf("campaign = %v, want the first game in the priority list", campaign)
 	}
 }
+
+func TestLowAvailabilityHoldsTheCurrentCampaign(t *testing.T) {
+	t.Parallel()
+
+	engine := NewEngine(EngineOptions{Settings: Settings{PriorityMode: PriorityLowAvailability}})
+
+	// Availability 2.0: 40 minutes left for 20 required minutes.
+	held := testCampaign("held", "Held Game", 40*time.Minute, 20, 0)
+	// Availability 1.8: tighter, but not by the fifth the engine needs to move.
+	challenger := testCampaign("challenger", "Challenger Game", 36*time.Minute, 20, 0)
+
+	engine.campaign = &held
+
+	campaign, _ := engine.chooseCampaign([]Campaign{challenger, held})
+	if campaign == nil || campaign.ID != "held" {
+		t.Fatalf("campaign = %v, want the campaign already being mined", campaign)
+	}
+}
+
+func TestACampaignSwitchesOnlyWhenClearlyTighter(t *testing.T) {
+	t.Parallel()
+
+	engine := NewEngine(EngineOptions{Settings: Settings{PriorityMode: PriorityLowAvailability}})
+
+	held := testCampaign("held", "Held Game", 40*time.Minute, 20, 0)
+	// Availability 1.5, a quarter tighter: worth the restart.
+	challenger := testCampaign("challenger", "Challenger Game", 30*time.Minute, 20, 0)
+
+	engine.campaign = &held
+
+	campaign, _ := engine.chooseCampaign([]Campaign{held, challenger})
+	if campaign == nil || campaign.ID != "challenger" {
+		t.Fatalf("campaign = %v, want the clearly tighter one", campaign)
+	}
+}
+
+func TestThePriorityListStillPreemptsTheHeldCampaign(t *testing.T) {
+	t.Parallel()
+
+	engine := NewEngine(EngineOptions{Settings: Settings{
+		PriorityMode: PriorityEndingSoonest,
+		Priority:     []string{"Preferred Game"},
+	}})
+
+	held := testCampaign("held", "Held Game", 30*time.Minute, 20, 0)
+	preferred := testCampaign("preferred", "Preferred Game", 120*time.Minute, 20, 0)
+
+	engine.campaign = &held
+
+	campaign, _ := engine.chooseCampaign([]Campaign{held, preferred})
+	if campaign == nil || campaign.ID != "preferred" {
+		t.Fatalf("campaign = %v, want the priority game to take over", campaign)
+	}
+}
+
+func TestAnEarlierDeadlineStillTakesOver(t *testing.T) {
+	t.Parallel()
+
+	engine := NewEngine(EngineOptions{Settings: Settings{PriorityMode: PriorityEndingSoonest}})
+
+	held := testCampaign("held", "Held Game", 120*time.Minute, 20, 0)
+
+	// The same deadline must not move the miner; the ID tie-break would put
+	// "equal" first.
+	equal := testCampaign("equal", "Equal Game", 120*time.Minute, 20, 0)
+	equal.EndsAt = held.EndsAt
+
+	for index := range equal.Drops {
+		equal.Drops[index].EndsAt = held.EndsAt
+	}
+
+	engine.campaign = &held
+
+	campaign, _ := engine.chooseCampaign([]Campaign{equal, held})
+	if campaign == nil || campaign.ID != "held" {
+		t.Fatalf("campaign = %v, want the equal deadline to hold the campaign", campaign)
+	}
+
+	sooner := testCampaign("sooner", "Sooner Game", 30*time.Minute, 20, 0)
+
+	campaign, _ = engine.chooseCampaign([]Campaign{held, sooner})
+	if campaign == nil || campaign.ID != "sooner" {
+		t.Fatalf("campaign = %v, want the campaign with the earlier deadline", campaign)
+	}
+}
+
+func TestAManualPickHoldsAgainstTheRanking(t *testing.T) {
+	t.Parallel()
+
+	engine := NewEngine(EngineOptions{Settings: Settings{PriorityMode: PriorityEndingSoonest}})
+
+	manual := testCampaign("manual", "Manual Game", 300*time.Minute, 20, 0)
+	sooner := testCampaign("sooner", "Sooner Game", 30*time.Minute, 20, 0)
+
+	engine.campaign = &manual
+	engine.manualCampaign = manual.ID
+
+	campaign, _ := engine.chooseCampaign([]Campaign{manual, sooner})
+	if campaign == nil || campaign.ID != "manual" {
+		t.Fatalf("campaign = %v, want the manual pick to hold", campaign)
+	}
+
+	// Once its drop is claimed, the pick no longer holds.
+	finished := manual
+	finished.Drops = append([]Drop(nil), manual.Drops...)
+	finished.Drops[0].Claimed = true
+
+	engine.campaign = &finished
+
+	campaign, _ = engine.chooseCampaign([]Campaign{finished, sooner})
+	if campaign == nil || campaign.ID != "sooner" {
+		t.Fatalf("campaign = %v, want the ranking once the manual pick cannot earn", campaign)
+	}
+}
+
+func TestTheRankingIsDeterministicWhenCampaignsTie(t *testing.T) {
+	t.Parallel()
+
+	engine := NewEngine(EngineOptions{Settings: Settings{PriorityMode: PriorityEndingSoonest}})
+
+	endsAt := time.Now().Add(30 * time.Minute)
+
+	build := func(id string) Campaign {
+		campaign := testCampaign(id, "Game "+id, 30*time.Minute, 20, 0)
+		campaign.EndsAt = endsAt
+
+		for index := range campaign.Drops {
+			campaign.Drops[index].EndsAt = endsAt
+		}
+
+		return campaign
+	}
+
+	alpha := build("alpha")
+	beta := build("beta")
+
+	ranked := engine.rankedCampaigns([]Campaign{beta, alpha})
+	if len(ranked) != 2 || ranked[0].ID != "alpha" || ranked[1].ID != "beta" {
+		t.Fatalf("ranked = %v, want the ID tie-break to order alpha then beta", ranked)
+	}
+}

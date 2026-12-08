@@ -44,6 +44,13 @@ const (
 	PriorityOnly = "priority_only"
 )
 
+// campaignSwitchMargin is how much tighter another campaign's schedule must be
+// before a refresh replaces the campaign already being mined. Availability is
+// the time left for the minutes still needed, so a smaller value is tighter.
+// A fifth stops minute-level flip-flopping without holding a campaign that is
+// clearly falling behind.
+const campaignSwitchMargin = 0.8
+
 // States reported by the engine.
 const (
 	StateLoggedOut = "logged_out"
@@ -173,23 +180,27 @@ type ClaimEvent struct {
 type Engine struct {
 	client *Client
 
-	mu            sync.RWMutex
-	settings      Settings
-	state         string
-	detail        string
-	identity      Identity
-	campaigns     []Campaign
-	ranked        []Campaign
-	channel       *Channel
-	campaign      *Campaign
-	drop          *Drop
-	claimedTotal  int
-	claimedToday  int
-	claimedDay    string
-	lastHeartbeat time.Time
-	lastRefresh   time.Time
-	lastError     string
-	stopped       bool
+	mu        sync.RWMutex
+	settings  Settings
+	state     string
+	detail    string
+	identity  Identity
+	campaigns []Campaign
+	ranked    []Campaign
+	channel   *Channel
+	campaign  *Campaign
+	drop      *Drop
+	// manualCampaign is the campaign a person picked on the dashboard. It
+	// outranks the ranking until the campaign can no longer be earned, the
+	// settings change, or the account reloads.
+	manualCampaign string
+	claimedTotal   int
+	claimedToday   int
+	claimedDay     string
+	lastHeartbeat  time.Time
+	lastRefresh    time.Time
+	lastError      string
+	stopped        bool
 
 	onClaim func(ClaimEvent)
 	// claimedIDs holds the drop IDs already claimed, so a re-login or a
@@ -295,6 +306,7 @@ func (e *Engine) SetClient(client *Client) {
 	e.ranked = nil
 	e.campaign = nil
 	e.drop = nil
+	e.manualCampaign = ""
 	e.channel = nil
 	e.channels = map[string]Channel{}
 	e.clearPendingOnlineLocked()
@@ -334,6 +346,9 @@ func (e *Engine) SetLoggedOut(reason string) {
 	e.state = StateLoggedOut
 	e.detail = reason
 	e.channel = nil
+	e.campaign = nil
+	e.drop = nil
+	e.manualCampaign = ""
 	e.channels = map[string]Channel{}
 	e.clearPendingOnlineLocked()
 	e.mu.Unlock()
@@ -359,6 +374,9 @@ func (e *Engine) UpdateSettings(settings Settings) {
 	// The caller keeps its own slices, so the engine takes a copy rather than a
 	// handle on values it does not own.
 	e.settings = cloneSettings(normalized)
+	// A settings change is an explicit request to re-rank, so a manual pick
+	// stops holding the old campaign.
+	e.manualCampaign = ""
 	// The ranking depends on the settings, so refresh on the next step instead
 	// of waiting for the interval.
 	e.lastRefresh = time.Time{}
@@ -992,6 +1010,12 @@ func (e *Engine) refresh(ctx context.Context, client *Client) error {
 	e.gatherChannels(ctx, client, ranked)
 
 	e.mu.Lock()
+	// A manual switch may have landed while the inventory was in flight. It
+	// outranks the ranking, so this refresh must not replace it.
+	if held, heldDrop, ok := e.manualSelectionLocked(ranked, time.Now()); ok {
+		campaign, drop = &held, &heldDrop
+	}
+
 	e.campaigns = inventory.Campaigns
 	e.ranked = ranked
 	e.campaign = campaign
@@ -1309,6 +1333,7 @@ func (e *Engine) confirmOnline(id string) {
 
 	watching := e.channel
 	watchingThis := watching != nil && watching.ID == id
+	manual := e.manualCampaign != "" && e.campaign != nil && e.manualCampaign == e.campaign.ID
 	e.mu.Unlock()
 
 	if watchingThis && !known.Online {
@@ -1318,8 +1343,25 @@ func (e *Engine) confirmOnline(id string) {
 		return
 	}
 
-	// A channel that ranks above the watched one is worth a switch.
-	if !watchingThis && known.Online && (watching == nil || e.channelBetter(known, *watching)) {
+	if watchingThis || !known.Online {
+		return
+	}
+
+	if watching == nil {
+		e.log.Info("%s is online, picking a channel", known.DisplayName)
+		e.requestSwitch()
+
+		return
+	}
+
+	if manual {
+		return
+	}
+
+	// A game higher in the priority list can take over at once. Viewers and
+	// the allow-list flag cannot: a busier stream going live is not news worth
+	// abandoning the campaign already being mined for.
+	if e.channelOutranks(known, *watching) {
 		e.log.Info("%s is online and outranks %s", known.DisplayName, watchingName(watching))
 		e.requestSwitch()
 	}
@@ -1360,9 +1402,10 @@ func (e *Engine) ChannelGame(channel Channel) {
 	}
 }
 
-// channelBetter reports whether a should be watched instead of b: the game's
-// place in the priority list first, then a channel an allowed-channel campaign
-// names, then the viewer count.
+// channelBetter reports whether a is the better channel for the campaign being
+// picked: the game's place in the priority list first, then a channel an
+// allowed-channel campaign names, then the viewer count. It chooses a channel
+// inside a campaign; it is not a reason to leave a working one.
 func (e *Engine) channelBetter(a, b Channel) bool {
 	settings := e.Settings()
 
@@ -1377,6 +1420,17 @@ func (e *Engine) channelBetter(a, b Channel) bool {
 	}
 
 	return a.Viewers > b.Viewers
+}
+
+// channelOutranks reports whether a should take over from b because its game
+// is higher in the user's priority list. Viewers and the allow-list flag are
+// ignored: neither makes this channel earn a campaign the watched one cannot,
+// and using them made a busy stream going live move the current campaign.
+func (e *Engine) channelOutranks(a, b Channel) bool {
+	settings := e.Settings()
+
+	return priorityRank(settings.Priority, a.Game.Name) <
+		priorityRank(settings.Priority, b.Game.Name)
 }
 
 // Channels returns the tracked channels, live ones first and then by viewers.
@@ -1457,6 +1511,7 @@ func (e *Engine) WatchChannel(id string) error {
 		e.drop = &drop
 		e.progressMisses = 0
 		e.switchRequested = false
+		e.manualCampaign = selected.ID
 		e.mu.Unlock()
 
 		e.log.Info("manual switch to %s (%s) for %s", channel.DisplayName, campaign.Game.Name, campaign.Name)
@@ -1716,61 +1771,225 @@ func (e *Engine) rankedCampaigns(campaigns []Campaign) []Campaign {
 	}
 
 	sort.SliceStable(earnable, func(i, j int) bool {
-		switch settings.PriorityMode {
-		case PriorityLowAvailability:
-			return earnable[i].Availability(now) < earnable[j].Availability(now)
-		default:
-			return earnable[i].EndsAt.Before(earnable[j].EndsAt)
-		}
-	})
+		left, right := earnable[i], earnable[j]
 
-	sort.SliceStable(earnable, func(i, j int) bool {
-		return priorityRank(settings.Priority, earnable[i].Game.Name) <
-			priorityRank(settings.Priority, earnable[j].Game.Name)
+		leftRank := priorityRank(settings.Priority, left.Game.Name)
+		rightRank := priorityRank(settings.Priority, right.Game.Name)
+		if leftRank != rightRank {
+			return leftRank < rightRank
+		}
+
+		if settings.PriorityMode == PriorityLowAvailability {
+			leftAvailability := left.Availability(now)
+			rightAvailability := right.Availability(now)
+			if leftAvailability != rightAvailability {
+				return leftAvailability < rightAvailability
+			}
+		} else if !left.EndsAt.Equal(right.EndsAt) {
+			return left.EndsAt.Before(right.EndsAt)
+		}
+
+		// Exact ties must not follow the map iteration order inventory came
+		// from, or the same ranking would change between refreshes.
+		return left.ID < right.ID
 	})
 
 	return earnable
 }
 
-// chooseCampaign picks the first ranked campaign that still has an earnable
-// drop.
+// chooseCampaign picks the campaign the miner should work on. It keeps the
+// campaign already being mined while it can still earn, because one minute of
+// progress is not worth throwing away for a campaign that is only slightly
+// closer to its deadline. A game higher in the priority list takes over, as
+// does an earlier deadline, or under low_availability a campaign at least a
+// fifth tighter. A manual pick holds until it can no longer earn.
 func (e *Engine) chooseCampaign(campaigns []Campaign) (*Campaign, *Drop) {
 	now := time.Now()
+	ranked := e.rankedCampaigns(campaigns)
 
-	for _, campaign := range e.rankedCampaigns(campaigns) {
-		if drop, ok := campaign.EarnableDrop(now); ok {
-			return &campaign, &drop
+	top, topDrop, ok := firstEarnable(ranked, now)
+	if !ok {
+		return nil, nil
+	}
+
+	e.mu.RLock()
+	current := e.campaign
+	manual := e.manualCampaign
+	e.mu.RUnlock()
+
+	if manual != "" {
+		if picked, ok := campaignByID(ranked, manual); ok {
+			if pickedDrop, ok := picked.EarnableDrop(now); ok {
+				return &picked, &pickedDrop
+			}
 		}
 	}
 
-	return nil, nil
+	if current == nil {
+		return top, topDrop
+	}
+
+	held, ok := campaignByID(ranked, current.ID)
+	if !ok {
+		return top, topDrop
+	}
+
+	heldDrop, ok := held.EarnableDrop(now)
+	if !ok {
+		return top, topDrop
+	}
+
+	if top.ID == held.ID {
+		return top, topDrop
+	}
+
+	settings := e.Settings()
+	if priorityRank(settings.Priority, top.Game.Name) < priorityRank(settings.Priority, held.Game.Name) {
+		return top, topDrop
+	}
+
+	if settings.PriorityMode == PriorityLowAvailability {
+		if top.Availability(now) < held.Availability(now)*campaignSwitchMargin {
+			return top, topDrop
+		}
+	} else if top.EndsAt.Before(held.EndsAt) {
+		return top, topDrop
+	}
+
+	return &held, &heldDrop
 }
 
-// bestTrackedChannel returns the tracked channel that earns the active
-// campaign and ranks highest, or nil when no tracked channel works.
-func (e *Engine) bestTrackedChannel() (*Channel, *Campaign, *Drop) {
+// firstEarnable returns the first campaign with a drop that can be progressed.
+func firstEarnable(campaigns []Campaign, now time.Time) (*Campaign, *Drop, bool) {
+	for index := range campaigns {
+		campaign := campaigns[index]
+		if drop, ok := campaign.EarnableDrop(now); ok {
+			return &campaign, &drop, true
+		}
+	}
+
+	return nil, nil, false
+}
+
+// campaignByID returns the campaign with the given ID.
+func campaignByID(campaigns []Campaign, id string) (Campaign, bool) {
+	for _, campaign := range campaigns {
+		if campaign.ID == id {
+			return campaign, true
+		}
+	}
+
+	return Campaign{}, false
+}
+
+// manualSelectionLocked returns the campaign a person picked while it can still
+// be earned, and drops the pick once it cannot. e.mu is held.
+func (e *Engine) manualSelectionLocked(ranked []Campaign, now time.Time) (Campaign, Drop, bool) {
+	if e.manualCampaign == "" {
+		return Campaign{}, Drop{}, false
+	}
+
+	held, ok := campaignByID(ranked, e.manualCampaign)
+	if !ok {
+		e.manualCampaign = ""
+
+		return Campaign{}, Drop{}, false
+	}
+
+	drop, ok := held.EarnableDrop(now)
+	if !ok {
+		e.manualCampaign = ""
+
+		return Campaign{}, Drop{}, false
+	}
+
+	return held, drop, true
+}
+
+// campaignPickOrder returns the campaigns in the order a channel pick should
+// try them: a game higher in the priority list first, then the campaign
+// already being mined, then the rest of the ranked list. A manual pick moves
+// its campaign to the front whatever the priority list says.
+func (e *Engine) campaignPickOrder() []Campaign {
 	e.mu.RLock()
 	ranked := append([]Campaign(nil), e.ranked...)
+	current := e.campaign
+	manual := e.manualCampaign
+	e.mu.RUnlock()
+
+	if current == nil || len(ranked) == 0 {
+		return ranked
+	}
+
+	held, ok := campaignByID(ranked, current.ID)
+	if !ok {
+		return ranked
+	}
+
+	if manual != "" && manual == held.ID {
+		order := make([]Campaign, 0, len(ranked))
+		order = append(order, held)
+
+		for _, campaign := range ranked {
+			if campaign.ID != held.ID {
+				order = append(order, campaign)
+			}
+		}
+
+		return order
+	}
+
+	settings := e.Settings()
+	heldRank := priorityRank(settings.Priority, held.Game.Name)
+	order := make([]Campaign, 0, len(ranked))
+
+	for _, campaign := range ranked {
+		if priorityRank(settings.Priority, campaign.Game.Name) < heldRank {
+			order = append(order, campaign)
+		}
+	}
+
+	order = append(order, held)
+
+	for _, campaign := range ranked {
+		if campaign.ID != held.ID &&
+			priorityRank(settings.Priority, campaign.Game.Name) == heldRank {
+			order = append(order, campaign)
+		}
+	}
+
+	for _, campaign := range ranked {
+		if priorityRank(settings.Priority, campaign.Game.Name) > heldRank {
+			order = append(order, campaign)
+		}
+	}
+
+	return order
+}
+
+// bestTrackedChannel returns the best tracked channel for the campaign a
+// channel pick reaches first, or nil when no tracked channel works. The pick
+// follows campaignPickOrder, so viewers can choose a channel inside a campaign
+// but never another campaign.
+func (e *Engine) bestTrackedChannel() (*Channel, *Campaign, *Drop) {
+	order := e.campaignPickOrder()
+
+	e.mu.RLock()
 	channels := make([]Channel, 0, len(e.channels))
 	for _, channel := range e.channels {
 		channels = append(channels, channel)
 	}
-	current := e.channel
 	e.mu.RUnlock()
 
 	now := time.Now()
 
-	var (
-		best     *Channel
-		bestCamp *Campaign
-		bestDrop *Drop
-	)
-
-	for _, campaign := range ranked {
+	for _, campaign := range order {
 		drop, ok := campaign.EarnableDrop(now)
 		if !ok {
 			continue
 		}
+
+		var best *Channel
 
 		for index := range channels {
 			channel := channels[index]
@@ -1780,22 +1999,24 @@ func (e *Engine) bestTrackedChannel() (*Channel, *Campaign, *Drop) {
 
 			if best == nil || e.channelBetter(channel, *best) {
 				copied := channel
-				best, bestCamp, bestDrop = &copied, &campaign, &drop
+				best = &copied
 			}
+		}
+
+		if best != nil {
+			selected := campaign
+			return best, &selected, &drop
 		}
 	}
 
-	_ = current
-
-	return best, bestCamp, bestDrop
+	return nil, nil, nil
 }
 
-// pickAnyChannel tries the ranked campaigns in order and returns the first live
-// channel. It keeps the miner working when the top campaign has no stream.
+// pickAnyChannel tries the campaigns in channel-pick order and returns the
+// first live channel. It keeps the miner working when the campaign being mined
+// has no stream.
 func (e *Engine) pickAnyChannel(ctx context.Context, client *Client) (*Channel, *Campaign, *Drop, error) {
-	e.mu.RLock()
-	ranked := append([]Campaign(nil), e.ranked...)
-	e.mu.RUnlock()
+	order := e.campaignPickOrder()
 
 	now := time.Now()
 	var (
@@ -1803,7 +2024,7 @@ func (e *Engine) pickAnyChannel(ctx context.Context, client *Client) (*Channel, 
 		tried   int
 	)
 
-	for _, campaign := range ranked {
+	for _, campaign := range order {
 		if !campaign.CanEarn(now) {
 			continue
 		}
@@ -1896,6 +2117,9 @@ func (e *Engine) pickChannel(ctx context.Context, client *Client, campaign Campa
 // switchChannel records the channel to watch.
 func (e *Engine) switchChannel(channel Channel, campaign Campaign, drop *Drop) {
 	e.mu.Lock()
+	if e.manualCampaign != "" && e.manualCampaign != campaign.ID {
+		e.manualCampaign = ""
+	}
 	e.channel = &channel
 	e.campaign = &campaign
 	e.drop = drop

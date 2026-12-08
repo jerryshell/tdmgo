@@ -5,7 +5,13 @@ What changed in each release, in the words a person reads before upgrading. The 
 ## Unreleased
 
 - A full channel set no longer puts more than 50 topics on one connection. Twitch accepts the extra topics and then sends nothing for them, so the channels past the limit lost their stream events without an error in the log.
-
+- The dashboard draws each drop once. The campaign card lists every drop of the campaign and marks the drop being mined, so the minutes and the name no longer appear twice, and the drops still locked behind the current one are visible.
+- The minutes above a campaign say what they count: `2h 17m to watch`, not `2h 17m left`. A campaign with six days to run read as two hours to go.
+- The channel list on the dashboard shows eight channels and offers the rest, the way the game list does. A real account tracked twenty-three and pushed the page to 1963px.
+- A button label no longer breaks onto two lines on a phone. A long game name shortens instead, so `切换` stays one word.
+- A section label keeps its Chinese characters together. Letter spacing and capitals make Latin text read as a label, and there they pulled the two characters of `频道` apart.
+- The page names its language on the `html` element, so a screen reader reads a Chinese page with a Chinese voice. Switching the language updates it without a reload.
+- Chinese text falls through to a Chinese face the app names instead of whichever one the system picks, and the unused serif font is no longer downloaded.
 - Removed the parts nothing calls: three device-login requests the server answered with 404 since the browser sign-in replaced them, one type only those used, twenty-four messages in both languages that no page names, and a user helper no code reaches.
 
 ## v0.5.0

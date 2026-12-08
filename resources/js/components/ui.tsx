@@ -632,17 +632,22 @@ export function SectionTitle({ children, aside }: { children: ReactNode; aside?:
     );
 }
 
-/** A banner for async results. Announces itself to screen readers. */
-export function Notice({ tone, children }: { tone: 'success' | 'error'; children: ReactNode }) {
-    const look =
-        tone === 'success'
-            ? 'border-success/25 bg-success-soft text-success-ink'
-            : 'border-danger/25 bg-danger-soft text-danger-ink';
+/** A banner for async results and standing warnings. Announces itself to
+ *  screen readers. */
+export function Notice({ tone, children }: { tone: 'success' | 'warning' | 'error'; children: ReactNode }) {
+    const looks = {
+        success: { look: 'border-success/25 bg-success-soft text-success-ink', mark: '✓' },
+        warning: { look: 'border-warn-ink/20 bg-warn-soft text-warn-ink', mark: '!' },
+        error: { look: 'border-danger/25 bg-danger-soft text-danger-ink', mark: '!' },
+    }[tone];
 
     return (
-        <p aria-live="polite" className={`mb-5 flex items-start gap-2 rounded-xl border px-4 py-3 text-sm ${look}`}>
+        <p
+            aria-live="polite"
+            className={`mb-5 flex items-start gap-2 rounded-xl border px-4 py-3 text-sm ${looks.look}`}
+        >
             <span aria-hidden className="mt-px font-semibold">
-                {tone === 'success' ? '✓' : '!'}
+                {looks.mark}
             </span>
             <span className="min-w-0">{children}</span>
         </p>

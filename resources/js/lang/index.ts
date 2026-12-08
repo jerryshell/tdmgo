@@ -126,6 +126,8 @@ export const en = {
     'accounts.adding': 'Adding…',
     'accounts.renaming': 'Renaming…',
     'accounts.addHint': 'New accounts mine nothing until you sign them in on the Settings page.',
+    'accounts.banRisk':
+        'Running several accounts at once multiplies the Twitch traffic from one connection. Twitch can treat that as ban evasion, so add only accounts you can afford to lose.',
     'accounts.now': 'Now',
     'accounts.summary': '{mining} of {total} accounts running',
     'accounts.created': 'Account added. Sign it in on the Settings page.',
@@ -390,6 +392,8 @@ export const zhCN: Dictionary = {
     'accounts.adding': '添加中…',
     'accounts.renaming': '重命名中…',
     'accounts.addHint': '新账号在“设置”页登录之前不会开始挂机。',
+    'accounts.banRisk':
+        '多个账号同时挂机会让同一网络出口的 Twitch 流量成倍增加，可能被判定为规避封禁。请只添加你愿意承担封号风险的账号。',
     'accounts.now': '当前',
     'accounts.summary': '{total} 个账号，{mining} 个在挂机',
     'accounts.created': '账号已添加，请到“设置”页登录。',

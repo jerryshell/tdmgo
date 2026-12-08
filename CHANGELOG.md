@@ -7,6 +7,7 @@ What changed in each release, in the words a person reads before upgrading. The 
 - The dashboard's current campaign stays put. A refresh used to re-rank from scratch, so two campaigns with similar deadlines swapped places every minute, and a busier stream going live could move the miner to another game even when the priority list did not ask for it. The miner now keeps the campaign it is earning from until it finishes, a game higher in the priority list takes over, or the low-availability mode finds one at least a fifth tighter. Viewers only choose a channel inside the campaign.
 - A manual channel switch holds its campaign across refreshes instead of being re-ranked away a minute later.
 - Campaigns with identical ranking values now rank by ID, so the order no longer changes with the inventory map.
+- The Accounts page warns that running several accounts at once multiplies the Twitch traffic from one connection, which Twitch can treat as ban evasion.
 
 ## v0.5.1
 

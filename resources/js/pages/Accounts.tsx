@@ -22,6 +22,7 @@ import {
     cardHead,
     Badge,
     FormField,
+    Notice,
     cardRow,
     Empty,
     field,
@@ -147,6 +148,8 @@ export default function Accounts({ accounts: initial }: Props) {
 
     return (
         <AppShell title={t('accounts.title')}>
+            <Notice tone="warning">{t('accounts.banRisk')}</Notice>
+
             {failure ? (
                 <p
                     aria-live="polite"

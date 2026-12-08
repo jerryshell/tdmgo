@@ -2,7 +2,7 @@
 
 What changed in each release, in the words a person reads before upgrading. The release workflow prints the section for a tag as that release's notes, so a tag without a section here fails its build.
 
-## Unreleased
+## v0.5.1
 
 - A full channel set no longer puts more than 50 topics on one connection. Twitch accepts the extra topics and then sends nothing for them, so the channels past the limit lost their stream events without an error in the log.
 - The dashboard draws each drop once. The campaign card lists every drop of the campaign and marks the drop being mined, so the minutes and the name no longer appear twice, and the drops still locked behind the current one are visible.

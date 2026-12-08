@@ -263,7 +263,7 @@ function CampaignCard({ campaign }: { campaign: CampaignView }) {
             <div className={`flex items-center justify-between gap-3 text-xs text-ink-faint tabular-nums ${cardFoot}`}>
                 <span>
                     {t('inventory.drops', { claimed: campaign.claimed_drops, total: campaign.total_drops })}
-                    {` · ${t('common.timeLeft', { time: duration(campaign.remaining_minutes, t) })}`}
+                    {` · ${t('common.toWatch', { time: duration(campaign.remaining_minutes, t) })}`}
                 </span>
                 <span className="shrink-0">{t('inventory.ends', { time: stamp(campaign.ends_at) })}</span>
             </div>

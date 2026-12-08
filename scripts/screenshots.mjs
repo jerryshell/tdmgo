@@ -1,14 +1,20 @@
 // Capture the README screenshots from the running application.
 //
-// Run it as `node scripts/screenshots.mjs`, with the app answering on
-// http://127.0.0.1:8000 and the interface language set to English. It replaces
+// Run it as `npm run screenshots`. It reads the application on
+// http://127.0.0.1:8000 with the interface language set to English. It replaces
 // every mention of the signed-in account, refuses to write a frame that still
 // shows one or that renders Chinese, and compresses each frame to a size a
 // README can carry.
 //
-// The account name is read from /api/status, never written down here, so this
-// file holds no identifier of a real account.
+// An install with access control on answers 401 to everything, so the run needs
+// a token: pass one as ACCESS_TOKEN, and the script signs the browser in with
+// it. The token is read from the environment and never written down here, and
+// the script holds no identifier of a real account either: the account name
+// comes from the application.
+//
+//   ACCESS_TOKEN=tdmgo_admin_… npm run screenshots
 
+import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, statSync, writeFileSync, rmSync } from 'node:fs';
@@ -16,22 +22,37 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const PORT = 9333;
-const BASE = 'http://127.0.0.1:8000';
+// Where the application under capture answers. A copy with its own database is
+// the normal target, because a capture must not depend on the live install.
+const BASE = (process.env.BASE_URL ?? 'http://127.0.0.1:8000').replace(/\/$/, '');
+const HOST = new URL(BASE).hostname;
 const OUT = 'docs';
+
+// The token the run signs in with, and the cookie name the guard looks for.
+const TOKEN = (process.env.ACCESS_TOKEN ?? '').trim();
+const COOKIE_NAME = 'tdmgo_access';
+const COOKIE_VALUE = createHash('sha256').update(TOKEN).digest('hex');
 
 // 1x frames of 128 colors. A README image has to stay small, and a flat
 // interface loses almost nothing at this setting.
 const SCALE = 2; // captured sharp, halved afterwards
-const COLORS = 128;
+const COLORS = 64;
 const MAX_BYTES = 60 * 1024;
 
 // A viewport, not a page: the inventory runs to thousands of pixels and the
 // result would be an unreadable strip. Each shot is what a person sees before
 // scrolling.
 const shots = [
-    { name: 'screenshot-dashboard', url: '/', width: 1440, height: 900 },
-    { name: 'screenshot-inventory', url: '/inventory', width: 1440, height: 960 },
-    { name: 'screenshot-mobile', url: '/', width: 390, height: 844 },
+    // Tall enough to end on the bottom of the last card, so a frame is never
+    // cut through a card: a half-drawn block reads as a page that failed to
+    // load, which is the one thing a screenshot must not look like. The script
+    // refuses a frame whose cards run past its height.
+    { name: 'screenshot-dashboard', url: '/', width: 1440, height: 1200 },
+    { name: 'screenshot-inventory', url: '/inventory', width: 1440, height: 1200 },
+    // A phone's frame is the device's, not one the script picks: the page
+    // scrolls under it, so a card crossing the bottom edge is what the person
+    // sees, not a broken frame.
+    { name: 'screenshot-mobile', url: '/', width: 390, height: 844, device: true },
 ];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -71,7 +92,15 @@ async function openTarget() {
 
 /** The text that identifies the account, read from the application. */
 async function secretsToHide() {
-    const status = await fetch(`${BASE}/api/status`).then((r) => r.json());
+    const response = await fetch(`${BASE}/api/status`, {
+        headers: TOKEN === '' ? {} : { Authorization: `Bearer ${TOKEN}` },
+    });
+
+    if (response.status === 401) {
+        throw new Error('the miner needs a token; run it as ACCESS_TOKEN=… npm run screenshots');
+    }
+
+    const status = await response.json();
     const login = status.login ?? '';
 
     const pairs = [];
@@ -121,6 +150,47 @@ function auditScript(pairs) {
 
         return JSON.stringify({ leaked, chinese: !english });
     })()`;
+}
+
+/** Wait until every image on the page has finished loading.
+ *
+ * A fixed sleep is a guess, and it guessed wrong: a campaign's box art finishes
+ * after the rest of the page, so a frame could capture a card with an empty
+ * slot where its cover belongs. The wait follows the images themselves: an
+ * image the layout has already painted reports complete, and one still in
+ * flight resolves its own load or error. A wait that never settles is still
+ * bounded, so a broken image cannot stop the capture. */
+async function settleImages(client) {
+    const expression = `(async () => {
+        const pending = [...document.images]
+            .filter((img) => !img.complete)
+            .map((img) => new Promise((done) => {
+                img.addEventListener('load', done, { once: true });
+                img.addEventListener('error', done, { once: true });
+            }));
+
+        await Promise.race([
+            Promise.all(pending),
+            new Promise((done) => setTimeout(done, 8000)),
+        ]);
+
+        // Decoding finishes after loading, and a frame taken in between shows a
+        // blank rectangle where the image is.
+        await Promise.all([...document.images].map((img) => img.decode?.().catch(() => {})));
+
+        return JSON.stringify({ total: document.images.length, broken: [...document.images].filter((img) => img.complete && img.naturalWidth === 0).length });
+    })()`;
+
+    const result = await client.send('Runtime.evaluate', {
+        expression,
+        awaitPromise: true,
+        returnByValue: true,
+    });
+
+    const { total, broken } = JSON.parse(result.result.value);
+    if (broken > 0) console.warn(`images: ${broken} of ${total} did not load`);
+
+    return { total, broken };
 }
 
 /** Halve the frame, drop to 128 colors, strip metadata, and say how big it is. */
@@ -175,7 +245,25 @@ try {
 
     const client = await openTarget();
     await client.send('Page.enable');
+    await client.send('Network.enable');
     await client.send('Emulation.setScrollbarsHidden', { hidden: true });
+
+    // Sign the browser in, and name the language English, so the frames do not
+    // depend on a choice someone made in this profile earlier.
+    if (TOKEN !== '') {
+        await client.send('Network.setCookie', {
+            name: COOKIE_NAME,
+            value: COOKIE_VALUE,
+            domain: HOST,
+            path: '/',
+        });
+    }
+    await client.send('Network.setCookie', {
+        name: 'tdmgo_lang',
+        value: 'en',
+        domain: HOST,
+        path: '/',
+    });
 
     for (const shot of shots) {
         await client.send('Emulation.setDeviceMetricsOverride', {
@@ -187,6 +275,7 @@ try {
 
         await client.send('Page.navigate', { url: BASE + shot.url });
         await sleep(3500);
+        await settleImages(client);
 
         await client.send('Runtime.evaluate', { expression: scrubScript(pairs) });
         await sleep(400);
@@ -208,6 +297,42 @@ try {
             throw new Error(`${shot.name}: the page is wider than the viewport`);
         }
 
+        // A card the bottom edge cuts through reads as a page that failed to
+        // load. That holds only for a frame whose height the script chose. Only
+        // the last block on screen can be cut: the others end above it, and a
+        // page longer than its frame is normal outside the frame. So the check
+        // asks whether the lowest block a reader can see is whole.
+        const cut = await client.send('Runtime.evaluate', {
+            expression: `JSON.stringify((() => {
+                const height = window.innerHeight;
+
+                // Every card, not only the ones a heading introduces: the
+                // inventory draws a card per campaign with no heading above it,
+                // and those are the ones a frame is most likely to cut.
+                const cards = [...document.querySelectorAll('section.rounded-2xl')]
+                    .map((card) => {
+                        const box = card.getBoundingClientRect();
+                        const label = card.querySelector('h2, h3, p')?.textContent?.trim().slice(0, 40) ?? '';
+                        return { name: label, top: Math.round(box.top), bottom: Math.round(box.bottom) };
+                    })
+                    .filter((card) => card.top < height && card.bottom > 0);
+
+                if (cards.length === 0) return null;
+                const last = cards.reduce((low, card) => (card.bottom > low.bottom ? card : low));
+
+                // A card that ends within a couple of pixels of the edge is
+                // whole on screen; one that ends past it is cut.
+                return last.bottom > height + 1 ? last : null;
+            })())`,
+            returnByValue: true,
+        });
+        const truncated = shot.device ? null : JSON.parse(cut.result.value);
+        if (truncated) {
+            throw new Error(
+                `${shot.name}: the lowest card is cut off at ${truncated.bottom}px, past the ${shot.height}px frame; raise its height`,
+            );
+        }
+
         const { data } = await client.send('Page.captureScreenshot', { format: 'png' });
         const file = join(OUT, `${shot.name}.png`);
         writeFileSync(file, Buffer.from(data, 'base64'));
@@ -224,9 +349,15 @@ try {
 
     client.close();
 } finally {
+    // Chrome writes into its profile until it is gone, so the directory can
+    // only be removed once the process has exited. A kill is a request, not a
+    // wait: without the exit event the remove runs too early, Chrome recreates
+    // the directory, and every run leaks one into the temp directory.
+    const gone = new Promise((resolve) => chrome.once('exit', resolve));
     chrome.kill();
-    // Chrome cleans its own profile on exit, and a failed remove must not hide
-    // the result of the capture.
+
+    await Promise.race([gone, sleep(5000)]);
+
     try {
         rmSync(profile, { recursive: true, force: true });
     } catch {

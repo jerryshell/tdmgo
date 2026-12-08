@@ -31,6 +31,16 @@ interface SharedProps {
     accounts: AccountSummary[];
 }
 
+/** The number of game chips the card shows before it asks to be opened. The
+ *  list runs to a hundred names on a real account, and a card that tall pushes
+ *  everything under it off the screen. */
+const GAMES_PREVIEW = 24;
+
+/** The channels the card lists before it asks to be opened. A full set runs to
+ *  a hundred, and the list would otherwise stand head and shoulders over the
+ *  column beside it. */
+const CHANNELS_PREVIEW = 8;
+
 /** What the page needs from Twitch, in the order it arrives. The games list and
  *  the claims do not change with every beat, so they are fetched once and on a
  *  claim, never on the five-second poll. */
@@ -38,6 +48,8 @@ export default function Dashboard({ status: initial }: Props) {
     const { accounts } = usePage().props as unknown as SharedProps;
     const [status, setStatus] = useState<Status>(initial);
     const [games, setGames] = useState<Game[] | null>(null);
+    const [gamesOpen, setGamesOpen] = useState(false);
+    const [channelsOpen, setChannelsOpen] = useState(false);
     const [claims, setClaims] = useState<Claim[]>([]);
     const [claimsLoaded, setClaimsLoaded] = useState(false);
     const [error, setError] = useState('');
@@ -269,7 +281,7 @@ export default function Dashboard({ status: initial }: Props) {
                     aside={
                         campaign ? (
                             <span className="text-xs text-ink-faint tabular-nums">
-                                {t('common.timeLeft', { time: duration(minutesLeft, t) })}
+                                {t('common.toWatch', { time: duration(minutesLeft, t) })}
                             </span>
                         ) : null
                     }
@@ -353,7 +365,7 @@ export default function Dashboard({ status: initial }: Props) {
                                 <p className="p-6 text-sm text-ink-soft">{t('dashboard.noChannels')}</p>
                             ) : (
                                 <ul className="divide-y divide-line-soft">
-                                    {channels.map((channel) => (
+                                    {(channelsOpen ? channels : channels.slice(0, CHANNELS_PREVIEW)).map((channel) => (
                                         <li
                                             key={channel.id}
                                             className={`flex items-center justify-between gap-3 ${cardRowTight} first:rounded-t-2xl last:rounded-b-2xl`}
@@ -395,6 +407,18 @@ export default function Dashboard({ status: initial }: Props) {
                                     ))}
                                 </ul>
                             )}
+                            {channels.length > CHANNELS_PREVIEW ? (
+                                <button
+                                    type="button"
+                                    onClick={() => setChannelsOpen(!channelsOpen)}
+                                    className="inline-flex items-center px-6 pb-5 text-xs font-medium text-accent-ink"
+                                >
+                                    <Icon name={channelsOpen ? 'chevronUp' : 'chevronDown'} className="mr-1 size-3.5" />
+                                    {channelsOpen
+                                        ? t('dashboard.channelsLess')
+                                        : t('dashboard.channelsMore', { count: channels.length - CHANNELS_PREVIEW })}
+                                </button>
+                            ) : null}
                         </Card>
                     </Section>
 
@@ -458,7 +482,7 @@ export default function Dashboard({ status: initial }: Props) {
                                         {games.length === 0 ? (
                                             <p className="text-sm text-ink-soft">{t('dashboard.noGames')}</p>
                                         ) : (
-                                            games.map((game) => (
+                                            (gamesOpen ? games : games.slice(0, GAMES_PREVIEW)).map((game) => (
                                                 <span
                                                     key={game.id}
                                                     className="rounded-md bg-canvas px-2 py-1 text-xs text-ink-soft"
@@ -468,6 +492,21 @@ export default function Dashboard({ status: initial }: Props) {
                                             ))
                                         )}
                                     </div>
+                                    {games.length > GAMES_PREVIEW ? (
+                                        <button
+                                            type="button"
+                                            onClick={() => setGamesOpen(!gamesOpen)}
+                                            className="inline-flex items-center px-6 pb-5 text-xs font-medium text-accent-ink"
+                                        >
+                                            <Icon
+                                                name={gamesOpen ? 'chevronUp' : 'chevronDown'}
+                                                className="mr-1 size-3.5"
+                                            />
+                                            {gamesOpen
+                                                ? t('dashboard.gamesLess')
+                                                : t('dashboard.gamesMore', { count: games.length - GAMES_PREVIEW })}
+                                        </button>
+                                    ) : null}
                                 </Card>
                             </Section>
                         )}

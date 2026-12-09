@@ -11,6 +11,7 @@ import { toast } from '@ui-sdk/react/toast';
 
 import {
     ActionButton,
+    Dot,
     FormField,
     Icon,
     RoleBadge,
@@ -284,7 +285,7 @@ export default function AccessPanel() {
                                         <span>
                                             {t('access.created_at')} {stamp(token.created_at)}
                                         </span>
-                                        <span aria-hidden>·</span>
+                                        <Dot />
                                         <span>
                                             {t('access.last_used')}{' '}
                                             {token.last_used_at ? stamp(token.last_used_at) : t('access.never')}

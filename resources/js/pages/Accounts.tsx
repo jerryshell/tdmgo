@@ -16,6 +16,7 @@ import { toast } from '@ui-sdk/react/toast';
 import AppShell, { Card } from '../components/AppShell';
 import {
     ActionButton,
+    Dot,
     Icon,
     StateChip,
     cardBody,
@@ -201,7 +202,7 @@ export default function Accounts({ accounts: initial }: Props) {
                         <span className="tabular-nums text-ink-soft">
                             {t('accounts.summary', { total: accounts.length, mining })}
                         </span>
-                        <span aria-hidden>·</span>
+                        <Dot />
                         {t('accounts.addHint')}
                     </p>
                 </Card>
@@ -221,7 +222,7 @@ export default function Accounts({ accounts: initial }: Props) {
                                     <StateChip state={account.state} />
 
                                     <div className="min-w-0 flex-1">
-                                        <div className="flex items-baseline gap-2">
+                                        <div className="flex items-center gap-2">
                                             <p className="truncate text-[15px] font-medium text-ink">{account.name}</p>
                                             {account.default ? (
                                                 <Badge tone="accent">{t('accounts.default')}</Badge>

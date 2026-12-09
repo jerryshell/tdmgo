@@ -209,6 +209,16 @@ export const fieldLabel = 'mb-1.5 block text-xs font-medium text-ink-soft';
 /** Multi-line text. It grows with its content, then scrolls at the limit. */
 export const textarea =
     'w-full min-w-0 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm leading-relaxed text-ink placeholder:text-ink-faint focus:border-accent/60 [field-sizing:content] max-h-80 resize-none';
+/** The dot between two facts that wrap on a phone. Below sm it steps out of
+ *  the line, so a wrapped row never ends with a separator that leads nowhere. */
+export function Dot() {
+    return (
+        <span aria-hidden className="hidden sm:inline">
+            ·
+        </span>
+    );
+}
+
 /** A caption that sits beside a checkbox or a switch, not above a field. The
  *  vertical padding makes the whole caption a finger target, because the label
  *  is what a tap actually lands on. */
@@ -219,6 +229,11 @@ export const segmentedItem =
     'flex-1 justify-center rounded-md px-3 py-1.5 text-center text-[13px] text-ink-soft transition-colors data-checked:bg-surface data-checked:font-semibold data-checked:text-ink data-checked:shadow-sm data-checked:ring-1 data-checked:ring-black/5';
 /** The name of a setting, with its explanation underneath. */
 export const rowTitle = 'text-[13px] font-medium text-ink';
+/** A row in a list: what it names, and the quiet line under it. Both cards
+ *  that draw rows read these, so a row is the same height in either column and
+ *  the two columns line up down the page. */
+export const rowName = 'truncate text-[13px] leading-[19px] font-medium text-ink';
+export const rowMeta = 'mt-0.5 truncate text-[11px] leading-4 text-ink-faint';
 
 /** Who you are, when the miner asks for a token: the role, and the way out of
  * this browser. Hidden while access control is off, because there is nothing to
@@ -499,7 +514,10 @@ export function Badge({
     return (
         <span
             title={title}
-            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums ${tones[tone]} ${className}`}
+            // leading-none keeps a badge shorter than the line it sits on: a
+            // 16.5px line-height made the row it shared one pixel taller than
+            // the row beside it.
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] leading-none font-medium tabular-nums ${tones[tone]} ${className}`}
         >
             {children}
         </span>

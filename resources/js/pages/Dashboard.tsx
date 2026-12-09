@@ -20,6 +20,8 @@ import {
     metricLabel,
     metricValue,
     pageStack,
+    rowMeta,
+    rowName,
     stamp,
     statusBar,
 } from '../components/ui';
@@ -328,7 +330,7 @@ export default function Dashboard({ status: initial }: Props) {
                                                 }`}
                                             >
                                                 <div className="min-w-0 flex-1">
-                                                    <div className="mb-1.5 flex items-baseline gap-2">
+                                                    <div className="mb-1.5 flex items-center gap-2">
                                                         <p
                                                             className={`min-w-0 truncate text-[13px] ${
                                                                 current ? 'font-medium text-ink' : 'text-ink-soft'
@@ -456,10 +458,8 @@ export default function Dashboard({ status: initial }: Props) {
                                                     cut the long game titles in
                                                     half. */}
                                                 <div className="min-w-0 flex-1">
-                                                    <p className="truncate text-[13px] text-ink">
-                                                        {claim.drop_name || claim.rewards}
-                                                    </p>
-                                                    <p className="truncate text-[11px] text-ink-faint">{claim.game}</p>
+                                                    <p className={rowName}>{claim.drop_name || claim.rewards}</p>
+                                                    <p className={rowMeta}>{claim.game}</p>
                                                 </div>
                                                 <span
                                                     className="w-16 shrink-0 text-right text-[11px] text-ink-faint tabular-nums"
@@ -534,7 +534,7 @@ function ChannelName({ channel }: { channel: Status['channels'][number] }) {
                     className={`size-1.5 shrink-0 rounded-full ${channel.online ? 'bg-success' : 'bg-stone-300'}`}
                     aria-hidden
                 />
-                <p className="truncate text-sm font-medium">{channel.display_name}</p>
+                <p className={rowName}>{channel.display_name}</p>
                 {channel.acl ? <Badge tone="accent">{t('dashboard.acl')}</Badge> : null}
             </div>
             <p className="mt-0.5 truncate text-xs text-ink-faint tabular-nums">

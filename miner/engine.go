@@ -219,7 +219,9 @@ type Engine struct {
 	onlineDelay time.Duration
 	// claimBeatDelay is how long the engine waits after a claim before it sends
 	// the watch payload again.
-	claimBeatDelay  time.Duration
+	claimBeatDelay time.Duration
+	// stagger is how long the first refresh waits after Run starts.
+	stagger         time.Duration
 	switchRequested bool
 	// live is the websocket the engine owns, nil while signed out.
 	live     *Websocket
@@ -246,6 +248,10 @@ type EngineOptions struct {
 	// OnlineDelay overrides how long a stream-up event waits before the
 	// channel is checked for real. Zero uses the production delay.
 	OnlineDelay time.Duration
+	// Stagger delays the first refresh after Run starts, so the accounts of one
+	// install do not ask Twitch for an inventory in the same second. Zero
+	// refreshes at once, which is what a lone account has always done.
+	Stagger time.Duration
 }
 
 // defaultOnlineDelay is how long a stream-up event waits before the channel is
@@ -285,6 +291,7 @@ func NewEngine(opts EngineOptions) *Engine {
 		pendingOnline:   map[string]*time.Timer{},
 		onlineDelay:     onlineDelay,
 		claimBeatDelay:  defaultClaimBeatDelay,
+		stagger:         opts.Stagger,
 	}
 
 	if opts.Client != nil {
@@ -543,6 +550,10 @@ func (e *Engine) Run(ctx context.Context) {
 
 	go e.keepBeating(ctx, heartbeatGap)
 
+	if !e.holdStagger(ctx) {
+		return
+	}
+
 	for ctx.Err() == nil {
 		select {
 		case <-ctx.Done():
@@ -763,7 +774,55 @@ func (e *Engine) needsRefresh() bool {
 		return true
 	}
 
-	return time.Since(e.lastRefresh) >= time.Duration(e.settings.RefreshInterval)*time.Second
+	return time.Since(e.lastRefresh) >= RefreshInterval(e.settings)
+}
+
+// RefreshInterval is how long the engine waits between inventories. It is the
+// one place the settings' seconds become a duration, so the wait before the
+// first refresh and the wait between refreshes cannot disagree.
+func RefreshInterval(settings Settings) time.Duration {
+	return time.Duration(settings.RefreshInterval) * time.Second
+}
+
+// staggerStep is the offset one account adds to the next. Seven seconds is
+// coprime with the minute and with every interval the settings allow, so the
+// accounts of one install land on different seconds rather than on one.
+const staggerStep = 7 * time.Second
+
+// RefreshStagger returns how long the account's first refresh waits after the
+// engine starts: its place inside the interval, so N accounts started together
+// do not ask Twitch in the same second. It staggers the first fetch alone; the
+// interval itself stays the same for every account.
+func RefreshStagger(accountID int64, interval time.Duration) time.Duration {
+	if interval <= 0 || accountID <= 0 {
+		return 0
+	}
+
+	return (time.Duration(accountID) * staggerStep) % interval
+}
+
+// holdStagger waits out the engine's offset before the first inventory. The
+// offset is written into lastRefresh instead of being counted here, so
+// needsRefresh stays the only thing that decides when a refresh happens: the
+// refresh is due when the wait ends, and not one step earlier. It reports false
+// when the context ended.
+func (e *Engine) holdStagger(ctx context.Context) bool {
+	e.mu.Lock()
+	due := time.Now().Add(e.stagger)
+	e.lastRefresh = due.Add(-RefreshInterval(e.settings))
+	e.mu.Unlock()
+
+	for {
+		wait := time.Until(due)
+		if wait <= 0 {
+			return true
+		}
+
+		// A wake ends the wait early, so the remaining offset is waited again.
+		if !e.sleep(ctx, wait) {
+			return false
+		}
+	}
 }
 
 func (e *Engine) watchingChannel() *Channel {

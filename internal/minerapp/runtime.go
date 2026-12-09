@@ -129,6 +129,9 @@ func (s *Service) buildEngine(ctx context.Context, rt *runtime) (*miner.Engine, 
 		Settings: settings,
 		Log:      rt.log,
 		OnClaim:  func(event miner.ClaimEvent) { s.storeClaim(rt.accountID, event) },
+		// The accounts of this install start together, so each one waits its own
+		// share of the interval before it asks Twitch for an inventory.
+		Stagger: miner.RefreshStagger(rt.accountID, miner.RefreshInterval(settings)),
 	})
 
 	return engine, s.attachClient(ctx, engine, rt.accountID, settings)

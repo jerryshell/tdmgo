@@ -12,6 +12,24 @@ export default defineConfig({
     resolve: {
         alias: { '@': fileURLToPath(new URL('./resources/js', import.meta.url)) },
     },
+    build: {
+        rolldownOptions: {
+            output: {
+                // React, Inertia and ui-sdk change once a dependency is
+                // upgraded, and the pages change every release. One chunk for
+                // each keeps the library half in the browser's cache across a
+                // deploy instead of re-downloading it with the page code.
+                codeSplitting: {
+                    groups: [
+                        { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 30 },
+                        { name: 'inertia', test: /node_modules[\\/]@inertiajs[\\/]/, priority: 20 },
+                        { name: 'ui-sdk', test: /node_modules[\\/]@ui-sdk[\\/]/, priority: 20 },
+                        { name: 'vendor', test: /node_modules/, priority: 10, maxSize: 250000 },
+                    ],
+                },
+            },
+        },
+    },
     lint: {
         ignorePatterns: ['public/**', 'bootstrap/ssr/**', 'storage/**'],
         plugins: ['react', 'jsx-a11y', 'import'],

@@ -126,23 +126,29 @@ func TestTheLogSinkKeepsItsLevelThreshold(t *testing.T) {
 
 // TestParseLogLevelNamesTheFourLevelsAndFallsBackToWarnings guards the value a
 // typo in the environment lands on: a level nobody can spell keeps the log
-// quiet instead of filling the disk.
+// quiet instead of filling the disk. It also holds the parser to the names the
+// log lines carry, because the default of `TDMGO_LOG_LEVEL` is that name: a
+// parser that took only `warn` would warn about the default it was handed at
+// every boot.
 func TestParseLogLevelNamesTheFourLevelsAndFallsBackToWarnings(t *testing.T) {
 	t.Parallel()
 
 	for name, want := range map[string]LogLevel{
-		"error": LevelError,
-		"warn":  LevelWarn,
-		"info":  LevelInfo,
-		"call":  LevelCall,
-		"CALL":  LevelCall,
+		"error":   LevelError,
+		"ERROR":   LevelError,
+		"warn":    LevelWarn,
+		"warning": LevelWarn,
+		"WARNING": LevelWarn,
+		"info":    LevelInfo,
+		"call":    LevelCall,
+		"Call":    LevelCall,
 	} {
 		if got, ok := ParseLogLevel(name); !ok || got != want {
 			t.Errorf("ParseLogLevel(%q) = %q, %v, want %q, true", name, got, ok, want)
 		}
 	}
 
-	for _, name := range []string{"", "verbose", "WARNING"} {
+	for _, name := range []string{"", "verbose", "loud"} {
 		if got, ok := ParseLogLevel(name); ok || got != LevelWarn {
 			t.Errorf("ParseLogLevel(%q) = %q, %v, want the warning fallback", name, got, ok)
 		}

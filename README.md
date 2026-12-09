@@ -101,7 +101,7 @@ Only warnings and errors reach the log file, and a heartbeat line stays in memor
 TDMGO_LOG_LEVEL=call pm2 restart tdmgo --update-env
 ```
 
-`error`, `warn`, `info` and `call` are the four levels, and `call` is the whole stream: every request, every beat, every decision. The file then grows far faster than before, so install `pm2-logrotate` above.
+`error`, `warn`, `info` and `call` are the four levels, read in any letter case, and `call` is the whole stream: every request, every beat, every decision. The file then grows far faster than before, so install `pm2-logrotate` above.
 
 ### Upgrade
 
@@ -253,7 +253,7 @@ A token grants full access to a Twitch account. Never share the database file. I
 | `APP_URL` | unset | The address you open. Unset trusts any host; a named one gets `400` elsewhere |
 | `DATABASE_URL` | `sqlite:storage/database.sqlite` | Database file |
 | `TDMGO_PROXY` | empty | Proxy for Twitch traffic until Settings holds one |
-| `TDMGO_LOG_LEVEL` | `warn` | Lowest level the process log keeps: `error`, `warn`, `info` or `call`. An unknown value keeps `warn` and says so at boot |
+| `TDMGO_LOG_LEVEL` | `warn` | Lowest level the process log keeps: `error`, `warn`, `info` or `call`, read in any letter case. An unknown value keeps warnings and errors and says so at boot |
 | `TRUSTED_PROXIES` | loopback and private ranges | Peers whose `X-Forwarded-*` headers name the client |
 | `APP_ENV`, `APP_DEBUG` | `local`, `true` | Use `production` and `false` on a server |
 

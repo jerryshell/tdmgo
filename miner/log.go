@@ -43,7 +43,7 @@ func ParseLogLevel(name string) (LogLevel, bool) {
 	switch strings.ToLower(strings.TrimSpace(name)) {
 	case "error":
 		return LevelError, true
-	case "warn":
+	case "warn", "warning":
 		return LevelWarn, true
 	case "info":
 		return LevelInfo, true

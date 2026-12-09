@@ -4,6 +4,7 @@ What changed in each release, in the words a person reads before upgrading. The 
 
 ## Unreleased
 
+- The footer names the version of the binary that served the page, so a screenshot or a bug report carries the build it came from. The number is the one the release stamps into the binary; the interface writes no copy of it.
 - A refresh asks Twitch fewer questions, several at a time. One scan walked its games and its batches one request after another, and the inventory asked for campaign details ten at a time, so a large account paid sixteen round trips in a row; the scan now keeps eight requests in flight and the details travel twenty campaigns per request, several of those requests at once. Only the requests are concurrent: every answer is still assembled, filtered and ranked where it was, and the batches are joined in the order they were cut, never in the order they arrive, so the same inventory builds the same campaign order and the same tracked set. The client's rate limit still paces every request at 5 per second, so Twitch is asked no faster than before.
 
 - A claimed drop no longer leaves the channel idle. Twitch needs 4 to 20 seconds to move a channel to its next drop, and only a new watch payload starts it, so the miner now sends one 4 seconds after the claim, and only while it is still watching the same channel. Before this, the next drop began whenever the mining loop's next beat fell, which could be most of a minute later.

@@ -1,4 +1,4 @@
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { Button } from '@ui-sdk/react/button';
 import { toast } from '@ui-sdk/react/toast';
 import { cloneElement, isValidElement, useState, type ReactElement, type ReactNode } from 'react';
@@ -738,6 +738,9 @@ export const repository = 'https://github.com/jerryshell/tdmgo';
 
 export function SiteFooter({ className = '' }: { className?: string }) {
     const t = useT();
+    // The build names itself, so the footer reports the binary that is running
+    // instead of a number the interface would have to keep in step by hand.
+    const version = usePage<{ version: string }>().props.version;
 
     return (
         <footer
@@ -765,6 +768,7 @@ export function SiteFooter({ className = '' }: { className?: string }) {
                 >
                     {t('app.license')}
                 </a>
+                <span className="font-mono">{version}</span>
             </p>
             <p>{t('app.disclaimer')}</p>
         </footer>

@@ -239,6 +239,7 @@ Each rule in "How the miner works" has a test. This list maps a rule to the test
 - Logging, an account's line in the process log names its account: `TestTheAccountLogSinkNamesTheAccount`.
 - A page path lives in the route file: every page shares the address of every other one: `TestEveryPageKnowsWhereTheOthersAre`.
 - The tab names the application before a page's own title replaces it: `TestTheDocumentNamesTheApplication`.
+- The footer names the build that served the page, because the version is stamped into the binary and the interface keeps no copy: `TestEveryPageNamesTheBuildItCameFrom`.
 - One client's API calls are bounded, so a loop in one tab cannot spend the process's time on itself: `TestAFloodOfAPICallsIsThrottled`.
 - A stop signal ends every mining loop, and the log says why: `TestStopOnSignalEndsEveryMiningLoop`.
 - A claim is "today" by the application clock, so a test can move a day: `TestClaimedTodayFollowsTheApplicationClock`.

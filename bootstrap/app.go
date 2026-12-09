@@ -218,6 +218,7 @@ func share(r *web.Request) (inertia.Props, error) {
 		"status":           r.Session().Get("status"),
 		"language":         language,
 		"links":            links,
+		"version":          api.Version(),
 		"accounts":         service.Overview(r),
 	}, nil
 }

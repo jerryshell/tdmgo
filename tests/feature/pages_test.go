@@ -6,6 +6,7 @@ import (
 
 	"go.laravel.com/webtest"
 
+	"app/handlers/api"
 	"app/tests"
 )
 
@@ -81,4 +82,15 @@ func TestTheDocumentNamesTheApplication(t *testing.T) {
 	client := tests.New(t)
 
 	client.Get("/").AssertOK().AssertSee(`<title data-inertia="title">TDM Go</title>`)
+}
+
+// TestEveryPageNamesTheBuildItCameFrom guards the footer's version: a number
+// written into the interface would name the page's own build, not the binary
+// that is running, and the two drift apart the moment a release is stamped.
+func TestEveryPageNamesTheBuildItCameFrom(t *testing.T) {
+	client := tests.New(t)
+
+	client.Get("/").AssertOK().AssertInertiaMatches(func(props *webtest.JSON) {
+		props.Equals("version", api.Version()).Etc()
+	})
 }

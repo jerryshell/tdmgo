@@ -25,18 +25,9 @@ import {
     secondaryButton,
     stamp,
 } from './ui';
-import { SwapLabel } from './ui';
 import { useT } from '../i18n';
 import { api, type AccessToken } from '../lib/api';
-
-/** The label of a copy button. Every word it can show shares one cell, so the
- * button keeps its width and the buttons beside it never move. */
-function CopyLabel({ done, label }: { done: boolean; label?: string }) {
-    const t = useT();
-    const idle = label ?? t('access.copy');
-
-    return <SwapLabel current={done ? t('access.copied') : idle} options={[t('access.copied'), idle]} />;
-}
+import { CopyButton } from './CopyButton';
 
 /** Access turns the miner from an open page into one that asks for a token.
  *
@@ -51,7 +42,6 @@ export default function AccessPanel() {
     const [name, setName] = useState('');
     const [role, setRole] = useState<'admin' | 'guest'>('guest');
     const [revealed, setRevealed] = useState<number | null>(null);
-    const [copied, setCopied] = useState<string | null>(null);
     const [renaming, setRenaming] = useState<AccessToken | null>(null);
     const [renameValue, setRenameValue] = useState('');
     const [failure, setFailure] = useState('');
@@ -142,18 +132,6 @@ export default function AccessPanel() {
             await load();
         } catch (problem) {
             setFailure(problem instanceof Error && problem.message !== '' ? problem.message : t('games.saveFailed'));
-        }
-    };
-
-    /** A press copies what the button says; the tick answers the press. The
-     * key names the token and the button, so one press lights one control. */
-    const copy = async (key: string, text: string) => {
-        try {
-            await navigator.clipboard.writeText(text);
-            setCopied(key);
-            window.setTimeout(() => setCopied((current) => (current === key ? null : current)), 1500);
-        } catch {
-            setFailure(t('access.copyFailed'));
         }
     };
 
@@ -311,30 +289,24 @@ export default function AccessPanel() {
                             {/* The actions share a row and wrap among themselves.
                                 sm:contents puts them back beside the name. */}
                             <div className="flex flex-wrap gap-2 sm:contents">
-                                <button
-                                    type="button"
+                                <CopyButton
+                                    text={token.text ?? ''}
+                                    label={t('access.copy')}
+                                    copiedLabel={t('access.copied')}
+                                    failedLabel={t('access.copyFailed')}
                                     title={t('access.copy')}
-                                    onClick={() => void copy(`${token.id}:text`, token.text ?? '')}
-                                    className={`${secondaryButton} px-2.5 py-1.5 text-xs whitespace-nowrap disabled:opacity-40`}
-                                >
-                                    <Icon name="copy" className="mr-1 inline size-3.5 align-[-2px]" />
-                                    <CopyLabel done={copied === `${token.id}:text`} />
-                                </button>
+                                    className="px-2.5 py-1.5 text-xs whitespace-nowrap"
+                                />
 
-                                <button
-                                    type="button"
+                                <CopyButton
+                                    text={`${window.location.origin}/access?token=${token.text ?? ''}`}
+                                    label={t('access.copyLink')}
+                                    copiedLabel={t('access.copied')}
+                                    failedLabel={t('access.copyFailed')}
                                     title={t('access.copyLinkHint')}
-                                    onClick={() =>
-                                        void copy(
-                                            `${token.id}:link`,
-                                            `${window.location.origin}/access?token=${token.text ?? ''}`,
-                                        )
-                                    }
-                                    className={`${secondaryButton} px-2.5 py-1.5 text-xs whitespace-nowrap disabled:opacity-40`}
-                                >
-                                    <Icon name="externalLink" className="mr-1 inline size-3.5 align-[-2px]" />
-                                    <CopyLabel done={copied === `${token.id}:link`} label={t('access.copyLink')} />
-                                </button>
+                                    icon="externalLink"
+                                    className="px-2.5 py-1.5 text-xs whitespace-nowrap"
+                                />
 
                                 <ActionButton
                                     className="px-2.5 py-1.5 text-xs whitespace-nowrap"

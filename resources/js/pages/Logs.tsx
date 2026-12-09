@@ -5,6 +5,7 @@ import { Button } from '@ui-sdk/react/button';
 
 import { useT } from '../i18n';
 import AppShell, { Card } from '../components/AppShell';
+import { CopyButton } from '../components/CopyButton';
 import {
     Empty,
     Icon,
@@ -16,6 +17,7 @@ import {
     segmentedItem,
 } from '../components/ui';
 import { type LogEntry } from '../lib/api';
+import { formatLogLines } from '../lib/logs';
 
 interface Props {
     entries: LogEntry[];
@@ -143,6 +145,10 @@ export default function Logs({ entries: initial, account }: Props) {
         }
     }, [visible, follow]);
 
+    // What the copy button hands over: the lines on screen, never the ones the
+    // filter holds back.
+    const copyText = formatLogLines(visible);
+
     return (
         <AppShell title={t('logs.title')}>
             <Card className="overflow-hidden">
@@ -174,6 +180,15 @@ export default function Logs({ entries: initial, account }: Props) {
                                 </Switch>
                                 {t('logs.follow')}
                             </label>
+                            <CopyButton
+                                text={copyText}
+                                label={t('logs.copy')}
+                                copiedLabel={t('logs.copied')}
+                                failedLabel={t('logs.copyFailed')}
+                                title={t('logs.copy')}
+                                disabled={visible.length === 0}
+                                hideLabelOnPhone
+                            />
                             <Button
                                 className={secondaryButton}
                                 onClick={() => setEntries([])}

@@ -542,7 +542,7 @@ func TestTheAvailableDropsCheckFiltersChannels(t *testing.T) {
 	engine := NewEngine(EngineOptions{Settings: Settings{PriorityMode: PriorityEndingSoonest}})
 	engine.client = offClient
 
-	channels, err := engine.channelsForCampaign(context.Background(), offClient, campaign, map[string][]Channel{})
+	channels, err := engine.channelsForCampaign(context.Background(), offClient, campaign, newScanCache())
 	if err != nil {
 		t.Fatalf("channelsForCampaign() error = %v", err)
 	}
@@ -570,7 +570,7 @@ func TestTheAvailableDropsCheckFiltersChannels(t *testing.T) {
 	}})
 	engine.client = onClient
 
-	channels, err = engine.channelsForCampaign(context.Background(), onClient, campaign, map[string][]Channel{})
+	channels, err = engine.channelsForCampaign(context.Background(), onClient, campaign, newScanCache())
 	if err != nil {
 		t.Fatalf("channelsForCampaign() error = %v", err)
 	}
@@ -625,6 +625,56 @@ func TestAScanAsksEachGameDirectoryOnce(t *testing.T) {
 	// set, or an empty set would pass the count above.
 	if got := len(engine.channels); got != 2 {
 		t.Fatalf("tracked channels = %d, want the two the directory named", got)
+	}
+}
+
+// TestTheAvailableDropsCheckAsksEachChannelOnce checks the other half of a scan's
+// cost. A channel's available drops are a fact about the channel, not about the
+// campaign, so every campaign of that game reuses the one answer.
+func TestTheAvailableDropsCheckAsksEachChannelOnce(t *testing.T) {
+	t.Parallel()
+
+	var checks atomic.Int32
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+
+		if strings.Contains(string(body), "DropsHighlightService_AvailableDrops") {
+			checks.Add(1)
+
+			_, _ = w.Write([]byte(`[{"data": {"channel": {"viewerDropCampaigns": [{"id": "campaign-1"}, {"id": "campaign-2"}]}}}]`))
+
+			return
+		}
+
+		_, _ = w.Write([]byte(`[{"data": {"game": {"streams": {"edges": [
+			{"node": {"broadcaster": {"id": "1", "login": "busy", "displayName": "Busy"}, "viewersCount": 50, "game": {"id": "9", "name": "Game", "slug": "game"}}}
+		]}}}}]`))
+	}))
+	t.Cleanup(server.Close)
+
+	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
+	client.gqlURL = server.URL
+	client.limiter = NewLimiter(1000)
+
+	game := Game{ID: "9", Name: "Game", Slug: "game"}
+	engine := NewEngine(EngineOptions{Settings: Settings{AvailableDropsCheck: true}})
+	engine.client = client
+
+	// Two campaigns of one game, ranked in the same scan.
+	engine.gatherChannels(context.Background(), client, []Campaign{
+		{ID: "campaign-1", Status: "ACTIVE", Game: game},
+		{ID: "campaign-2", Status: "ACTIVE", Game: game},
+	})
+
+	if got := checks.Load(); got != 1 {
+		t.Fatalf("available drops checks = %d, want one for the single channel both campaigns share", got)
+	}
+
+	// A saved call is only an improvement when the shared answer still filters
+	// the way a per-campaign check did.
+	if got := len(engine.channels); got != 1 {
+		t.Fatalf("tracked channels = %d, want the one that pays out", got)
 	}
 }
 

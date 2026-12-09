@@ -829,16 +829,16 @@ func (e *Engine) channelEarns(channel Channel, campaign Campaign) bool {
 // subscription.
 func (e *Engine) gatherChannels(ctx context.Context, client *Client, ranked []Campaign) {
 	fresh := map[string]Channel{}
-	// One directory answers every campaign of the same game, and those calls are
-	// the expensive part of a refresh, so each game is asked once per scan.
-	directories := map[string][]Channel{}
+	// A scan is the expensive part of a refresh, so what it learns once it keeps
+	// for the rest of the scan.
+	scan := newScanCache()
 
 	for _, campaign := range ranked {
 		if len(fresh) >= maxTrackedChannels {
 			break
 		}
 
-		channels, err := e.channelsForCampaign(ctx, client, campaign, directories)
+		channels, err := e.channelsForCampaign(ctx, client, campaign, scan)
 		if err != nil {
 			e.log.Warn("channel scan for %s failed: %s", campaign.Game.Name, err.Error())
 
@@ -889,10 +889,39 @@ func (e *Engine) gatherChannels(ctx context.Context, client *Client, ranked []Ca
 	e.log.Call("tracking %d channel(s) for drop progress", len(fresh))
 }
 
+// scanCache is what one channel scan already learned from Twitch. A game's
+// directory is the same for every campaign of that game, and a channel's
+// available drops are a fact about the channel, so a scan asks each once. An
+// entry lives as long as the scan and is never read by a later one.
+type scanCache struct {
+	directories map[string][]Channel // by game slug
+	available   map[string][]string  // by channel ID
+}
+
+func newScanCache() *scanCache {
+	return &scanCache{directories: map[string][]Channel{}, available: map[string][]string{}}
+}
+
+// availableDrops returns the campaigns Twitch pays out on the channel. A failed
+// call is not remembered, so one transient error does not empty a whole scan.
+func (c *scanCache) availableDrops(ctx context.Context, client *Client, channelID string) ([]string, error) {
+	if ids, asked := c.available[channelID]; asked {
+		return ids, nil
+	}
+
+	ids, err := client.AvailableDrops(ctx, channelID)
+	if err != nil {
+		return nil, err
+	}
+
+	c.available[channelID] = ids
+
+	return ids, nil
+}
+
 // channelsForCampaign returns the live channels a campaign can be earned on: the
-// channels it names, or the busiest channels of its game. directories holds the
-// game directories this scan already asked for.
-func (e *Engine) channelsForCampaign(ctx context.Context, client *Client, campaign Campaign, directories map[string][]Channel) ([]Channel, error) {
+// channels it names, or the busiest channels of its game.
+func (e *Engine) channelsForCampaign(ctx context.Context, client *Client, campaign Campaign, scan *scanCache) ([]Channel, error) {
 	if len(campaign.AllowChannels) > 0 {
 		candidates := campaign.AllowChannels
 		if len(candidates) > 4 {
@@ -910,7 +939,7 @@ func (e *Engine) channelsForCampaign(ctx context.Context, client *Client, campai
 			channel.Game = campaign.Game
 			channel.ACL = true
 
-			if !e.available(ctx, client, campaign, channel) {
+			if !e.available(ctx, client, campaign, channel, scan) {
 				continue
 			}
 
@@ -924,7 +953,7 @@ func (e *Engine) channelsForCampaign(ctx context.Context, client *Client, campai
 		return nil, nil
 	}
 
-	channels, scanned := directories[campaign.Game.Slug]
+	channels, scanned := scan.directories[campaign.Game.Slug]
 	if !scanned {
 		var err error
 
@@ -941,29 +970,29 @@ func (e *Engine) channelsForCampaign(ctx context.Context, client *Client, campai
 			channels = channels[:3]
 		}
 
-		directories[campaign.Game.Slug] = channels
+		scan.directories[campaign.Game.Slug] = channels
 	}
 
 	// The directory is shared between the campaigns of one game, so the game is
-	// written on a copy; the available drops check stays per campaign.
+	// written on a copy.
 	out := make([]Channel, len(channels))
 	for index := range channels {
 		out[index] = channels[index]
 		out[index].Game = campaign.Game
 	}
 
-	return e.filterAvailable(ctx, client, campaign, out), nil
+	return e.filterAvailable(ctx, client, campaign, out, scan), nil
 }
 
 // available reports whether Twitch lists the campaign among the ones a channel
 // can pay out. The call costs one GraphQL request per channel, so it runs only
 // when the setting is on.
-func (e *Engine) available(ctx context.Context, client *Client, campaign Campaign, channel Channel) bool {
+func (e *Engine) available(ctx context.Context, client *Client, campaign Campaign, channel Channel, scan *scanCache) bool {
 	if !e.Settings().AvailableDropsCheck {
 		return true
 	}
 
-	ids, err := client.AvailableDrops(ctx, channel.ID)
+	ids, err := scan.availableDrops(ctx, client, channel.ID)
 	if err != nil {
 		e.log.Warn("available drops check for %s failed: %s", channel.Login, err.Error())
 
@@ -974,14 +1003,14 @@ func (e *Engine) available(ctx context.Context, client *Client, campaign Campaig
 }
 
 // filterAvailable keeps the channels the available drops check approves.
-func (e *Engine) filterAvailable(ctx context.Context, client *Client, campaign Campaign, channels []Channel) []Channel {
+func (e *Engine) filterAvailable(ctx context.Context, client *Client, campaign Campaign, channels []Channel, scan *scanCache) []Channel {
 	if !e.Settings().AvailableDropsCheck {
 		return channels
 	}
 
 	kept := make([]Channel, 0, len(channels))
 	for _, channel := range channels {
-		if e.available(ctx, client, campaign, channel) {
+		if e.available(ctx, client, campaign, channel, scan) {
 			kept = append(kept, channel)
 		}
 	}
@@ -2054,6 +2083,7 @@ func (e *Engine) bestTrackedChannel() (*Channel, *Campaign, *Drop) {
 // has no stream.
 func (e *Engine) pickAnyChannel(ctx context.Context, client *Client) (*Channel, *Campaign, *Drop, error) {
 	order := e.campaignPickOrder()
+	scan := newScanCache()
 
 	now := time.Now()
 	var (
@@ -2073,7 +2103,7 @@ func (e *Engine) pickAnyChannel(ctx context.Context, client *Client) (*Channel, 
 
 		tried++
 
-		channel, err := e.pickChannel(ctx, client, campaign)
+		channel, err := e.pickChannel(ctx, client, campaign, scan)
 		if err != nil {
 			lastErr = err
 			e.log.Call("channel scan: %s failed: %s", campaign.Game.Name, err.Error())
@@ -2097,8 +2127,10 @@ func (e *Engine) pickAnyChannel(ctx context.Context, client *Client) (*Channel, 
 	return nil, nil, nil, lastErr
 }
 
-// pickChannel finds a live channel that can progress the campaign.
-func (e *Engine) pickChannel(ctx context.Context, client *Client, campaign Campaign) (*Channel, error) {
+// pickChannel finds a live channel that can progress the campaign. scan carries
+// the answers the walk already paid for, so a directory or a channel is asked
+// once while the engine tries one campaign after another.
+func (e *Engine) pickChannel(ctx context.Context, client *Client, campaign Campaign, scan *scanCache) (*Channel, error) {
 	if len(campaign.AllowChannels) > 0 {
 		candidates := campaign.AllowChannels
 		if len(candidates) > 6 {
@@ -2116,7 +2148,7 @@ func (e *Engine) pickChannel(ctx context.Context, client *Client, campaign Campa
 			channel.Game = campaign.Game
 			channel.ACL = true
 
-			if !e.available(ctx, client, campaign, channel) {
+			if !e.available(ctx, client, campaign, channel, scan) {
 				continue
 			}
 
@@ -2149,7 +2181,7 @@ func (e *Engine) pickChannel(ctx context.Context, client *Client, campaign Campa
 		channels[index].Game = campaign.Game
 	}
 
-	channels = e.filterAvailable(ctx, client, campaign, channels)
+	channels = e.filterAvailable(ctx, client, campaign, channels, scan)
 
 	return e.pickNotSilent(channels), nil
 }

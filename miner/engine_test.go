@@ -319,6 +319,151 @@ func TestProgressMissesClearTheWatchAfterTenSilentBeats(t *testing.T) {
 	if engine.noteProgress(channel, false) {
 		t.Fatal("the counter did not reset after clearing")
 	}
+
+	// The channel is left out of the next picks, so the miner does not bounce
+	// back to the channel it just gave up on.
+	if !engine.leftForSilence(channel.ID) {
+		t.Fatal("a channel left for silence is still picked")
+	}
+}
+
+// TestARefreshDoesNotForgetASilentChannel checks the streak survives a refresh
+// that picks the channel again. A refresh runs before every few beats, so a
+// reset there would hold the leave rule out of reach for good.
+func TestARefreshDoesNotForgetASilentChannel(t *testing.T) {
+	t.Parallel()
+
+	engine := NewEngine(EngineOptions{})
+	campaign := testCampaign("campaign-1", "Game", time.Hour, 60, 0)
+	drop := campaign.Drops[0]
+	channel := Channel{ID: "1", Login: "someone", DisplayName: "Someone"}
+
+	engine.switchChannel(channel, campaign, &drop)
+
+	for range progressWarnMisses {
+		engine.noteProgress(channel, false)
+	}
+
+	// A refresh picks the same channel again.
+	engine.switchChannel(channel, campaign, &drop)
+
+	if got := engine.progressMisses; got != progressWarnMisses {
+		t.Fatalf("progressMisses = %d after the same channel was picked again, want %d", got, progressWarnMisses)
+	}
+
+	// Another channel does start with a clean slate.
+	engine.switchChannel(Channel{ID: "2", Login: "other", DisplayName: "Other"}, campaign, &drop)
+
+	if got := engine.progressMisses; got != 0 {
+		t.Fatalf("progressMisses = %d after a switch to another channel, want 0", got)
+	}
+}
+
+// TestTheWatchContinuesWhileTheMinerIsBusy checks the beat goroutine fills the
+// gap while the mining loop is elsewhere. A refresh takes about a minute of
+// GraphQL calls, and Twitch counts a beat only while the payload keeps arriving.
+func TestTheWatchContinuesWhileTheMinerIsBusy(t *testing.T) {
+	t.Parallel()
+
+	server, heads := watchServer(t, []string{"seg1.ts"})
+
+	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
+	client.gqlURL = server.URL + "/gql"
+	client.usherURL = server.URL + "/hls/"
+
+	engine := NewEngine(EngineOptions{})
+	engine.client = client
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	go engine.keepBeating(ctx, 150*time.Millisecond)
+
+	// Nothing is watched, so nothing is sent.
+	time.Sleep(200 * time.Millisecond)
+
+	if got := atomic.LoadInt32(heads); got != 0 {
+		t.Fatalf("watch payloads = %d with no channel watched, want 0", got)
+	}
+
+	campaign := testCampaign("campaign-1", "Game", time.Hour, 60, 0)
+	drop := campaign.Drops[0]
+	engine.switchChannel(Channel{ID: "1", Login: "channel", DisplayName: "Channel"}, campaign, &drop)
+
+	waitFor(t, func() bool { return atomic.LoadInt32(heads) > 0 })
+
+	beats := atomic.LoadInt32(heads)
+
+	// The mining loop is stuck in a refresh here, so the beat has to keep going.
+	time.Sleep(400 * time.Millisecond)
+
+	if got := atomic.LoadInt32(heads); got <= beats {
+		t.Fatalf("watch payloads = %d after 400ms with the miner busy, want more than %d", got, beats)
+	}
+
+	// The beat stops with the engine.
+	cancel()
+
+	time.Sleep(100 * time.Millisecond)
+
+	paused := atomic.LoadInt32(heads)
+
+	time.Sleep(300 * time.Millisecond)
+
+	if got := atomic.LoadInt32(heads); got != paused {
+		t.Fatalf("watch payloads = %d after the beat was cancelled, want %d", got, paused)
+	}
+}
+
+// TestAStoppedMinerSendsNoHeartbeat checks a stopped account holds no beat. The
+// mining loop keeps running while stopped, so the beat goroutine needs the same
+// answer from the engine.
+func TestAStoppedMinerSendsNoHeartbeat(t *testing.T) {
+	t.Parallel()
+
+	engine := NewEngine(EngineOptions{})
+	channel := Channel{ID: "1", Login: "channel", DisplayName: "Channel"}
+
+	engine.channel = &channel
+	engine.lastHeartbeat = time.Now().Add(-time.Minute)
+	engine.Stop()
+
+	if _, due := engine.beatDue(time.Now(), heartbeatInterval); due {
+		t.Fatal("a stopped miner sent a watch payload")
+	}
+
+	engine.Start()
+
+	if _, due := engine.beatDue(time.Now(), heartbeatInterval); !due {
+		t.Fatal("a running miner sent no watch payload for a stale channel")
+	}
+}
+
+// TestTheBeatOnlyFillsAGap pins the relation between the two intervals: the
+// mining loop's own beat lands inside the gap budget, so the goroutine fills a
+// stall and never doubles a payload on a normal beat.
+func TestTheBeatOnlyFillsAGap(t *testing.T) {
+	t.Parallel()
+
+	engine := NewEngine(EngineOptions{})
+	channel := Channel{ID: "1", Login: "channel", DisplayName: "Channel"}
+	now := time.Now()
+
+	engine.channel = &channel
+	engine.lastHeartbeat = now
+
+	if _, due := engine.beatDue(now.Add(heartbeatInterval), heartbeatGap); due {
+		t.Fatal("the beat goroutine sent a second payload on a normal beat")
+	}
+
+	if _, due := engine.beatDue(now.Add(heartbeatGap), heartbeatGap); !due {
+		t.Fatal("the beat goroutine did not fill a stale gap")
+	}
+
+	// The send is recorded, so one gap gets one payload.
+	if _, due := engine.beatDue(now.Add(heartbeatGap), heartbeatGap); due {
+		t.Fatal("the beat goroutine sent twice for one gap")
+	}
 }
 
 func TestANewClientForcesAnImmediateRefresh(t *testing.T) {

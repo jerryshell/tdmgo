@@ -209,8 +209,11 @@ type Engine struct {
 	// previousClaimed holds the claim state seen at the last refresh.
 	previousClaimed map[string]bool
 	progressMisses  int
-	channels        map[string]Channel
-	pendingOnline   map[string]*time.Timer
+	// silentUntil holds the channel IDs left for not reporting a drop, and the
+	// moment each one becomes a candidate again.
+	silentUntil   map[string]time.Time
+	channels      map[string]Channel
+	pendingOnline map[string]*time.Timer
 	// onlineDelay is how long a stream-up event waits before the channel is
 	// checked for real.
 	onlineDelay     time.Duration
@@ -268,6 +271,7 @@ func NewEngine(opts EngineOptions) *Engine {
 		onClaim:         opts.OnClaim,
 		claimedIDs:      map[string]bool{},
 		previousClaimed: map[string]bool{},
+		silentUntil:     map[string]time.Time{},
 		pendingOnline:   map[string]*time.Timer{},
 		onlineDelay:     onlineDelay,
 	}
@@ -309,6 +313,7 @@ func (e *Engine) SetClient(client *Client) {
 	e.manualCampaign = ""
 	e.channel = nil
 	e.channels = map[string]Channel{}
+	e.silentUntil = map[string]time.Time{}
 	e.clearPendingOnlineLocked()
 	// A new client may be a new account, so the next step must refresh at once
 	// instead of waiting for the interval.
@@ -524,6 +529,8 @@ func collectGames(campaigns []Campaign) []Game {
 // Run mines until ctx ends.
 func (e *Engine) Run(ctx context.Context) {
 	e.startLive(ctx)
+
+	go e.keepBeating(ctx, heartbeatGap)
 
 	for ctx.Err() == nil {
 		select {
@@ -1989,11 +1996,20 @@ func (e *Engine) bestTrackedChannel() (*Channel, *Campaign, *Drop) {
 			continue
 		}
 
-		var best *Channel
+		var best, fallback *Channel
 
 		for index := range channels {
 			channel := channels[index]
 			if !channel.Online || !e.channelEarns(channel, campaign) {
+				continue
+			}
+
+			if e.leftForSilence(channel.ID) {
+				if fallback == nil || e.channelBetter(channel, *fallback) {
+					copied := channel
+					fallback = &copied
+				}
+
 				continue
 			}
 
@@ -2003,8 +2019,14 @@ func (e *Engine) bestTrackedChannel() (*Channel, *Campaign, *Drop) {
 			}
 		}
 
+		// A channel that may still count beats no channel at all.
+		if best == nil {
+			best = fallback
+		}
+
 		if best != nil {
 			selected := campaign
+
 			return best, &selected, &drop
 		}
 	}
@@ -2068,6 +2090,8 @@ func (e *Engine) pickChannel(ctx context.Context, client *Client, campaign Campa
 			candidates = candidates[:6]
 		}
 
+		live := make([]Channel, 0, len(candidates))
+
 		for _, candidate := range candidates {
 			channel, err := client.ChannelStream(ctx, candidate.Login)
 			if err != nil || !channel.Online {
@@ -2081,7 +2105,11 @@ func (e *Engine) pickChannel(ctx context.Context, client *Client, campaign Campa
 				continue
 			}
 
-			return &channel, nil
+			live = append(live, channel)
+		}
+
+		if channel := e.pickNotSilent(live); channel != nil {
+			return channel, nil
 		}
 	}
 
@@ -2107,11 +2135,25 @@ func (e *Engine) pickChannel(ctx context.Context, client *Client, campaign Campa
 	}
 
 	channels = e.filterAvailable(ctx, client, campaign, channels)
-	if len(channels) == 0 {
-		return nil, nil
+
+	return e.pickNotSilent(channels), nil
+}
+
+// pickNotSilent returns the first channel that was not just left for silence,
+// or the first one when every candidate was, because a channel that may still
+// count beats no channel at all.
+func (e *Engine) pickNotSilent(channels []Channel) *Channel {
+	for index := range channels {
+		if !e.leftForSilence(channels[index].ID) {
+			return &channels[index]
+		}
 	}
 
-	return &channels[0], nil
+	if len(channels) == 0 {
+		return nil
+	}
+
+	return &channels[0]
 }
 
 // switchChannel records the channel to watch.
@@ -2120,12 +2162,16 @@ func (e *Engine) switchChannel(channel Channel, campaign Campaign, drop *Drop) {
 	if e.manualCampaign != "" && e.manualCampaign != campaign.ID {
 		e.manualCampaign = ""
 	}
+	// A new channel starts with a clean slate: a silent beat from the previous
+	// one must not count against it. The same channel keeps its streak, because
+	// a refresh picks it again every minute or so and a reset there would keep
+	// the leave rule out of reach.
+	if e.channel == nil || e.channel.ID != channel.ID {
+		e.progressMisses = 0
+	}
 	e.channel = &channel
 	e.campaign = &campaign
 	e.drop = drop
-	// A new channel starts with a clean slate: a silent beat from the previous
-	// one must not count against it.
-	e.progressMisses = 0
 	e.mu.Unlock()
 
 	e.log.Info("watching %s (%s) for %s", channel.DisplayName, campaign.Game.Name, campaign.Name)
@@ -2142,19 +2188,13 @@ func (e *Engine) mine(ctx context.Context, client *Client) error {
 
 	e.setState(StateWatching, fmt.Sprintf("watching %s", channel.DisplayName))
 
-	if err := client.SendWatch(ctx, channel.Login); err != nil {
+	if err := e.sendBeat(ctx, client, *channel); err != nil {
 		e.log.Warn("watch heartbeat failed for %s: %s", channel.DisplayName, err.Error())
 		e.clearWatching()
 		e.sleep(ctx, 10*time.Second)
 
 		return nil
 	}
-
-	e.mu.Lock()
-	e.lastHeartbeat = time.Now()
-	e.mu.Unlock()
-
-	e.log.Call("Sending watch payload to: %s", channel.DisplayName)
 
 	ok, err := e.syncProgress(ctx, client, *channel)
 	if err != nil {
@@ -2168,16 +2208,82 @@ func (e *Engine) mine(ctx context.Context, client *Client) error {
 	}
 
 	if e.noteProgress(*channel, ok) {
-		e.log.Info("%s no longer reports a drop, picking another channel", channel.DisplayName)
+		e.log.Info("%s no longer reports a drop; picking another channel and leaving it out for %d minute(s)",
+			channel.DisplayName, int(silentLeaveCooldown.Minutes()))
 		e.clearWatching()
 		e.sleep(ctx, 10*time.Second)
 
 		return nil
 	}
 
-	e.sleep(ctx, 20*time.Second)
+	e.sleep(ctx, heartbeatInterval)
 
 	return nil
+}
+
+// sendBeat sends one watch payload and records when. Both senders go through
+// here, so a beat is counted once and logged once.
+func (e *Engine) sendBeat(ctx context.Context, client *Client, channel Channel) error {
+	if err := client.SendWatch(ctx, channel.Login); err != nil {
+		return err
+	}
+
+	e.mu.Lock()
+	e.lastHeartbeat = time.Now()
+	e.mu.Unlock()
+
+	e.log.Call("Sending watch payload to: %s", channel.DisplayName)
+
+	return nil
+}
+
+// keepBeating sends the watch payload whenever the last one is older than the
+// given age, which happens while the mining loop is fetching the inventory or
+// waiting for a GraphQL call. Twitch counts a beat only while the payload keeps
+// arriving, so a gap in the payload is a gap in the watch time. The mining loop
+// keeps the decisions: this only sends.
+func (e *Engine) keepBeating(ctx context.Context, stale time.Duration) {
+	ticker := time.NewTicker(stale / 5)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case now := <-ticker.C:
+			channel, due := e.beatDue(now, stale)
+			if !due {
+				continue
+			}
+
+			client := e.Client()
+			if client == nil {
+				continue
+			}
+
+			if err := e.sendBeat(ctx, client, *channel); err != nil && ctx.Err() == nil {
+				e.log.Call("watch payload for %s failed while the miner was busy: %s", channel.DisplayName, err.Error())
+			}
+		}
+	}
+}
+
+// beatDue reports whether the watched channel has gone without a payload for
+// longer than stale, and records the send. A stopped miner and a channel that
+// is no longer watched are never due.
+func (e *Engine) beatDue(now time.Time, stale time.Duration) (*Channel, bool) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+
+	if e.channel == nil || e.stopped || now.Sub(e.lastHeartbeat) < stale {
+		return nil, false
+	}
+
+	e.lastHeartbeat = now
+
+	channel := *e.channel
+
+	return &channel, true
 }
 
 // syncProgress asks Twitch which drop is gaining minutes on the channel and
@@ -2264,12 +2370,25 @@ func (e *Engine) noteOverrun() bool {
 // without giving the minute time to land, so a longer streak holds the channel
 // before giving up on it.
 const (
+	// heartbeatInterval is how often the mining loop sends a watch payload, and
+	// how often Twitch has to hear from the miner to keep counting the watch.
+	heartbeatInterval = 20 * time.Second
+	// heartbeatGap is the longest a watch payload may be missing before the
+	// beat goroutine sends one. It sits a quarter above heartbeatInterval, so
+	// on a normal beat the mining loop sends first and only one payload goes
+	// out; in a refresh, which takes about a minute of GraphQL calls, the
+	// goroutine fills the gap.
+	heartbeatGap = heartbeatInterval + heartbeatInterval/4
 	// progressWarnMisses is the silent-beat count that logs a warning, because
 	// a streak this long usually means Twitch is not counting watch time.
 	progressWarnMisses = 3
 	// progressLeaveMisses is the silent-beat count that gives up on the
-	// channel, about three minutes of heartbeats.
+	// channel, about four minutes of heartbeats.
 	progressLeaveMisses = 10
+	// silentLeaveCooldown is how long a channel left for silence stays out of
+	// the picks. It outlasts one refresh and one silent streak, so the miner
+	// does not bounce between two channels that never count.
+	silentLeaveCooldown = 10 * time.Minute
 )
 
 // noteProgress records whether Twitch reported a drop for the watched channel.
@@ -2292,7 +2411,41 @@ func (e *Engine) noteProgress(channel Channel, ok bool) bool {
 
 	e.progressMisses = 0
 
+	// The streak is over, so the channel stays out of the picks for a while
+	// instead of being chosen again on the next beat.
+	e.noteSilentLeave(channel.ID)
+
 	return true
+}
+
+// noteSilentLeave records that a channel stopped reporting drops, so a pick
+// prefers another one until the cooldown ends.
+func (e *Engine) noteSilentLeave(id string) {
+	if id == "" {
+		return
+	}
+
+	now := time.Now()
+
+	e.mu.Lock()
+	for channelID, until := range e.silentUntil {
+		if now.After(until) {
+			delete(e.silentUntil, channelID)
+		}
+	}
+
+	e.silentUntil[id] = now.Add(silentLeaveCooldown)
+	e.mu.Unlock()
+}
+
+// leftForSilence reports whether the channel is still in its cooldown.
+func (e *Engine) leftForSilence(id string) bool {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+
+	until, ok := e.silentUntil[id]
+
+	return ok && time.Now().Before(until)
 }
 
 func contains(values []string, wanted string) bool {

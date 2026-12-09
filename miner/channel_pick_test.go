@@ -58,6 +58,58 @@ func TestPickAnyChannelFallsBackWhenTheTopCampaignHasNoStream(t *testing.T) {
 	}
 }
 
+// TestTheDirectoryScanLeavesOutASilentChannel checks a fresh scan does not
+// walk the miner back into the channel it just gave up on.
+func TestTheDirectoryScanLeavesOutASilentChannel(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`[{"data": {"game": {"streams": {"edges": [
+			{"node": {
+				"broadcaster": {"id": "1", "login": "silent", "displayName": "Silent"},
+				"game": {"id": "2", "name": "Live Game", "slug": "slug-live"},
+				"viewersCount": 900
+			}},
+			{"node": {
+				"broadcaster": {"id": "2", "login": "quiet", "displayName": "Quiet"},
+				"game": {"id": "2", "name": "Live Game", "slug": "slug-live"},
+				"viewersCount": 5
+			}}
+		]}}}}]`))
+	}))
+	defer server.Close()
+
+	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
+	client.gqlURL = server.URL
+
+	engine := NewEngine(EngineOptions{})
+	campaign := testCampaign("live", "Live Game", time.Hour, 120, 0)
+	engine.ranked = []Campaign{campaign}
+	engine.campaign = &campaign
+
+	channel, _, _, err := engine.pickAnyChannel(context.Background(), client)
+	if err != nil {
+		t.Fatalf("pickAnyChannel() error = %v", err)
+	}
+
+	if channel == nil || channel.Login != "silent" {
+		t.Fatalf("channel = %v, want the busiest one before any silence", channel)
+	}
+
+	for range progressLeaveMisses {
+		engine.noteProgress(Channel{ID: "1", Login: "silent"}, false)
+	}
+
+	channel, _, _, err = engine.pickAnyChannel(context.Background(), client)
+	if err != nil {
+		t.Fatalf("pickAnyChannel() error = %v", err)
+	}
+
+	if channel == nil || channel.Login != "quiet" {
+		t.Fatalf("channel = %v, want the channel that was not left for silence", channel)
+	}
+}
+
 func TestPickAnyChannelReportsNoStreamWhenEveryCampaignIsOffline(t *testing.T) {
 	t.Parallel()
 
@@ -243,6 +295,59 @@ func TestAStreamUpFromAnUnprioritizedGameDoesNotSwitch(t *testing.T) {
 	// the miner away from the campaign it is already earning.
 	if engine.takeSwitchRequest() {
 		t.Fatal("a busier stream in an unprioritized game asked for a switch")
+	}
+}
+
+// TestTheTrackedPickLeavesOutASilentChannel checks the pick prefers another
+// channel of the same campaign after a silent streak, and still uses the silent
+// one when it is the only channel left, because a channel that may count beats
+// no channel at all.
+func TestTheTrackedPickLeavesOutASilentChannel(t *testing.T) {
+	t.Parallel()
+
+	engine := NewEngine(EngineOptions{})
+
+	campaign := testCampaign("held", "Held Game", 120*time.Minute, 60, 0)
+	engine.ranked = []Campaign{campaign}
+	engine.campaign = &campaign
+
+	silent := Channel{ID: "1", Login: "silent", Online: true, Viewers: 900, Game: campaign.Game}
+	quiet := Channel{ID: "2", Login: "quiet", Online: true, Viewers: 5, Game: campaign.Game}
+	engine.channels = map[string]Channel{silent.ID: silent, quiet.ID: quiet}
+
+	if channel, _, _ := engine.bestTrackedChannel(); channel == nil || channel.ID != silent.ID {
+		t.Fatalf("channel = %v, want the busiest one before any silence", channel)
+	}
+
+	for range progressLeaveMisses {
+		engine.noteProgress(silent, false)
+	}
+
+	channel, picked, _ := engine.bestTrackedChannel()
+	if channel == nil || channel.ID != quiet.ID {
+		t.Fatalf("channel = %v, want the channel that was not left for silence", channel)
+	}
+
+	if picked == nil || picked.ID != campaign.ID {
+		t.Fatalf("campaign = %v, want the held campaign", picked)
+	}
+
+	// The silent channel is the only one this campaign has.
+	engine.channels = map[string]Channel{silent.ID: silent}
+
+	channel, _, _ = engine.bestTrackedChannel()
+	if channel == nil || channel.ID != silent.ID {
+		t.Fatalf("channel = %v, want the silent channel as the last resort", channel)
+	}
+
+	// The cooldown ends, so the channel is a normal candidate again.
+	engine.silentUntil[silent.ID] = time.Now().Add(-time.Second)
+
+	engine.channels = map[string]Channel{silent.ID: silent, quiet.ID: quiet}
+
+	channel, _, _ = engine.bestTrackedChannel()
+	if channel == nil || channel.ID != silent.ID {
+		t.Fatalf("channel = %v, want the silent channel back once its cooldown ended", channel)
 	}
 }
 

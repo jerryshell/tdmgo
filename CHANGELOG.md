@@ -2,6 +2,11 @@
 
 What changed in each release, in the words a person reads before upgrading. The release workflow prints the section for a tag as that release's notes, so a tag without a section here fails its build.
 
+## Unreleased
+
+- A refresh no longer pauses the watch. The playlist payload comes from a beat goroutine whenever the mining loop has been busy for more than 25 seconds, so fetching 155 campaigns no longer cuts the minute Twitch counts into silence. The mining loop still makes every decision; only the payload moved.
+- A channel that stops reporting drops is left for another one. A refresh used to restart the silent-beat count and pick the same channel again a minute later, so the miner could sit on a channel Twitch was not counting, repeat the same warning, and never reach the rule that gives up on it. The count now survives a refresh, and a channel it gives up on stays out of the pick for ten minutes, unless no other channel can earn.
+
 ## v0.6.0
 
 - The dashboard gives the drop in progress the room it needs. The claim counters close the campaign card, the channel list shows four channels with the rest one click away, and the known-games card is gone: the Games page already lists every game, and the block pushed the claims off a phone screen. The page is 1319px tall on a phone instead of 1995px.

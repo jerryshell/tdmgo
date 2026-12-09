@@ -10,7 +10,21 @@ jobs:
         name: Go
         runs-on: ubuntu-latest
         steps:
+            # The history check below reads parents, which a shallow clone does
+            # not have.
             - uses: actions/checkout@v7
+              with:
+                  fetch-depth: 0
+
+            - name: History is linear
+              run: |
+                  git fetch --no-tags origin main
+                  merges="$(git log --merges --oneline origin/main..HEAD)"
+                  if [ -n "$merges" ]; then
+                      echo "A merge commit is on this branch. Land it with rebase or cherry-pick:"
+                      echo "$merges"
+                      exit 1
+                  fi
 
             - uses: actions/setup-go@v7
               with:

@@ -269,6 +269,7 @@ The HTTP failure middleware lives in `internal/httplog`. The guard tests live in
 - Test app behavior, not framework behavior. Use HTTP feature tests for endpoints, direct tests for jobs, listeners, and engine rules, and a Vitest file beside the helper a page reads a number or a word from.
 - React Compiler runs in the build, so a component is memoized without `useMemo` or `memo`. Write the plain version; keep a hook dependency list honest for the linter, not for performance.
 - Write documentation, code comments, and commit messages in English. Chinese copy uses Twitch's own words: 掉宝 for Drops, 挂机 for mining. Never 挖矿 or 矿机, which a vendor's filter reads as crypto mining.
+- History on `main` is linear. A branch lands with `git rebase` or `git cherry-pick`, never `git merge`, and a pull request lands with squash or rebase in the repository settings. A merge commit carries no diff of its own: `git show` and `git show --stat` print nothing for it, so a reader cannot tell it from an empty commit, and what it carries already exists in the branch it merged. `git log --merges origin/main..HEAD` prints nothing before a push, and CI fails when it does not. A commit that looks empty is judged with `git diff --quiet <commit>^ <commit>`, never with `git show`.
 
 ## External references
 

@@ -6,6 +6,11 @@ import react from '@vitejs/plugin-react';
 import laravel from 'laravel-vite-plugin';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
+// The Laravel plugin refuses to run where CI is set, because it reads that as
+// a request for the HMR server. A unit test needs none of the build plugins:
+// Vite compiles the one component and the catalog a test imports itself.
+const testing = process.env.VITEST === 'true';
+
 export default defineConfig({
     // The `@/` prefix tsconfig.json declares, so the type checker and the
     // bundler resolve an import to the same file.
@@ -41,16 +46,18 @@ export default defineConfig({
         singleQuote: true,
         ignorePatterns: ['**/*.md', 'resources/views/**'],
     },
-    plugins: lazyPlugins(() => [
-        laravel({
-            input: ['resources/css/app.css', 'resources/js/app.tsx'],
-            refresh: false,
-            detectTls: false,
-        }),
-        inertia(),
-        react({ compiler: true }),
-        tailwindcss(),
-    ]),
+    plugins: testing
+        ? []
+        : lazyPlugins(() => [
+              laravel({
+                  input: ['resources/css/app.css', 'resources/js/app.tsx'],
+                  refresh: false,
+                  detectTls: false,
+              }),
+              inertia(),
+              react({ compiler: true }),
+              tailwindcss(),
+          ]),
     // `vp test` reads these. The suite covers the pure helpers the interface
     // leans on, so a wrong word or a wrong minute is a failed test rather than
     // a screenshot someone has to read.

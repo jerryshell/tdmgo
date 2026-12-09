@@ -2,6 +2,14 @@
 
 What changed in each release, in the words a person reads before upgrading. The release workflow prints the section for a tag as that release's notes, so a tag without a section here fails its build.
 
+## Unreleased
+
+- The dashboard gives the drop in progress the room it needs. The claim counters moved into the campaign card, the channel list shows four channels with the rest one click away, and the known-games card is gone: the Games page already lists every game, and the block pushed the claims off a phone screen. The same page is 1319px tall on a phone instead of 1995px.
+- A channel row is its own switch button. A button inside every row took the width the channel name needed, so the name ended in an ellipsis on a phone.
+- The known-games list leaves the dashboard, with the seven messages only it named. Twitch's own games are in Games, which searches, ranks and excludes them.
+- A heartbeat and a claim read as how long ago they were, with the exact time in a title. A claim row shows the game under the reward instead of in a column that cut its name in half.
+- The minutes left above the campaign come from the drop being mined, not from a second sum over the list, so the number and the bar cannot disagree.
+
 ## v0.5.2
 
 - The dashboard's current campaign stays put. A refresh used to re-rank from scratch, so two campaigns with similar deadlines swapped places every minute, and a busier stream going live could move the miner to another game even when the priority list did not ask for it. The miner now keeps the campaign it is earning from until it finishes, a game higher in the priority list takes over, or the low-availability mode finds one at least a fifth tighter. Viewers only choose a channel inside the campaign.

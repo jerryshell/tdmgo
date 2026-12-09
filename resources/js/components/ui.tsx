@@ -750,6 +750,16 @@ export function duration(minutes: number, t: Translate): string {
         : unit('common.minutesShort', rest);
 }
 
+/** A caption above a number, in a row of them: the pair reads as one cell, so
+ *  the label keeps its own treatment and the page never writes it again. */
+export const metricCell = 'bg-surface px-5 py-4';
+export const metricLabel = 'text-[11px] font-medium text-ink-faint';
+export const metricValue = 'mt-0.5 text-xl font-semibold tracking-tight tabular-nums text-ink';
+
+/** The strip at the top of a page: one live line and its controls. It carries
+ *  less room than a card body, so it reads as a status bar and not as content. */
+export const statusBar = 'px-5 py-4';
+
 /** Formats an ISO timestamp for display in the local time zone. */
 export function stamp(value: string | null | undefined): string {
     if (!value) {
@@ -762,6 +772,41 @@ export function stamp(value: string | null | undefined): string {
     }
 
     return date.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+/** How long ago a timestamp was, in the reader's units. A stamp that is older
+ *  than a day, or ahead of the clock, falls back to the date: "3 天前" in a row
+ *  of a dozen claims says less than the day it happened. The caller keeps the
+ *  exact time in the title, so nothing is lost.
+ *
+ * A missing or zero stamp answers with an empty string, not a dash: the caller
+ * draws nothing for it, and a status line ending in "· —" reports a heartbeat
+ * that never happened. */
+export function elapsed(value: string | null | undefined, t: Translate): string {
+    if (!value) {
+        return '';
+    }
+
+    const at = new Date(value).getTime();
+    if (Number.isNaN(at) || new Date(at).getUTCFullYear() < 2000) {
+        return '';
+    }
+
+    const minutes = Math.floor((Date.now() - at) / 60_000);
+
+    if (minutes < 1) {
+        return t('common.justNow');
+    }
+
+    if (minutes < 60) {
+        return t('common.minutesAgo', { count: minutes });
+    }
+
+    if (minutes < 24 * 60) {
+        return t('common.hoursAgo', { count: Math.floor(minutes / 60) });
+    }
+
+    return stamp(value);
 }
 
 /** Shared props the server sends with every page. */

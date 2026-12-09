@@ -4,11 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
+	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -1017,5 +1020,143 @@ func TestFetchInventoryReadsThreeCallsIntoOneInventory(t *testing.T) {
 
 	if refused == 0 {
 		t.Fatal("the refused detail was never asked for")
+	}
+}
+
+// TestTheInventoryAsksForDetailsSeveralAtATime pins the other half of a
+// refresh's cost. The detail batches of one inventory used to travel one after
+// another, ten campaigns each, so the 159 campaigns of a real account cost
+// sixteen round trips in a row; they now carry twenty campaigns each and several
+// travel at once. The batches are joined in the order they were cut, never in
+// the order their answers arrive, so one inventory names its campaigns in the
+// same order in every run.
+func TestTheInventoryAsksForDetailsSeveralAtATime(t *testing.T) {
+	t.Parallel()
+
+	const campaigns = 45
+
+	var (
+		mu       sync.Mutex
+		inFlight int
+		peak     int
+		batches  []int
+	)
+
+	// One campaign each minute, so the campaign order the inventory ends with
+	// is decided by the batches and not by a tie the sort may settle either way.
+	endsAt := func(index int) string {
+		return time.Date(2027, 1, 1, 0, index, 0, 0, time.UTC).Format(time.RFC3339)
+	}
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		text := string(body)
+
+		switch {
+		case strings.Contains(text, "Inventory"):
+			_, _ = w.Write([]byte(`[{"data": {"currentUser": {"inventory": {"dropCampaignsInProgress": []}}}}]`))
+
+		case strings.Contains(text, "ViewerDropsDashboard"):
+			shells := make([]string, 0, campaigns)
+			for index := range campaigns {
+				shells = append(shells, fmt.Sprintf(
+					`{"id": "c%02d", "name": "Campaign %02d", "status": "ACTIVE", "startAt": "2026-01-01T00:00:00Z", "endAt": %q, "game": {"id": "1", "name": "Game"}}`,
+					index, index, endsAt(index)))
+			}
+
+			_, _ = w.Write([]byte(`[{"data": {"currentUser": {"dropCampaigns": [` + strings.Join(shells, ",") + `]}}}]`))
+
+		case strings.Contains(text, "DropCampaignDetails"):
+			mu.Lock()
+			inFlight++
+			peak = max(peak, inFlight)
+			mu.Unlock()
+
+			defer func() {
+				mu.Lock()
+				inFlight--
+				mu.Unlock()
+			}()
+
+			var ops []map[string]any
+			if err := json.Unmarshal(body, &ops); err != nil {
+				t.Errorf("detail request is not a batch of operations: %v", err)
+			}
+
+			mu.Lock()
+			batches = append(batches, len(ops))
+			mu.Unlock()
+
+			// A real detail call takes about half a second. The wait is what
+			// lets two of them be in flight at once.
+			time.Sleep(50 * time.Millisecond)
+
+			answers := make([]string, 0, len(ops))
+			for _, op := range ops {
+				variables, _ := op["variables"].(map[string]any)
+				id := stringOr(variables["dropID"])
+
+				answers = append(answers, fmt.Sprintf(
+					`{"data": {"user": {"dropCampaign": {"id": %q, "name": "Campaign", "status": "ACTIVE", "startAt": "2026-01-01T00:00:00Z", "endAt": %q, "game": {"id": "1", "name": "Game"}, "drops": [{"id": %q, "name": "Drop", "requiredMinutesWatched": 30}]}}}}`,
+					id, endsAt(len(answers)), "d-"+id))
+			}
+
+			_, _ = w.Write([]byte("[" + strings.Join(answers, ",") + "]"))
+
+		default:
+			w.WriteHeader(http.StatusOK)
+		}
+	}))
+	defer server.Close()
+
+	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
+	client.gqlURL = server.URL
+	// The concurrency is the subject, not the rate: the shipped limiter would
+	// spend half a second spacing sixteen campaigns.
+	client.limiter = NewLimiter(1000)
+
+	order := func(inventory Inventory) []string {
+		ids := make([]string, 0, len(inventory.Campaigns))
+		for _, campaign := range inventory.Campaigns {
+			ids = append(ids, campaign.ID)
+		}
+
+		return ids
+	}
+
+	first, err := client.FetchInventory(context.Background())
+	if err != nil {
+		t.Fatalf("FetchInventory() error = %v", err)
+	}
+
+	mu.Lock()
+	firstPeak, firstBatches := peak, append([]int(nil), batches...)
+	mu.Unlock()
+
+	// Twenty campaigns per request is what the scan's checks already travel by,
+	// so 45 campaigns are three requests and not five. The sizes are read in the
+	// order the requests arrived, which is the concurrency's own business, so
+	// they are compared sorted.
+	slices.Sort(firstBatches)
+
+	if want := []int{5, 20, 20}; !slices.Equal(firstBatches, want) {
+		t.Fatalf("detail requests carried %v campaigns, want %v", firstBatches, want)
+	}
+
+	if firstPeak < 2 {
+		t.Fatalf("peak detail requests in flight = %d, want at least 2: the batches travelled one after another", firstPeak)
+	}
+
+	second, err := client.FetchInventory(context.Background())
+	if err != nil {
+		t.Fatalf("second FetchInventory() error = %v", err)
+	}
+
+	if got, want := order(second), order(first); !slices.Equal(got, want) {
+		t.Fatalf("second inventory named campaigns %v, want %v: the batches were joined in the order they finished", got, want)
+	}
+
+	if got, want := len(order(first)), campaigns; got != want {
+		t.Fatalf("inventory holds %d campaigns, want %d", got, want)
 	}
 }

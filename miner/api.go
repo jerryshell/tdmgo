@@ -49,7 +49,11 @@ func ParseInventoryResponses(inventory, dashboard map[string]any, details []map[
 }
 
 // fetchCampaignDetails requests the detail object of every active or upcoming
-// campaign, in chunks so each request stays small.
+// campaign, twenty per request, and sends those requests scanWorkers at a time:
+// one batch after another cost a large account sixteen round trips of about half
+// a second for a single refresh. Each batch writes its own slot, so the details
+// are joined in the order the batches were cut, never in the order the answers
+// arrive, and one inventory names its campaigns in the same order every run.
 func (c *Client) fetchCampaignDetails(ctx context.Context, dashboard, inventory map[string]any) (details []map[string]any, skipped int, err error) {
 	userID := c.identity.UserID
 
@@ -77,21 +81,47 @@ func (c *Client) fetchCampaignDetails(ctx context.Context, dashboard, inventory 
 		}
 	}
 
-	for start := 0; start < len(ids); start += 10 {
-		end := min(start+10, len(ids))
+	type batch struct {
+		details []map[string]any
+		skipped int
+		err     error
+	}
+
+	batches := make([]batch, 0, len(ids)/gqlBatchSize+1)
+	jobs := make([]func(), 0, len(ids)/gqlBatchSize+1)
+
+	for start := 0; start < len(ids); start += gqlBatchSize {
+		end := min(start+gqlBatchSize, len(ids))
 
 		ops := make([]gqlOperation, 0, end-start)
 		for _, id := range ids[start:end] {
 			ops = append(ops, opCampaignDetails(userID, id))
 		}
 
-		data, failures, err := c.GQLPartial(ctx, ops...)
-		if err != nil {
-			return nil, skipped, err
-		}
+		slot := len(batches)
+		batches = append(batches, batch{})
 
-		details = append(details, data...)
-		skipped += len(failures)
+		jobs = append(jobs, func() {
+			data, failures, err := c.GQLPartial(ctx, ops...)
+
+			batches[slot] = batch{details: data, skipped: len(failures), err: err}
+		})
+	}
+
+	runScanJobs(ctx, jobs)
+
+	details = make([]map[string]any, 0, len(ids))
+	for _, answer := range batches {
+		details = append(details, answer.details...)
+		skipped += answer.skipped
+
+		if answer.err != nil && err == nil {
+			err = answer.err
+		}
+	}
+
+	if err != nil {
+		return nil, skipped, err
 	}
 
 	return details, skipped, nil

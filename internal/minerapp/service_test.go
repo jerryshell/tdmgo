@@ -2,6 +2,7 @@ package minerapp
 
 import (
 	"context"
+	"os"
 	"testing"
 	"time"
 
@@ -13,7 +14,7 @@ import (
 // writes run through the hook.
 func serviceWithRuntime(hook func(ctx context.Context, accountID int64, claims []models.Claim) error) (*Service, *runtime, *miner.LogBuffer) {
 	buffer := miner.NewLogBuffer(10)
-	service := &Service{runtimes: map[int64]*runtime{}, recordClaims: hook}
+	service := &Service{runtimes: map[int64]*runtime{}, recordClaims: hook, events: miner.NewLogBuffer(10)}
 	rt := &runtime{accountID: 1, log: buffer}
 	service.runtimes[1] = rt
 
@@ -173,4 +174,34 @@ func TestRuntimeLifecycleStartsAndStopsOneAccount(t *testing.T) {
 
 	// A second stop is safe.
 	rt.stop()
+}
+
+// TestStopOnSignalEndsEveryMiningLoop guards the process's last moments: the
+// mining loops outlive the server's own shutdown, so a signal that ended the
+// process mid-beat left Twitch waiting on a connection that never closed.
+func TestStopOnSignalEndsEveryMiningLoop(t *testing.T) {
+	t.Parallel()
+
+	service, rt, _ := serviceWithRuntime(func(context.Context, int64, []models.Claim) error { return nil })
+	rt.running = true
+
+	signals := make(chan os.Signal, 1)
+	done := make(chan struct{})
+
+	go func() {
+		service.StopOnSignal(signals)
+		close(done)
+	}()
+
+	signals <- os.Interrupt
+	<-done
+
+	if rt.runningNow() {
+		t.Fatal("the mining loop still runs after the signal")
+	}
+
+	entries := service.SystemLog().Entries(0, 0)
+	if len(entries) != 1 || entries[0].Level != miner.LevelInfo {
+		t.Fatalf("system log = %+v, want one info line saying the miner stopped", entries)
+	}
 }

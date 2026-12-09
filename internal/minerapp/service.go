@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"go.laravel.com/config"
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
@@ -161,6 +162,18 @@ func (s *Service) StartAccount(ctx context.Context, accountID int64) {
 	rt.start(ctx, rt.engine)
 }
 
+// StopOnSignal ends every account's mining loop when the channel receives a
+// signal, and says so in the log. The mining loops outlive the server's own
+// shutdown, so without this the process ends mid-beat and Twitch waits for a
+// connection that never closes. The loop is stopped, never flagged: a restart
+// mines again unless someone pressed Stop.
+func (s *Service) StopOnSignal(signals <-chan os.Signal) {
+	<-signals
+
+	s.events.Info("the miner stopped: the process is shutting down")
+	s.Stop()
+}
+
 // Stop ends every account's mining loop.
 func (s *Service) Stop() {
 	s.mu.Lock()
@@ -195,7 +208,7 @@ func (s *Service) setStopped(ctx context.Context, accountID int64, stopped bool)
 		value = "true"
 	}
 
-	now := time.Now().UTC()
+	now := date.Now(ctx).UTC()
 	if _, err := db.Exec(ctx, `insert into settings (account_id, key, value, created_at, updated_at)
 		values (?, ?, ?, ?, ?)
 		on conflict (account_id, key) do update set value = excluded.value, updated_at = excluded.updated_at`,
@@ -506,7 +519,7 @@ func placeholders(n int) string {
 
 // saveSetting writes one settings row into a bucket.
 func (s *Service) saveSetting(ctx context.Context, accountID int64, key, value string) error {
-	now := time.Now().UTC()
+	now := date.Now(ctx).UTC()
 	_, err := db.Table("settings").Upsert(ctx,
 		[]db.Values{{"account_id": accountID, "key": key, "value": value, "created_at": now, "updated_at": now}},
 		[]string{"account_id", "key"}, []string{"value", "updated_at"},
@@ -532,7 +545,7 @@ func (s *Service) ClaimCounts(ctx context.Context, accountID int64) (total, toda
 	}
 
 	total = len(totalRows)
-	now := time.Now()
+	now := date.Now(ctx)
 
 	for _, claim := range totalRows {
 		if sameDay(claim.ClaimedAt, now, time.Local) {
@@ -567,6 +580,9 @@ func (s *Service) storeClaim(accountID int64, event miner.ClaimEvent) {
 
 	claimedAt := event.ClaimedAt
 	if claimedAt.IsZero() {
+		// The engine goroutine can hand this write a context without the
+		// application clock, and an engine event that carries no time still
+		// needs a stamp. The process clock is the only answer left.
 		claimedAt = time.Now().UTC()
 	}
 

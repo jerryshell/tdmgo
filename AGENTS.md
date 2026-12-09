@@ -78,9 +78,10 @@ The script writes into `docs/`, which is the only home for screenshots, and `REA
 - `internal/minerapp/runtime.go`: one account's engine, log buffer, and mining loop.
 - `handlers/`: one package per page, plus `api/` for the JSON endpoints and `gate/` for the page a caller without a token lands on.
 - `commands/llmstxt.go` prints the project for an AI assistant. Its run time facts come from the config, and its API list comes from `routes/api.go`, so it cannot drift from either.
-- `routes/web.go` renders Inertia pages. `routes/api.go` serves `/api/*`.
+- `routes/web.go` renders Inertia pages, and every one of them is named. `bootstrap/app.go` sends each name's path to the interface as the shared `links` prop, so a page path lives in the route file alone. `routes/api.go` serves `/api/*`, under the per-client rate limit declared in `bootstrap/app.go`; the log stream asks to be left out of it.
 - `resources/js/pages/`: Dashboard, Inventory, Games, Logs, Settings.
 - `resources/js/lib/api.ts`: typed client for `/api/*`. Components use ui-sdk and Tailwind.
+- `resources/js/lib/links.ts`: the pages the chrome offers, by route name, read from the shared `links` prop. The header and the command palette both read it.
 - `resources/js/lang/index.ts`: the message catalog. `en` holds the keys and every other language is typed as `Record<MessageKey, string>`, so a missing or stale key fails the build. Add a language to `languages`, `languageNames` and the backend `miner.Settings` allowed set.
 - `resources/js/i18n.tsx`: the provider and the `useT()` hook.
 - `database/migrations/`: sessions, cache, jobs, and the two miner tables, `settings` and `claims`.
@@ -197,6 +198,11 @@ Each rule in "How the miner works" has a test. This list maps a rule to the test
 - Rule 10, a guest reads and cannot write: `TestAGuestReadsAndCannotWrite`.
 - Rule 10, a refusal answers 401 and logs a line fail2ban can read: `TestARejectedTokenIsRefusedAndLogged`.
 - Rule 10, a token can be renamed without disturbing its text: `TestATokenCanBeRenamed`.
+- A page path lives in the route file: every page shares the address of every other one: `TestEveryPageKnowsWhereTheOthersAre`.
+- The tab names the application before a page's own title replaces it: `TestTheDocumentNamesTheApplication`.
+- One client's API calls are bounded, so a loop in one tab cannot spend the process's time on itself: `TestAFloodOfAPICallsIsThrottled`.
+- A stop signal ends every mining loop, and the log says why: `TestStopOnSignalEndsEveryMiningLoop`.
+- A claim is "today" by the application clock, so a test can move a day: `TestClaimedTodayFollowsTheApplicationClock`.
 - Rule 10, a link hands its token to the sign-in page, and the address keeps it so a reload does not lose it: `TestASharedLinkFillsTheField`.
 - Rule 10, a refused sign-in is counted and blocked like any other refusal: `TestARefusedSignInIsCounted`.
 - Rule 10, a guest reads no token text, no proxy password and no device code, and the log names the address that created the first token: `TestAGuestReadsNoCredentials`, `TestTheFirstTokenSaysWhereItCameFrom`.

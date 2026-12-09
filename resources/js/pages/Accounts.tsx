@@ -32,6 +32,7 @@ import {
 } from '../components/ui';
 import { useT } from '../i18n';
 import { useAccess } from '../lib/access';
+import { useLinks } from '../lib/links';
 import { api, type AccountSummary } from '../lib/api';
 
 interface Props {
@@ -46,6 +47,7 @@ export default function Accounts({ accounts: initial }: Props) {
     const [renameValue, setRenameValue] = useState('');
     const t = useT();
     const { canWrite } = useAccess();
+    const links = useLinks();
     const sectionLabel = useSectionLabel();
 
     useEffect(() => {
@@ -135,7 +137,7 @@ export default function Accounts({ accounts: initial }: Props) {
                 // The address names the account that is gone, so every call
                 // would be refused. Go back to the bare list, without building
                 // the page again.
-                router.visit('/accounts', { preserveScroll: true, preserveState: true });
+                router.visit(links.accounts, { preserveScroll: true, preserveState: true });
             } else {
                 router.reload();
             }
@@ -246,7 +248,7 @@ export default function Accounts({ accounts: initial }: Props) {
                                             aria-label={t('accounts.manage')}
                                             title={t('accounts.manage')}
                                             className={iconButton}
-                                            onClick={() => router.visit(`/settings?account=${account.id}`)}
+                                            onClick={() => router.visit(`${links.settings}?account=${account.id}`)}
                                         >
                                             <Icon name="settings" className="size-4" />
                                         </Button>

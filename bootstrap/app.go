@@ -2,7 +2,12 @@ package bootstrap
 
 import (
 	"context"
+	"fmt"
+	neturl "net/url"
+	"os"
+	"os/signal"
 	"strings"
+	"syscall"
 	"time"
 
 	laravel "go.laravel.com"
@@ -12,6 +17,7 @@ import (
 	"go.laravel.com/db/sqlite"
 	"go.laravel.com/inertia"
 	"go.laravel.com/middleware"
+	"go.laravel.com/urls"
 	"go.laravel.com/view"
 	"go.laravel.com/web"
 
@@ -34,6 +40,11 @@ import (
 	"app/routes"
 	"app/services"
 )
+
+// apiRequestsPerMinute is how often one client may call the JSON API. A page
+// load costs a handful of calls and the open tab polls twelve a minute, so the
+// limit is far above what the interface needs and still bounds a runaway one.
+const apiRequestsPerMinute = 120
 
 func Options() laravel.Options {
 	return laravel.Options{
@@ -65,6 +76,12 @@ func Options() laravel.Options {
 			}
 
 			m.Replace(middleware.TrustHosts{Hosts: hosts})
+
+			// The interface polls its own JSON API, so a loop in one tab is
+			// the traffic this install sees most. One limit per client keeps
+			// that loop from crowding out the tab someone is reading. The
+			// counts live in the process, which is the whole install.
+			m.API.Append(middleware.ThrottlePerMinute(apiRequestsPerMinute))
 
 			// JSON pages are polled and large, so gzip them for every route.
 			m.Global.Append(compress.Middleware{})
@@ -104,7 +121,6 @@ func Options() laravel.Options {
 		Seeders:    seeders.All,
 
 		Commands:  commands.All,
-		Schedule:  commands.Schedule,
 		Listeners: listeners.All,
 		Jobs:      jobs.All,
 
@@ -151,6 +167,14 @@ func runMiner(ctx context.Context) error {
 
 	services.From(ctx).Miner.Start(ctx)
 
+	// The mining loops outlive the server's own shutdown, so the signal that
+	// ends the process is watched here. A shutdown tick cannot do this job: it
+	// runs on its interval too, and stopping the miner there would end mining
+	// by accident.
+	signals := make(chan os.Signal, 1)
+	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
+	go services.From(ctx).Miner.StopOnSignal(signals)
+
 	return nil
 }
 
@@ -181,6 +205,11 @@ func share(r *web.Request) (inertia.Props, error) {
 	// without each handler passing it along.
 	language := pageLanguage(r)
 
+	links, err := pageLinks(r)
+	if err != nil {
+		return nil, err
+	}
+
 	// The account summaries feed the switcher and the dashboard strip.
 	return inertia.Props{
 		"twitch_login_url": miner.TwitchLoginURL(),
@@ -188,6 +217,39 @@ func share(r *web.Request) (inertia.Props, error) {
 		"access":           access.Shared(r),
 		"status":           r.Session().Get("status"),
 		"language":         language,
+		"links":            links,
 		"accounts":         service.Overview(r),
 	}, nil
+}
+
+// pageNames lists the pages the interface links to. A link names its route, so
+// a path lives in routes/web.go alone.
+var pageNames = []string{"dashboard", "inventory", "games", "logs", "settings", "accounts", "access"}
+
+// pageLinks is the address of each page, as a path: the browser may reach this
+// install by any address its proxy reports, so an absolute URL built from
+// APP_URL would send a reader to another host.
+func pageLinks(r *web.Request) (map[string]string, error) {
+	links := make(map[string]string, len(pageNames))
+
+	for _, name := range pageNames {
+		address, err := urls.Route(r, name)
+		if err != nil {
+			return nil, fmt.Errorf("page link %s: %w", name, err)
+		}
+
+		parsed, err := neturl.Parse(address)
+		if err != nil {
+			return nil, fmt.Errorf("page link %s: %w", name, err)
+		}
+
+		// A route at the root parses as an address with no path, and the
+		// browser reads an empty href as this page again.
+		links[name] = parsed.Path
+		if links[name] == "" {
+			links[name] = "/"
+		}
+	}
+
+	return links, nil
 }

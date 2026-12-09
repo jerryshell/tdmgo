@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
@@ -60,7 +61,7 @@ func (s *Service) storeToken(ctx context.Context, accountID int64, token string)
 		return err
 	}
 
-	now := time.Now().UTC()
+	now := date.Now(ctx).UTC()
 
 	_, err := db.Table("account_tokens").Upsert(ctx,
 		[]db.Values{{"account_id": accountID, "token": token, "created_at": now, "updated_at": now}},

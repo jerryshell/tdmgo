@@ -53,3 +53,32 @@ func TestTheLogsPageNamesTheAccountItRendered(t *testing.T) {
 			props.Equals("account", strconv.FormatInt(defaultAccountID(t, client), 10)).Etc()
 		})
 }
+
+// TestEveryPageKnowsWhereTheOthersAre guards the links: the interface wrote
+// each page's path itself, so a renamed route left a link that led nowhere.
+// The server names every route and sends the addresses with the page.
+func TestEveryPageKnowsWhereTheOthersAre(t *testing.T) {
+	client := tests.New(t)
+
+	client.Get("/").AssertOK().AssertInertiaMatches(func(props *webtest.JSON) {
+		for name, path := range map[string]string{
+			"dashboard": "/",
+			"inventory": "/inventory",
+			"games":     "/games",
+			"logs":      "/logs",
+			"settings":  "/settings",
+			"accounts":  "/accounts",
+			"access":    "/access",
+		} {
+			props.Equals("links."+name, path).Etc()
+		}
+	})
+}
+
+// TestTheDocumentNamesTheApplication guards the tab: the root view carried no
+// title, so a bookmark and a history entry read as the bare address.
+func TestTheDocumentNamesTheApplication(t *testing.T) {
+	client := tests.New(t)
+
+	client.Get("/").AssertOK().AssertSee(`<title data-inertia="title">TDM Go</title>`)
+}

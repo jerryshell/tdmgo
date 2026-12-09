@@ -1,4 +1,4 @@
-import { Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ui-sdk/react/select';
 import { Drawer, DrawerBackdrop, DrawerClose, DrawerContent, DrawerTitle, DrawerTrigger } from '@ui-sdk/react/drawer';
@@ -8,24 +8,16 @@ import { AccessBadge, Icon, LanguageSwitch, SiteFooter, useSectionLabel } from '
 import { currentAccount } from '../lib/account';
 import type { AccountSummary } from '../lib/api';
 import { useT } from '../i18n';
+import { pages, useLinks, type Page } from '../lib/links';
 
-// The project home, shown in the footer so a running instance always
-// points at its source and its licence.
+/** The sections a page can open, with the address the server resolved for each.
+ *  Every page is scoped to an account and sends a visitor without one to the
+ *  account page, so offering the rest would be a row of links that all land in
+ *  the same place. */
+function sections(accounts: AccountSummary[], links: Record<Page['name'], string>) {
+    const all = pages.map((page) => ({ ...page, href: links[page.name] }));
 
-const links = [
-    { href: '/', key: 'nav.dashboard', icon: 'dashboard' },
-    { href: '/inventory', key: 'nav.inventory', icon: 'inventory' },
-    { href: '/games', key: 'nav.games', icon: 'games' },
-    { href: '/logs', key: 'nav.logs', icon: 'logs' },
-    { href: '/settings', key: 'nav.settings', icon: 'settings' },
-    { href: '/accounts', key: 'nav.accounts', icon: 'accounts' },
-] as const;
-
-/** The sections a page can open. Every page is scoped to an account and sends a
- *  visitor without one to the account page, so offering them would be a row of
- *  links that all land in the same place. */
-function sections(accounts: AccountSummary[]) {
-    return accounts.length === 0 ? links.filter((link) => link.href === '/accounts') : links;
+    return accounts.length === 0 ? all.filter((page) => page.name === 'accounts') : all;
 }
 
 interface Props {
@@ -39,6 +31,8 @@ interface Props {
 /** Shared props the account switcher reads on every page. */
 interface SharedProps {
     accounts: AccountSummary[];
+    /** The application's name, from APP_NAME. */
+    name: string;
 }
 
 /** accountId returns the account the URL selected, or the default account's ID. */
@@ -56,13 +50,15 @@ export function accountId(accounts: AccountSummary[]): string {
 /** Page frame: one header row - mark, menu, account - then the page column. */
 export default function AppShell({ children, title }: Props) {
     const { url } = usePage();
-    const { accounts } = usePage().props as unknown as SharedProps;
+    const { accounts, name } = usePage().props as unknown as SharedProps;
     const t = useT();
     const sectionLabel = useSectionLabel();
+    const links = useLinks();
     const current = url.split('?')[0];
     const selected = accountId(accounts);
     const [menuOpen, setMenuOpen] = useState(false);
-    const section = links.find((link) => link.href === current) ?? links[0];
+    const destinations = sections(accounts, links);
+    const section = destinations.find((page) => page.href === current) ?? destinations[0];
     const [paletteOpen, setPaletteOpen] = useState(false);
 
     // ⌘K, or Control+K on a keyboard that has no command key.
@@ -90,10 +86,14 @@ export default function AppShell({ children, title }: Props) {
 
     return (
         <div className="min-h-dvh bg-canvas text-ink">
+            {/* The tab, the history entry and a bookmark carry the page's name.
+                The words come from the same catalog the heading does, so the
+                two cannot disagree and a language switch changes both. */}
+            <Head title={name ? `${title} · ${name}` : title} />
             <header className="sticky top-0 z-30 border-b border-line bg-canvas/85 backdrop-blur-md">
                 <div className="mx-auto flex h-14 max-w-6xl items-center gap-1 px-4 sm:gap-2 sm:px-5">
                     <Link
-                        href={withAccount('/')}
+                        href={withAccount(links.dashboard)}
                         className="mr-1 flex shrink-0 items-center gap-2 no-underline"
                         aria-label="TDM Go"
                     >
@@ -102,7 +102,7 @@ export default function AppShell({ children, title }: Props) {
                     </Link>
 
                     <nav className="hidden flex-1 items-center gap-0.5 xl:flex" aria-label={t('nav.menu')}>
-                        {sections(accounts).map((link) => {
+                        {destinations.map((link) => {
                             const active = current === link.href;
 
                             return (
@@ -157,7 +157,7 @@ export default function AppShell({ children, title }: Props) {
                                 </div>
 
                                 <ul className="space-y-0.5">
-                                    {sections(accounts).map((link) => {
+                                    {destinations.map((link) => {
                                         const active = current === link.href;
 
                                         return (

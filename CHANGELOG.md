@@ -4,6 +4,13 @@ What changed in each release, in the words a person reads before upgrading. The 
 
 ## Unreleased
 
+- Every page names itself in the tab, and the name follows the language switch. A bookmark, a history entry and a shared link used to read as a bare address.
+- The interface asks the server where each page lives. A path is written once, in the route file, instead of in every link and the command palette.
+- One client may call the JSON API 120 times a minute. The open tab polls it and a page load costs a handful of calls, so the limit is far above normal use and still bounds a loop left running in one tab. The log stream keeps its own long connection out of the count.
+- A stop signal ends every mining loop before the process exits, so the log says why the miner stopped and Twitch sees the connection close instead of a client that went quiet.
+- A claim is stamped and counted by the application clock, so a test can move a day and the count follows.
+- The hourly `inspire` command is gone. It was the framework's sample command, and it wrote a quote into the log every hour.
+
 - The dashboard gives the drop in progress the room it needs. The claim counters moved into the campaign card, the channel list shows four channels with the rest one click away, and the known-games card is gone: the Games page already lists every game, and the block pushed the claims off a phone screen. The same page is 1319px tall on a phone instead of 1995px.
 - A channel row is its own switch button. A button inside every row took the width the channel name needed, so the name ended in an ellipsis on a phone.
 - The known-games list leaves the dashboard, with the seven messages only it named. Twitch's own games are in Games, which searches, ranks and excludes them.

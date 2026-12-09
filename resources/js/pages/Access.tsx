@@ -1,4 +1,4 @@
-import { router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { FormField, Icon, LanguageSwitch, SiteFooter, SwapLabel, field, primaryButton } from '../components/ui';
@@ -66,6 +66,8 @@ function AccessForm({ next, setup, token: shared }: Props) {
 
     return (
         <div className="flex min-h-dvh items-center justify-center bg-canvas px-4 py-10 text-ink">
+            <Head title={t('access.title')} />
+
             <main className="w-full max-w-md">
                 <div className="mb-6 flex items-center gap-2">
                     <img src="/pickaxe.png" alt="" className="size-8 rounded-lg" />

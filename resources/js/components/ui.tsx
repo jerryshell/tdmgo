@@ -7,6 +7,7 @@ import { useLanguage, useT, type Translate } from '../i18n';
 import { languages, stateKey } from '../lang';
 import { useAccess } from '../lib/access';
 import { rememberLanguage } from '../lib/language';
+import { useLinks } from '../lib/links';
 import { api } from '../lib/api';
 
 /** The stroke icon set the interface uses. Every glyph is 24x24, stroked. */
@@ -162,8 +163,11 @@ const icons: Record<string, ReactNode> = {
     ),
 };
 
+/** The name of a glyph in the set above. */
+export type IconName = keyof typeof icons;
+
 /** Icon renders one of the interface glyphs. Decorative by default. */
-export function Icon({ name, className = 'size-4' }: { name: keyof typeof icons; className?: string }) {
+export function Icon({ name, className = 'size-4' }: { name: IconName; className?: string }) {
     return (
         <svg
             viewBox="0 0 24 24"
@@ -221,6 +225,7 @@ export const rowTitle = 'text-[13px] font-medium text-ink';
  * say and nothing to sign out of. */
 export function AccessBadge({ className = '' }: { className?: string }) {
     const t = useT();
+    const links = useLinks();
     const { role, name, enabled } = useAccess();
     const [busy, setBusy] = useState(false);
 
@@ -233,7 +238,7 @@ export function AccessBadge({ className = '' }: { className?: string }) {
 
         try {
             await api.signOut();
-            router.visit('/access');
+            router.visit(links.access);
         } catch {
             // A failed request used to leave the page exactly as it was, which
             // reads as a dead control. Say so instead.

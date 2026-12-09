@@ -13,19 +13,10 @@ import { useEffect, useRef } from 'react';
 import { Icon, useSectionLabel } from './ui';
 import { useLanguage } from '../i18n';
 import { useAccess } from '../lib/access';
-import { languages, type MessageKey } from '../lang';
+import { languages } from '../lang';
 import { api, type AccountSummary } from '../lib/api';
 import { rememberLanguage } from '../lib/language';
-
-/** Every place the interface can go, in the order the header shows them. */
-const destinations: { href: string; icon: string; key: MessageKey }[] = [
-    { href: '/', icon: 'dashboard', key: 'nav.dashboard' },
-    { href: '/inventory', icon: 'inventory', key: 'nav.inventory' },
-    { href: '/games', icon: 'games', key: 'nav.games' },
-    { href: '/logs', icon: 'logs', key: 'nav.logs' },
-    { href: '/settings', icon: 'settings', key: 'nav.settings' },
-    { href: '/accounts', icon: 'accounts', key: 'nav.accounts' },
-];
+import { pages, useLinks } from '../lib/links';
 
 /** A command palette: one field over every destination and every action, so a
  * keyboard reaches anything without a tour of the page. */
@@ -44,12 +35,14 @@ export default function CommandPalette({
     const sectionLabel = useSectionLabel();
     const { canWrite, enabled: accessOn } = useAccess();
     const { accounts } = usePage().props as unknown as { accounts?: AccountSummary[] };
+    const links = useLinks();
 
     // A page without an account sends the visitor to the account page, so the
     // palette offers only what can open. The three mining actions have nothing
     // to act on either.
     const hasAccount = (accounts?.length ?? 0) > 0;
-    const places = hasAccount ? destinations : destinations.filter((item) => item.href === '/accounts');
+    const destinations = pages.map((page) => ({ ...page, href: links[page.name] }));
+    const places = hasAccount ? destinations : destinations.filter((item) => item.name === 'accounts');
     const input = useRef<HTMLDivElement>(null);
 
     // Escape closes, and focus starts in the field.
@@ -91,7 +84,7 @@ export default function CommandPalette({
                 }
                 break;
             case 'account': {
-                const href = `/?account=${rest}`;
+                const href = `${links.dashboard}?account=${rest}`;
                 if (new URLSearchParams(window.location.search).get('account') !== rest) {
                     router.visit(href);
                 }
@@ -111,7 +104,7 @@ export default function CommandPalette({
                 setLanguage(rest);
                 break;
             case 'signout':
-                void api.signOut().then(() => router.visit('/access'));
+                void api.signOut().then(() => router.visit(links.access));
                 break;
         }
 

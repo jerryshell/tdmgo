@@ -2,6 +2,7 @@ package routes
 
 import (
 	"go.laravel.com/config"
+	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
 
 	"app/handlers/api"
@@ -44,7 +45,9 @@ func API(route *routing.Router, cfg *config.Config) {
 
 	route.Get("/logs", api.Logs)
 	route.Get("/diagnostics", api.Diagnostics)
-	route.Get("/logs/stream", api.LogStream)
+	// The log stream is one long connection, not a call to count: the page
+	// keeps it open for as long as it is watched.
+	route.Get("/logs/stream", api.LogStream).Without(middleware.Throttle{})
 
 	route.Post("/sign-in", api.SignIn)
 

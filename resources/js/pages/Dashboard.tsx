@@ -25,6 +25,7 @@ import {
 } from '../components/ui';
 import { useT } from '../i18n';
 import { useAccess } from '../lib/access';
+import { useLinks } from '../lib/links';
 import { api, type AccountSummary, type Claim, type Status } from '../lib/api';
 
 interface Props {
@@ -57,6 +58,7 @@ export default function Dashboard({ status: initial }: Props) {
     const [error, setError] = useState('');
     const t = useT();
     const { canWrite } = useAccess();
+    const links = useLinks();
 
     // A poll and a pressed button can answer out of order. The newest request
     // owns the screen, so an older snapshot never paints over a newer one.
@@ -247,7 +249,7 @@ export default function Dashboard({ status: initial }: Props) {
                                     <button
                                         key={account.id}
                                         onClick={() => {
-                                            router.visit(`/?account=${account.id}`);
+                                            router.visit(`${links.dashboard}?account=${account.id}`);
                                         }}
                                         className={`rounded-xl border p-5 text-left transition-colors ${
                                             selected

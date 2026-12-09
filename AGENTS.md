@@ -210,6 +210,7 @@ Each rule in "How the miner works" has a test. This list maps a rule to the test
 - One client's API calls are bounded, so a loop in one tab cannot spend the process's time on itself: `TestAFloodOfAPICallsIsThrottled`.
 - A stop signal ends every mining loop, and the log says why: `TestStopOnSignalEndsEveryMiningLoop`.
 - A claim is "today" by the application clock, so a test can move a day: `TestClaimedTodayFollowsTheApplicationClock`.
+- An unknown path answers 404 for every method, and under the API prefix it answers JSON: `TestAnUnknownPathAnswersNotFoundForEveryMethod`.
 - Rule 10, a link hands its token to the sign-in page, and the address keeps it so a reload does not lose it: `TestASharedLinkFillsTheField`.
 - Rule 10, a refused sign-in is counted and blocked like any other refusal: `TestARefusedSignInIsCounted`.
 - Rule 10, a guest reads no token text, no proxy password and no device code, and the log names the address that created the first token: `TestAGuestReadsNoCredentials`, `TestTheFirstTokenSaysWhereItCameFrom`.

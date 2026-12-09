@@ -1,6 +1,11 @@
 package models
 
-import "time"
+import (
+	"strconv"
+	"time"
+
+	"go.laravel.com/auth"
+)
 
 type User struct {
 	ID              int64      `json:"id"`
@@ -11,4 +16,28 @@ type User struct {
 	RememberToken   *string    `json:"-"`
 	CreatedAt       time.Time  `json:"created_at"`
 	UpdatedAt       time.Time  `json:"updated_at"`
+}
+
+// A user type that loses one of these methods stops here, not at the first
+// sign-in.
+var _ auth.Authenticatable = User{}
+
+// The methods below are auth.Authenticatable. Laravel reads a signed-in user
+// through them instead of by field name, so the value receivers stay: a pointer
+// receiver would not satisfy the interface.
+
+func (u User) AuthIdentifier() string {
+	return strconv.FormatInt(u.ID, 10)
+}
+
+func (u User) AuthPassword() string {
+	return u.Password
+}
+
+func (u User) AuthRememberToken() string {
+	if u.RememberToken == nil {
+		return ""
+	}
+
+	return *u.RememberToken
 }

@@ -6,7 +6,7 @@ ignore ./node_modules
 
 require (
 	github.com/gorilla/websocket v1.5.3
-	go.laravel.com v0.2.0
+	go.laravel.com v0.3.0
 )
 
 require (

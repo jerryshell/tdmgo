@@ -4,6 +4,8 @@ What changed in each release, in the words a person reads before upgrading. The 
 
 ## Unreleased
 
+- The framework moves to v0.3.0. A refused cross-site write still answers `403`, and an unknown path now answers `404` for every method instead of running the page fallback, so a stray form post no longer reaches a page that never handled it.
+
 - Every page names itself in the tab, and the name follows the language switch. A bookmark, a history entry and a shared link used to read as a bare address.
 - The interface asks the server where each page lives. A path is written once, in the route file, instead of in every link and the command palette.
 - One client may call the JSON API 120 times a minute. The open tab polls it and a page load costs a handful of calls, so the limit is far above normal use and still bounds a loop left running in one tab. The log stream keeps its own long connection out of the count.

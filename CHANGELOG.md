@@ -2,7 +2,7 @@
 
 What changed in each release, in the words a person reads before upgrading. The release workflow prints the section for a tag as that release's notes, so a tag without a section here fails its build.
 
-## Unreleased
+## v0.7.0
 
 - Each account has its own device ID. Every account of one install used to send the same `X-Device-Id` to Twitch, so Twitch saw one device behind all of them; the ID is now minted for the account the first time it asks, and kept in that account's settings. The install-wide row is dropped on upgrade, so the ID an account sends is new once, and no account inherits the shared one.
 - The accounts of one install no longer start their refresh in the same second. Each account waits its own share of the interval before its first inventory: seven seconds per account, taken inside the interval. The offset only moves the start; every account still refreshes at the interval it is set to, and an account with no offset refreshes at once, as before.

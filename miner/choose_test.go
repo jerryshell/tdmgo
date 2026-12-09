@@ -1,6 +1,11 @@
 package miner
 
 import (
+	"context"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
@@ -95,6 +100,67 @@ func TestChooseCampaignLowAvailabilityPicksTheTightestSchedule(t *testing.T) {
 
 	if campaign == nil || campaign.ID != "tight" {
 		t.Fatalf("campaign = %v, want the campaign with the least availability", campaign)
+	}
+}
+
+// TestACampaignWithoutAChannelDoesNotTakeOver checks a campaign takes the
+// miner over only when a tracked channel can play it now: a tighter deadline
+// on a game nobody streams is no reason to abandon the minutes already
+// watched. The pick still moves when nothing tracked works, because the
+// directory walk finds a stream of its own.
+func TestACampaignWithoutAChannelDoesNotTakeOver(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+
+		// Only the top campaign's game has a live stream.
+		if strings.Contains(string(body), "slug-top") {
+			_, _ = w.Write([]byte(`[{"data": {"game": {"streams": {"edges": [
+				{"node": {
+					"broadcaster": {"id": "9", "login": "top_channel", "displayName": "Top Channel"},
+					"game": {"id": "", "name": "Top Game", "slug": "slug-top"},
+					"viewersCount": 12
+				}}
+			]}}}}]`))
+
+			return
+		}
+
+		_, _ = w.Write([]byte(`[{"data": {"game": {"streams": {"edges": []}}}}]`))
+	}))
+	defer server.Close()
+
+	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
+	client.gqlURL = server.URL
+
+	engine := NewEngine(EngineOptions{Settings: Settings{PriorityMode: PriorityEndingSoonest}})
+
+	held := testCampaign("held", "Held Game", 60*time.Minute, 120, 30)
+	top := testCampaign("top", "Top Game", 10*time.Minute, 120, 0)
+
+	// The only tracked channel plays the held campaign's game.
+	heldChannel := Channel{ID: "1", Login: "held", Online: true, Viewers: 10, Game: held.Game}
+	engine.channels = map[string]Channel{heldChannel.ID: heldChannel}
+	engine.campaign = &held
+	engine.ranked = []Campaign{top, held}
+
+	campaign, _ := engine.chooseCampaign([]Campaign{top, held})
+	if campaign == nil || campaign.ID != held.ID {
+		t.Fatalf("campaign = %v, want the campaign a channel can still play", campaign)
+	}
+
+	// Nothing tracked earns either campaign any more, so the pick must not
+	// stall: the directory walk still finds a stream.
+	engine.channels = map[string]Channel{}
+
+	channel, picked, _, err := engine.pickAnyChannel(context.Background(), client)
+	if err != nil {
+		t.Fatalf("pickAnyChannel() error = %v", err)
+	}
+
+	if channel == nil || picked == nil || picked.ID != top.ID {
+		t.Fatalf("pick = %v on %v, want the campaign the directory can play", picked, channel)
 	}
 }
 
@@ -287,6 +353,9 @@ func TestACampaignSwitchesOnlyWhenClearlyTighter(t *testing.T) {
 	challenger := testCampaign("challenger", "Challenger Game", 30*time.Minute, 20, 0)
 
 	engine.campaign = &held
+	engine.channels = map[string]Channel{
+		"challenger": {ID: "challenger", Login: "challenger", Online: true, Game: challenger.Game},
+	}
 
 	campaign, _ := engine.chooseCampaign([]Campaign{held, challenger})
 	if campaign == nil || campaign.ID != "challenger" {
@@ -306,6 +375,9 @@ func TestThePriorityListStillPreemptsTheHeldCampaign(t *testing.T) {
 	preferred := testCampaign("preferred", "Preferred Game", 120*time.Minute, 20, 0)
 
 	engine.campaign = &held
+	engine.channels = map[string]Channel{
+		"preferred": {ID: "preferred", Login: "preferred", Online: true, Game: preferred.Game},
+	}
 
 	campaign, _ := engine.chooseCampaign([]Campaign{held, preferred})
 	if campaign == nil || campaign.ID != "preferred" {
@@ -337,6 +409,11 @@ func TestAnEarlierDeadlineStillTakesOver(t *testing.T) {
 	}
 
 	sooner := testCampaign("sooner", "Sooner Game", 30*time.Minute, 20, 0)
+
+	// The takeover needs a channel that can play the sooner campaign now.
+	engine.channels = map[string]Channel{
+		"sooner": {ID: "sooner", Login: "sooner", Online: true, Game: sooner.Game},
+	}
 
 	campaign, _ = engine.chooseCampaign([]Campaign{held, sooner})
 	if campaign == nil || campaign.ID != "sooner" {

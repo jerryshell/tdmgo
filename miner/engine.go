@@ -1056,9 +1056,13 @@ func (e *Engine) refresh(ctx context.Context, client *Client) error {
 	}
 
 	ranked := e.rankedCampaigns(inventory.Campaigns)
-	campaign, drop := e.chooseCampaign(inventory.Campaigns)
 
+	// The tracked set is rebuilt before the campaign is chosen, because a
+	// campaign can take the miner over only when a channel of this scan can
+	// play it.
 	e.gatherChannels(ctx, client, ranked)
+
+	campaign, drop := e.chooseCampaign(inventory.Campaigns)
 
 	e.mu.Lock()
 	// A manual switch may have landed while the inventory was in flight. It
@@ -1853,7 +1857,8 @@ func (e *Engine) rankedCampaigns(campaigns []Campaign) []Campaign {
 // progress is not worth throwing away for a campaign that is only slightly
 // closer to its deadline. A game higher in the priority list takes over, as
 // does an earlier deadline, or under low_availability a campaign at least a
-// fifth tighter. A manual pick holds until it can no longer earn.
+// fifth tighter, as long as a tracked channel can play the challenger now. A
+// manual pick holds until it can no longer earn.
 func (e *Engine) chooseCampaign(campaigns []Campaign) (*Campaign, *Drop) {
 	now := time.Now()
 	ranked := e.rankedCampaigns(campaigns)
@@ -1892,6 +1897,15 @@ func (e *Engine) chooseCampaign(campaigns []Campaign) (*Campaign, *Drop) {
 
 	if top.ID == held.ID {
 		return top, topDrop
+	}
+
+	// A takeover must be watchable now. A campaign that is only tighter on
+	// paper, on a game nobody streams, would cost the minutes already watched
+	// on the held one and mine nothing. With no channel at all the pick is left
+	// to the directory walk, which is what step does when the hold finds no
+	// stream.
+	if !e.watchable(*top) {
+		return &held, &heldDrop
 	}
 
 	settings := e.Settings()
@@ -2209,6 +2223,14 @@ func (e *Engine) switchChannel(channel Channel, campaign Campaign, drop *Drop) {
 	if e.manualCampaign != "" && e.manualCampaign != campaign.ID {
 		e.manualCampaign = ""
 	}
+
+	var left *Channel
+
+	if e.channel != nil {
+		copied := *e.channel
+		left = &copied
+	}
+
 	// A new channel starts with a clean slate: a silent beat from the previous
 	// one must not count against it. The same channel keeps its streak, because
 	// a refresh picks it again every minute or so and a reset there would keep
@@ -2221,7 +2243,29 @@ func (e *Engine) switchChannel(channel Channel, campaign Campaign, drop *Drop) {
 	e.drop = drop
 	e.mu.Unlock()
 
+	// Name both ends and the campaign that moved the miner, so a report can
+	// tell where the minutes were going.
+	if left != nil && left.ID != channel.ID {
+		e.log.Info("channel switch: leaving %s (%s) for %s (%s) to work on %s",
+			left.DisplayName, left.Game.Name, channel.DisplayName, campaign.Game.Name, campaign.Name)
+	}
+
 	e.log.Info("watching %s (%s) for %s", channel.DisplayName, campaign.Game.Name, campaign.Name)
+}
+
+// watchable reports whether a tracked channel can progress the campaign now,
+// because a campaign can take the miner over only when it can be watched.
+func (e *Engine) watchable(campaign Campaign) bool {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+
+	for _, channel := range e.channels {
+		if channel.Online && e.channelEarns(channel, campaign) {
+			return true
+		}
+	}
+
+	return false
 }
 
 // mine sends one watch heartbeat, reads the progress Twitch counted, and waits

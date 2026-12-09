@@ -46,5 +46,11 @@ jobs:
             - name: Check
               run: npm run check
 
+            - name: Test
+              run: npm test
+
+            - name: Quality
+              run: npm run quality
+
             - name: Build
               run: npm run build

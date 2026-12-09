@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
     AlertDialog,
     AlertDialogBackdrop,
@@ -56,18 +56,36 @@ export default function AccessPanel() {
     const known = tokens !== null;
     const list = tokens ?? [];
 
-    const load = async () => {
+    const load = useCallback(async () => {
         try {
             const { tokens: fresh } = await api.tokens();
             setTokens(fresh);
         } catch (problem) {
             setFailure(problem instanceof Error && problem.message !== '' ? problem.message : t('games.saveFailed'));
         }
-    };
+    }, [t]);
 
     useEffect(() => {
-        void load();
-    }, []);
+        let alive = true;
+
+        api.tokens()
+            .then(({ tokens: fresh }) => {
+                if (alive) {
+                    setTokens(fresh);
+                }
+            })
+            .catch((problem) => {
+                if (alive) {
+                    setFailure(
+                        problem instanceof Error && problem.message !== '' ? problem.message : t('games.saveFailed'),
+                    );
+                }
+            });
+
+        return () => {
+            alive = false;
+        };
+    }, [t]);
 
     const create = async () => {
         setFailure('');

@@ -92,7 +92,6 @@ function AccessForm({ next, setup, token: shared }: Props) {
                                 autoComplete="off"
                                 autoCapitalize="off"
                                 autoCorrect="off"
-                                autoFocus
                                 onKeyDown={(event) => {
                                     if (event.key === 'Enter') {
                                         event.preventDefault();

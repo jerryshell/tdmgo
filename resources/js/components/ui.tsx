@@ -1,4 +1,4 @@
-import { router, usePage } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import { Button } from '@ui-sdk/react/button';
 import { toast } from '@ui-sdk/react/toast';
 import { cloneElement, isValidElement, useState, type ReactElement, type ReactNode } from 'react';
@@ -291,6 +291,9 @@ export function LanguageSwitch({ className = '' }: { className?: string }) {
 
     return (
         <div
+            /* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role --
+               a row of buttons has no semantic element of its own, and a
+               fieldset would draw a frame around the language switch. */
             role="group"
             aria-label={t('common.language')}
             title={t('common.languageHint')}
@@ -812,11 +815,4 @@ export function elapsed(value: string | null | undefined, t: Translate): string 
     }
 
     return stamp(value);
-}
-
-/** Shared props the server sends with every page. */
-export function useAppProps<T>(): T {
-    const page = usePage();
-
-    return page.props as unknown as T;
 }

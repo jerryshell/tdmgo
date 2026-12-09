@@ -351,30 +351,12 @@ export default function Dashboard({ status: initial }: Props) {
                                     })}
                                 </ul>
 
-                                <dl className="grid grid-cols-2 gap-px border-t border-line-soft bg-line-soft">
-                                    <div className={metricCell}>
-                                        <dt className={metricLabel}>{t('dashboard.claimedToday')}</dt>
-                                        <dd className={metricValue}>{status.claimed_today}</dd>
-                                    </div>
-                                    <div className={metricCell}>
-                                        <dt className={metricLabel}>{t('dashboard.claimedAll')}</dt>
-                                        <dd className={`${metricValue} text-ink-soft`}>{status.claimed_total}</dd>
-                                    </div>
-                                </dl>
+                                <ClaimMetrics today={status.claimed_today} total={status.claimed_total} />
                             </>
                         ) : (
                             <div>
                                 <p className="p-6 text-sm text-ink-soft">{t('dashboard.noCampaign')}</p>
-                                <dl className="grid grid-cols-2 gap-px border-t border-line-soft bg-line-soft">
-                                    <div className={metricCell}>
-                                        <dt className={metricLabel}>{t('dashboard.claimedToday')}</dt>
-                                        <dd className={metricValue}>{status.claimed_today}</dd>
-                                    </div>
-                                    <div className={metricCell}>
-                                        <dt className={metricLabel}>{t('dashboard.claimedAll')}</dt>
-                                        <dd className={`${metricValue} text-ink-soft`}>{status.claimed_total}</dd>
-                                    </div>
-                                </dl>
+                                <ClaimMetrics today={status.claimed_today} total={status.claimed_total} />
                             </div>
                         )}
                     </Card>
@@ -502,6 +484,25 @@ export default function Dashboard({ status: initial }: Props) {
                 </div>
             </div>
         </AppShell>
+    );
+}
+
+/** The two counters that close the campaign card. They count the account, not
+ *  the campaign, so they stand there whether or not one is running. */
+function ClaimMetrics({ today, total }: { today: number; total: number }) {
+    const t = useT();
+
+    return (
+        <dl className="grid grid-cols-2 gap-px border-t border-line-soft bg-line-soft">
+            <div className={metricCell}>
+                <dt className={metricLabel}>{t('dashboard.claimedToday')}</dt>
+                <dd className={metricValue}>{today}</dd>
+            </div>
+            <div className={metricCell}>
+                <dt className={metricLabel}>{t('dashboard.claimedAll')}</dt>
+                <dd className={`${metricValue} text-ink-soft`}>{total}</dd>
+            </div>
+        </dl>
     );
 }
 

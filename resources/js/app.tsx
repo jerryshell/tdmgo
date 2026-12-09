@@ -2,7 +2,7 @@ import '../css/app.css';
 import { createRoot } from 'react-dom/client';
 import { createInertiaApp, router } from '@inertiajs/react';
 import { OverlayHost } from '@ui-sdk/react/overlays';
-import { Component, useEffect, useState, type ErrorInfo, type ReactNode } from 'react';
+import { Component, StrictMode, useEffect, useState, type ErrorInfo, type ReactNode } from 'react';
 
 import { LanguageProvider, useT } from './i18n';
 import { defaultLanguage, languageCodes } from './lang';
@@ -63,7 +63,11 @@ function Root({ initial, children }: { initial: string; children: ReactNode }) {
 
     return (
         <LanguageProvider language={language} onLanguageChange={setLanguage}>
-            <Boundary>{children}</Boundary>
+            {/* Development only: React runs each render and effect twice, so a
+                missing cleanup shows up here rather than in a bug report. */}
+            <StrictMode>
+                <Boundary>{children}</Boundary>
+            </StrictMode>
         </LanguageProvider>
     );
 }

@@ -1,0 +1,9 @@
+{
+    "$schema": "./node_modules/fallow/schema.json",
+    "minimumVersion": "3.55.0",
+    "entry": ["resources/js/app.tsx", "resources/css/app.css"],
+    "supportEntry": ["vite.config.ts", "scripts/*.mjs", "ecosystem.config.cjs"],
+    "dynamicallyLoaded": ["resources/js/pages/*.tsx"],
+    "ignoreBinaries": ["google-chrome"],
+    "ignoreExportsUsedInFile": true
+}

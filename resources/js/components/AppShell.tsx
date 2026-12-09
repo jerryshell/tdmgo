@@ -47,6 +47,37 @@ export function accountId(accounts: AccountSummary[]): string {
     return fallback ? String(fallback.id) : '';
 }
 
+/** The account switcher. It stands in the header and again in the drawer, so
+ *  the list of accounts has one place to change. */
+function AccountSelect({
+    accounts,
+    selected,
+    onSelect,
+    triggerClassName,
+}: {
+    accounts: AccountSummary[];
+    selected: string;
+    onSelect: (id: string) => void;
+    triggerClassName: string;
+}) {
+    const t = useT();
+
+    return (
+        <Select value={selected} onValueChange={(value) => value && onSelect(value)}>
+            <SelectTrigger aria-label={t('nav.accounts')} className={triggerClassName}>
+                <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+                {accounts.map((account) => (
+                    <SelectItem key={account.id} value={String(account.id)}>
+                        {account.name}
+                    </SelectItem>
+                ))}
+            </SelectContent>
+        </Select>
+    );
+}
+
 /** Page frame: one header row - mark, menu, account - then the page column. */
 export default function AppShell({ children, title }: Props) {
     const { url } = usePage();
@@ -186,18 +217,12 @@ export default function AppShell({ children, title }: Props) {
                                 {accounts.length > 1 ? (
                                     <div className="mt-4 border-t border-line-soft pt-4">
                                         <p className={`mb-1.5 ${sectionLabel}`}>{t('nav.accounts')}</p>
-                                        <Select value={selected} onValueChange={(value) => value && switchTo(value)}>
-                                            <SelectTrigger aria-label={t('nav.accounts')} className="w-full">
-                                                <SelectValue />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {accounts.map((account) => (
-                                                    <SelectItem key={account.id} value={String(account.id)}>
-                                                        {account.name}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
+                                        <AccountSelect
+                                            accounts={accounts}
+                                            selected={selected}
+                                            onSelect={switchTo}
+                                            triggerClassName="w-full"
+                                        />
                                     </div>
                                 ) : null}
 
@@ -248,28 +273,12 @@ export default function AppShell({ children, title }: Props) {
 
                     {accounts.length > 1 ? (
                         <div className="hidden w-28 min-w-0 shrink-0 xl:block 2xl:w-40">
-                            <Select
-                                value={selected}
-                                onValueChange={(value) => {
-                                    if (value) {
-                                        switchTo(value);
-                                    }
-                                }}
-                            >
-                                <SelectTrigger
-                                    aria-label={t('nav.accounts')}
-                                    className="w-full min-w-0 py-1.5 [&_[data-slot='select-value']]:truncate"
-                                >
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {accounts.map((account) => (
-                                        <SelectItem key={account.id} value={String(account.id)}>
-                                            {account.name}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                            <AccountSelect
+                                accounts={accounts}
+                                selected={selected}
+                                onSelect={switchTo}
+                                triggerClassName="w-full min-w-0 py-1.5 [&_[data-slot='select-value']]:truncate"
+                            />
                         </div>
                     ) : null}
                 </div>

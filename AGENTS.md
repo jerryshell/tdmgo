@@ -91,6 +91,13 @@ The script writes into `docs/`, which is the only home for screenshots, and `REA
 
 The install, run and pm2 steps and the commands to run before a commit live in `README.md` under "Develop it", so this file states neither. What this file adds: a release has no deploy step of its own, because the binary applies its migrations when it starts.
 
+Three checks answer to this file's law, and a commit runs them.
+
+- `npm run check` is Oxlint, Oxfmt and the TypeScript check in one pass. The linter runs with the React hooks, React, accessibility and import plugins turned on, and with type information, so a hook dependency or a missing label is a build failure rather than a review comment. `vite.config.ts` holds its settings, not a second config file.
+- `npm test` is Vitest through `vp test`, over the pure helpers the interface leans on: the message catalog and the time, duration and relative-time formatters. A component that only draws is not what it covers; a wrong minute or a missing translation is.
+- `npm run quality` is fallow, and it is the check this file cannot state for itself: dead exports, unused dependencies, import cycles and duplicated blocks. A finding is a second copy of a fact or code nothing reaches, which is this file's first law. `npm run audit` runs the same checks on the files a branch touches, so an agent can run it before a commit.
+- `.fallowrc.json` names the entry points the bundler does not declare (the Vite entry, the Inertia pages loaded by name, the scripts) and nothing else. Every rule stays at its default: a config that lowers a rule turns a finding into silence.
+
 ## What you start, you stop
 
 A process this machine did not have before you started it is yours to end, in the same turn that ends your work. This covers a dev server, a built binary under a spare port, a probe of the deployed site, a watch loop, and every child of one.
@@ -232,7 +239,8 @@ The HTTP failure middleware lives in `internal/httplog`. The guard tests live in
 - Match the sibling files before adding code. Keep folders by domain. Keep a model's policy beside the model. Group small sets of events or listeners instead of giving each type its own file.
 - Keep handlers lean and resource-oriented, using standard actions (`Index`, `Show`, `Store`, `Update`, `Destroy`). When an operation does not fit those verbs, make a focused sub-resource package.
 - Write direct, idiomatic Go. Prefer clear domain names, short functions, and shallow structure over speculative abstraction. Comment the non-obvious reason, never the code itself.
-- Test app behavior, not framework behavior. Use HTTP feature tests for endpoints and direct tests for jobs, listeners, and engine rules.
+- Test app behavior, not framework behavior. Use HTTP feature tests for endpoints, direct tests for jobs, listeners, and engine rules, and a Vitest file beside the helper a page reads a number or a word from.
+- React Compiler runs in the build, so a component is memoized without `useMemo` or `memo`. Write the plain version; keep a hook dependency list honest for the linter, not for performance.
 - Write documentation, code comments, and commit messages in English. Chinese copy uses Twitch's own words: 掉宝 for Drops, 挂机 for mining. Never 挖矿 or 矿机, which a vendor's filter reads as crypto mining.
 
 ## External references
@@ -243,8 +251,13 @@ The installed versions decide which docs apply. `go.mod` names the framework and
 
 - Twitch: https://dev.twitch.tv/docs/llms.txt. The device-code flow, for example, is documented at https://dev.twitch.tv/docs/authentication/getting-tokens-oauth, and it explains why only a registered client can ask for a code.
 - Laravel for Go: https://laravel.com/go/docs. The install, config, routing, validation, database, Inertia and testing guides. The same pages ship in the installed module, and `go list -m -f '{{.Dir}}/docs' go.laravel.com` prints where. That is the copy that matches this version, and the `writing-laravel-go-apps` skill reads it.
+- React: https://react.dev/llms.txt. The hooks, the Rules of React, and the Compiler. Read the page for the hook in hand before reaching for a ref or an effect.
 - ui-sdk: `node_modules/@ui-sdk/react/docs/llms.txt` in this checkout, which is the release `package.json` installs. It holds the parts, props, state and styling hooks of every component, and `core.md` next to it covers building one. The website is https://ui-sdk.dev/llms.txt, and https://ui-sdk.dev/docs/react/llms.txt is the React half. A primitive is styled in `resources/css/app.css` by its `data-slot` and its state attributes, never by a generated class.
 - shadcn/ui: https://ui.shadcn.com/llms.txt. Not a dependency, and it is not installed: ui-sdk renders every primitive. Read it only for what a component means to be, its states and its accessibility rules, which ui-sdk follows too. Never copy its code, which is React components built on Radix.
+- Vite: https://vite.dev/llms.txt. The build, the dev server and the plugin API. Every option this project sets lives in `vite.config.ts`, next to the plugin it belongs to.
+- Vite+: https://viteplus.dev/llms.txt. The `vp` commands the scripts wrap: `vp check` lints and formats, `vp test` runs Vitest, `vp build` bundles.
+- Oxc: https://oxc.rs/llms.txt. Every Oxlint rule with its category and whether it can fix itself, one page per rule at the path the index gives, and Oxfmt's options. The linter and the formatter this project runs are this toolchain's, so a rule's own page is where its meaning lives.
+- Fallow: https://fallow.tools/llms.txt. Dead code, dependency hygiene, duplication, import cycles, and the changed-code audit. `fallow explain <issue-type>` prints what one finding means and how to fix it.
 
 A page wins over a memory, and the installed module wins over the website when the two disagree.
 

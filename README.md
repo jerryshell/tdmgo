@@ -159,7 +159,10 @@ Before a commit, in this order:
 
 | Command | What it checks |
 | --- | --- |
-| `npm run check` | Format, lint and type errors; `npm run check:fix` applies what it can |
+| `npm run check` | Oxlint with the React and accessibility rules, Oxfmt, and the TypeScript check; `npm run check:fix` applies what it can |
+| `npm test` | The interface's unit tests: the message catalog, the time and duration helpers |
+| `npm run quality` | Dead code, unused dependencies, import cycles and duplicated blocks, across the whole project |
+| `npm run audit` | The same checks on the files this branch touches, against `HEAD` |
 | `go vet ./...` | Go vet across every package |
 | `gofmt -w .` | Go formatting |
 | `go test -race ./...` | The whole suite |

@@ -18,6 +18,9 @@
         "types:check": "tsc --noEmit",
         "check": "vp check",
         "check:fix": "vp check --fix",
+        "test": "vp test",
+        "quality": "fallow dead-code && fallow architecture && fallow dupes",
+        "audit": "fallow audit --base HEAD",
         "screenshots": "node scripts/screenshots.mjs"
     },
     "dependencies": {
@@ -38,7 +41,9 @@
     "devDependencies": {
         "@types/node": "^22.13.5",
         "concurrently": "^10.0.6",
+        "fallow": "^3.55.0",
         "laravel-vite-plugin": "^3.2.0",
+        "oxc-transform-react": "^0.156.0",
         "vite-plus": "1.8.0"
     },
     "overrides": {

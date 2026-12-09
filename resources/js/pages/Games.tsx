@@ -22,6 +22,7 @@ import {
     secondaryButton,
 } from '../components/ui';
 import { api, type Game, type Settings } from '../lib/api';
+import { useSavedMark } from '../lib/saved';
 
 interface GameEntry extends Game {
     priority: boolean;
@@ -49,19 +50,7 @@ export default function Games({ games: initial, settings: initialSettings }: Pro
     // No save button here either: a change to the list is the change. Writes
     // are debounced so dragging a game up three places costs one request.
     const pending = useRef<number | null>(null);
-    const savedTimer = useRef<number | null>(null);
-    const [saved, setSaved] = useState(false);
-
-    /** One tick at a time: a second save does not cut the first one short. */
-    const markSaved = () => {
-        setSaved(true);
-
-        if (savedTimer.current !== null) {
-            window.clearTimeout(savedTimer.current);
-        }
-
-        savedTimer.current = window.setTimeout(() => setSaved(false), 1600);
-    };
+    const { saved, markSaved } = useSavedMark();
 
     /** Reads the lists back from the server after a write it refused. */
     const restore = async () => {

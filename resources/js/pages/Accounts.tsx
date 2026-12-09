@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
     AlertDialog,
     AlertDialogBackdrop,
@@ -50,9 +50,13 @@ export default function Accounts({ accounts: initial }: Props) {
     const links = useLinks();
     const sectionLabel = useSectionLabel();
 
-    useEffect(() => {
+    // A reload hands the page a new list. Adjusting it while rendering keeps
+    // the state in step without an effect that renders twice.
+    const [seen, setSeen] = useState(initial);
+    if (seen !== initial) {
+        setSeen(initial);
         setAccounts(initial);
-    }, [initial]);
+    }
 
     // Each action owns its own wait: the pressed button stays pending until the
     // promise settles, so no page-wide flag is needed.

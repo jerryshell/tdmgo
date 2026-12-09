@@ -522,14 +522,6 @@ export const zhCN: Dictionary = {
     'drop.claimed': '已领取',
 };
 
-// languageNames names each language in its own script, so a picker is usable
-// whatever the active language is.
-
-export const languageNames: Record<string, string> = {
-    en: 'English',
-    'zh-CN': '简体中文',
-};
-
 const dictionaries: Record<string, Dictionary> = {
     en,
     'zh-CN': zhCN,

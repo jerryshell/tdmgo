@@ -39,6 +39,7 @@ import {
 } from '../components/ui';
 import { useAccess } from '../lib/access';
 import { api, type Settings as SettingsValue } from '../lib/api';
+import { useSavedMark } from '../lib/saved';
 
 interface Props {
     settings: SettingsValue;
@@ -217,19 +218,7 @@ export default function Settings({ settings: initial, login, signIn, state }: Pr
     // and numbers wait for a pause in the typing, so a proxy address costs one
     // request instead of one per keystroke.
     const pending = useRef<number | null>(null);
-    const savedTimer = useRef<number | null>(null);
-    const [saved, setSaved] = useState(false);
-
-    /** One tick at a time, so a second save does not clear the first one. */
-    const markSaved = () => {
-        setSaved(true);
-
-        if (savedTimer.current !== null) {
-            window.clearTimeout(savedTimer.current);
-        }
-
-        savedTimer.current = window.setTimeout(() => setSaved(false), 1600);
-    };
+    const { saved, markSaved } = useSavedMark();
 
     useEffect(() => {
         if (!proxyFocused.current) {
@@ -237,26 +226,31 @@ export default function Settings({ settings: initial, login, signIn, state }: Pr
         }
     }, [settings.proxy]);
 
-    const persist = useCallback(async (next: SettingsValue) => {
-        try {
-            // Games owns the two lists; sending them from here would put a
-            // copy read at page load over whatever was chosen on that page.
-            const { priority: _priority, exclude: _exclude, ...owned } = next;
-            const stored = await api.updateSettings(owned);
-            setSettings(stored);
-            markSaved();
-        } catch (problem) {
-            setFailure(problem instanceof Error && problem.message !== '' ? problem.message : t('games.saveFailed'));
-
-            // The control already showed the new value. Put back what the
-            // server still holds, so the page cannot claim a setting it lost.
+    const persist = useCallback(
+        async (next: SettingsValue) => {
             try {
-                setSettings(await api.settings());
-            } catch {
-                /* the message above already says the save failed */
+                // Games owns the two lists; sending them from here would put a
+                // copy read at page load over whatever was chosen on that page.
+                const { priority: _priority, exclude: _exclude, ...owned } = next;
+                const stored = await api.updateSettings(owned);
+                setSettings(stored);
+                markSaved();
+            } catch (problem) {
+                setFailure(
+                    problem instanceof Error && problem.message !== '' ? problem.message : t('games.saveFailed'),
+                );
+
+                // The control already showed the new value. Put back what the
+                // server still holds, so the page cannot claim a setting it lost.
+                try {
+                    setSettings(await api.settings());
+                } catch {
+                    /* the message above already says the save failed */
+                }
             }
-        }
-    }, []);
+        },
+        [t, markSaved],
+    );
 
     const apply = (next: SettingsValue, { debounce = false } = {}) => {
         setSettings(next);

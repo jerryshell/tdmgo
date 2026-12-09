@@ -22,6 +22,7 @@ import AccessPanel from '../components/AccessPanel';
 import AppShell, { Card } from '../components/AppShell';
 import {
     ActionButton,
+    Badge,
     Icon,
     Notice,
     SavedMark,
@@ -141,6 +142,20 @@ function Stepper({
                 </NumberInputIncrement>
             </NumberInputGroup>
         </NumberInput>
+    );
+}
+
+/** The name of a setting every account shares, with the badge that says so. The
+ *  badge ends the row's first line, so the three rows of the section line up
+ *  without a badge of its own pushing a name onto a second line. */
+function SharedSettingLabel({ text }: { text: string }) {
+    const t = useT();
+
+    return (
+        <FieldLabel className={`${rowTitle} flex flex-wrap items-center justify-between gap-x-2 gap-y-1`}>
+            <span>{text}</span>
+            <Badge className="whitespace-nowrap">{t('settings.sharedEveryAccount')}</Badge>
+        </FieldLabel>
     );
 }
 
@@ -506,11 +521,11 @@ export default function Settings({ settings: initial, login, signIn, state }: Pr
                     </Section>
                 ) : null}
 
-                <Section title={t('settings.sectionAdvanced')} hint={t('settings.sectionAdvancedHint')}>
+                <Section title={t('settings.sectionMachine')} hint={t('settings.sectionMachineHint')}>
                     <Card>
                         <div className={`grid grid-cols-1 gap-6 sm:grid-cols-2 ${cardBody}`}>
                             <Field>
-                                <FieldLabel className={rowTitle}>{t('settings.refreshInterval')}</FieldLabel>
+                                <SharedSettingLabel text={t('settings.refreshInterval')} />
                                 <Stepper
                                     readOnly={!canWrite}
                                     value={settings.refresh_interval}
@@ -526,7 +541,7 @@ export default function Settings({ settings: initial, login, signIn, state }: Pr
                             </Field>
 
                             <Field>
-                                <FieldLabel className={rowTitle}>{t('settings.connectionQuality')}</FieldLabel>
+                                <SharedSettingLabel text={t('settings.connectionQuality')} />
                                 <Stepper
                                     readOnly={!canWrite}
                                     value={settings.connection_quality}
@@ -542,7 +557,7 @@ export default function Settings({ settings: initial, login, signIn, state }: Pr
                             </Field>
 
                             <Field>
-                                <FieldLabel className={rowTitle}>{t('settings.proxy')}</FieldLabel>
+                                <SharedSettingLabel text={t('settings.proxy')} />
                                 <Input
                                     type="url"
                                     value={proxy}

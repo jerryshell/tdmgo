@@ -7,6 +7,7 @@ import (
 	"math/rand"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -503,13 +504,13 @@ func TestTheAvailableDropsCheckFiltersChannels(t *testing.T) {
 
 			if strings.Contains(string(body), "DropsHighlightService_AvailableDrops") {
 				// Only the busy channel pays out the campaign.
-				if strings.Contains(string(body), `"channelID":"1"`) {
-					_, _ = w.Write([]byte(`[{"data": {"channel": {"viewerDropCampaigns": [{"id": "campaign-1"}]}}}]`))
+				_, _ = w.Write([]byte(dropsEntries(body, func(channelID string) string {
+					if channelID == "1" {
+						return dropsPaying(channelID, "campaign-1")
+					}
 
-					return
-				}
-
-				_, _ = w.Write([]byte(`[{"data": {"channel": {"viewerDropCampaigns": []}}}]`))
+					return dropsPaying(channelID, "campaign-2")
+				})))
 
 				return
 			}
@@ -542,13 +543,10 @@ func TestTheAvailableDropsCheckFiltersChannels(t *testing.T) {
 	engine := NewEngine(EngineOptions{Settings: Settings{PriorityMode: PriorityEndingSoonest}})
 	engine.client = offClient
 
-	channels, err := engine.channelsForCampaign(context.Background(), offClient, campaign, newScanCache())
-	if err != nil {
-		t.Fatalf("channelsForCampaign() error = %v", err)
-	}
+	engine.gatherChannels(context.Background(), offClient, []Campaign{campaign})
 
-	if len(channels) != 2 {
-		t.Fatalf("channels = %d, want both without the check", len(channels))
+	if got := len(engine.channels); got != 2 {
+		t.Fatalf("tracked channels = %d, want both without the check", got)
 	}
 
 	if offCalls.Load() != 1 {
@@ -556,7 +554,7 @@ func TestTheAvailableDropsCheckFiltersChannels(t *testing.T) {
 	}
 
 	// With the setting on, only the channel Twitch lists the campaign under
-	// survives, and the check costs one call per candidate.
+	// survives, and both checks travel in one request.
 	var onCalls atomic.Int32
 	onServer := newServer(&onCalls)
 	defer onServer.Close()
@@ -570,17 +568,18 @@ func TestTheAvailableDropsCheckFiltersChannels(t *testing.T) {
 	}})
 	engine.client = onClient
 
-	channels, err = engine.channelsForCampaign(context.Background(), onClient, campaign, newScanCache())
-	if err != nil {
-		t.Fatalf("channelsForCampaign() error = %v", err)
+	engine.gatherChannels(context.Background(), onClient, []Campaign{campaign})
+
+	if len(engine.channels) != 1 {
+		t.Fatalf("tracked channels = %v, want only the paying one", engine.channels)
 	}
 
-	if len(channels) != 1 || channels[0].Login != "busy" {
-		t.Fatalf("channels = %v, want only the paying channel", channels)
+	if got, ok := engine.channels["1"]; !ok || got.Login != "busy" {
+		t.Fatalf("tracked channels = %v, want the busy channel", engine.channels)
 	}
 
-	if onCalls.Load() != 3 {
-		t.Fatalf("requests = %d, want the directory plus one check per channel", onCalls.Load())
+	if onCalls.Load() != 2 {
+		t.Fatalf("requests = %d, want the directory plus one request for both checks", onCalls.Load())
 	}
 }
 
@@ -642,7 +641,9 @@ func TestTheAvailableDropsCheckAsksEachChannelOnce(t *testing.T) {
 		if strings.Contains(string(body), "DropsHighlightService_AvailableDrops") {
 			checks.Add(1)
 
-			_, _ = w.Write([]byte(`[{"data": {"channel": {"viewerDropCampaigns": [{"id": "campaign-1"}, {"id": "campaign-2"}]}}}]`))
+			_, _ = w.Write([]byte(dropsEntries(body, func(channelID string) string {
+				return `{"data": {"channel": {"id": "` + channelID + `", "viewerDropCampaigns": [{"id": "campaign-1"}, {"id": "campaign-2"}]}}}`
+			})))
 
 			return
 		}
@@ -763,5 +764,190 @@ func TestTheTrackedSetNeverGrowsPastThePoolCap(t *testing.T) {
 
 	if _, ok := engine.channels[watched.ID]; !ok {
 		t.Fatal("the watched channel was dropped for the cap, want it kept")
+	}
+}
+
+// channelIDPattern reads the channel IDs out of a batched available drops
+// request, so a test server answers one entry per operation.
+var channelIDPattern = regexp.MustCompile(`"channelID":"([^"]+)"`)
+
+// slugPattern reads the game slug out of a directory request.
+var slugPattern = regexp.MustCompile(`"slug":"([^"]+)"`)
+
+// dropsEntries answers one available drops entry per channel ID in a request
+// body, in reverse order. Twitch promises no order for a batch, so each entry
+// names its own channel and a reader that goes by position has to fail.
+func dropsEntries(body []byte, entry func(channelID string) string) string {
+	ids := channelIDPattern.FindAllStringSubmatch(string(body), -1)
+
+	parts := make([]string, 0, len(ids))
+	for index := len(ids) - 1; index >= 0; index-- {
+		parts = append(parts, entry(ids[index][1]))
+	}
+
+	return "[" + strings.Join(parts, ",") + "]"
+}
+
+// dropsPaying is the answer of a channel Twitch lists the campaign under.
+func dropsPaying(channelID, campaignID string) string {
+	return `{"data": {"channel": {"id": "` + channelID + `", "viewerDropCampaigns": [{"id": "` + campaignID + `"}]}}}`
+}
+
+// TestAScanAsksTwitchOnceForTwentyChannels pins the cost of the check a scan
+// spends most of its time on. One channel used to cost one request, so the 25
+// channels of this scan cost 25; they now travel twenty per request, which is
+// two.
+func TestAScanAsksTwitchOnceForTwentyChannels(t *testing.T) {
+	t.Parallel()
+
+	// Nine games of the scan offer 3 + 3 + ... + 1 = 25 distinct channels.
+	const (
+		games    = 9
+		channels = 25
+	)
+
+	var checks atomic.Int32
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+
+		if strings.Contains(string(body), "DropsHighlightService_AvailableDrops") {
+			checks.Add(1)
+
+			// A channel of a game pays out that game's campaign, so a wrong key
+			// puts a channel under a campaign that cannot earn it.
+			_, _ = w.Write([]byte(dropsEntries(body, func(channelID string) string {
+				return dropsPaying(channelID, channelID[:strings.LastIndex(channelID, "-ch")])
+			})))
+
+			return
+		}
+
+		match := slugPattern.FindStringSubmatch(string(body))
+		if len(match) != 2 {
+			t.Errorf("directory request names no slug: %s", body)
+
+			return
+		}
+
+		slug := match[1]
+
+		size := 3
+		if slug == "game-8" {
+			size = 1
+		}
+
+		nodes := make([]string, 0, size)
+		for index := range size {
+			nodes = append(nodes, fmt.Sprintf(
+				`{"node": {"broadcaster": {"id": %q, "login": %q, "displayName": "Channel"}, "viewersCount": %d, "game": {"id": "9", "name": "Game", "slug": %q}}}`,
+				fmt.Sprintf("campaign-%s-ch%d", slug, index),
+				fmt.Sprintf("%s-%d", slug, index),
+				100-index,
+				slug))
+		}
+
+		_, _ = w.Write([]byte(`[{"data": {"game": {"streams": {"edges": [` + strings.Join(nodes, ",") + `]}}}}]`))
+	}))
+	t.Cleanup(server.Close)
+
+	ranked := make([]Campaign, 0, games)
+	for index := range games {
+		slug := fmt.Sprintf("game-%d", index)
+		ranked = append(ranked, Campaign{
+			ID:     fmt.Sprintf("campaign-%s", slug),
+			Status: "ACTIVE",
+			Game:   Game{ID: "9", Name: "Game", Slug: slug},
+		})
+	}
+
+	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
+	client.gqlURL = server.URL
+	// The request count is the subject, not the rate: the limiter at the
+	// shipped 5 per second would spend two seconds on nine directories.
+	client.limiter = NewLimiter(1000)
+
+	engine := NewEngine(EngineOptions{Settings: Settings{AvailableDropsCheck: true}})
+	engine.client = client
+
+	engine.gatherChannels(context.Background(), client, ranked)
+
+	if got := checks.Load(); got != 2 {
+		t.Fatalf("available drops requests = %d, want 2 for %d channels", got, channels)
+	}
+
+	// A smaller count is only an improvement when every channel still arrives.
+	if got := len(engine.channels); got != channels {
+		t.Fatalf("tracked channels = %d, want %d", got, channels)
+	}
+}
+
+// TestAChannelThatFailsTheCheckDoesNotEmptyTheScan checks one refused channel
+// costs its own place and nothing else. The rest of the batch still reaches the
+// tracked set, and the log names the channel Twitch gave no answer for instead
+// of reporting it as a channel that pays out nothing.
+func TestAChannelThatFailsTheCheckDoesNotEmptyTheScan(t *testing.T) {
+	t.Parallel()
+
+	var checks atomic.Int32
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+
+		if strings.Contains(string(body), "DropsHighlightService_AvailableDrops") {
+			checks.Add(1)
+
+			_, _ = w.Write([]byte(dropsEntries(body, func(channelID string) string {
+				if channelID == "2" {
+					// Twitch refused this operation, not the request.
+					return `{"errors": [{"message": "invalid channel id"}]}`
+				}
+
+				return dropsPaying(channelID, "campaign-1")
+			})))
+
+			return
+		}
+
+		_, _ = w.Write([]byte(`[{"data": {"game": {"streams": {"edges": [
+			{"node": {"broadcaster": {"id": "1", "login": "one", "displayName": "One"}, "viewersCount": 30, "game": {"id": "9", "name": "Game", "slug": "game"}}},
+			{"node": {"broadcaster": {"id": "2", "login": "two", "displayName": "Two"}, "viewersCount": 20, "game": {"id": "9", "name": "Game", "slug": "game"}}},
+			{"node": {"broadcaster": {"id": "3", "login": "three", "displayName": "Three"}, "viewersCount": 10, "game": {"id": "9", "name": "Game", "slug": "game"}}}
+		]}}}}]`))
+	}))
+	t.Cleanup(server.Close)
+
+	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
+	client.gqlURL = server.URL
+	client.limiter = NewLimiter(1000)
+
+	engine := NewEngine(EngineOptions{Settings: Settings{AvailableDropsCheck: true}})
+	engine.client = client
+
+	engine.gatherChannels(context.Background(), client, []Campaign{{
+		ID: "campaign-1", Status: "ACTIVE", Game: Game{ID: "9", Name: "Game", Slug: "game"},
+	}})
+
+	if checks.Load() != 1 {
+		t.Fatalf("available drops requests = %d, want the three checks in one request", checks.Load())
+	}
+
+	if got := len(engine.channels); got != 2 {
+		t.Fatalf("tracked channels = %d, want the two channels Twitch answered for", got)
+	}
+
+	if _, ok := engine.channels["2"]; ok {
+		t.Fatal("the channel Twitch refused is still tracked")
+	}
+
+	named := false
+	for _, entry := range engine.log.Entries(0, 0) {
+		if entry.Level == LevelWarn && strings.Contains(entry.Message, "two") {
+			named = true
+		}
+	}
+
+	if !named {
+		t.Fatalf("log = %v, want a warning that names the channel Twitch refused", engine.log.Entries(0, 0))
 	}
 }

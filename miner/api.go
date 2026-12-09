@@ -151,6 +151,11 @@ func (c *Client) ChannelStream(ctx context.Context, login string) (Channel, erro
 		return Channel{}, errors.New("channel not found")
 	}
 
+	return channelFromUser(user), nil
+}
+
+// channelFromUser reads one VideoPlayerStreamInfoOverlayChannel answer.
+func channelFromUser(user map[string]any) Channel {
 	channel := Channel{
 		ID:          stringOr(user["id"]),
 		Login:       stringOr(user["login"]),
@@ -164,7 +169,7 @@ func (c *Client) ChannelStream(ctx context.Context, login string) (Channel, erro
 		channel.Game = parseGame(stream["game"])
 	}
 
-	return channel, nil
+	return channel
 }
 
 // playbackToken reads the stream playback access token for a channel.
@@ -260,27 +265,125 @@ func (c *Client) SendWatch(ctx context.Context, login string) error {
 	return nil
 }
 
-// AvailableDrops returns the IDs of the campaigns Twitch lists for a channel,
+// gqlBatchSize is how many operations one GraphQL request carries. Twitch
+// answers an array of operations in one POST, and twenty is the size upstream's
+// own miner sends.
+const gqlBatchSize = 20
+
+// AvailableDropsMany returns the campaign IDs Twitch lists for each channel,
 // which is what the available drops check matches a campaign against.
-func (c *Client) AvailableDrops(ctx context.Context, channelID string) ([]string, error) {
-	data, err := c.GQLOne(ctx, opAvailableDrops(channelID))
-	if err != nil {
-		return nil, err
-	}
+//
+// It asks twenty channels per request, because the check ran once per channel
+// and that was most of a refresh. The answer is keyed by the channel ID Twitch
+// echoes back: a batch carries no order, so a channel is found by its own ID and
+// never by its position.
+//
+// A channel Twitch refuses, or answers without an ID, is left out of the map
+// instead of failing the batch, so one broken channel cannot empty a scan. A
+// failed request is the error; the caller reads a missing channel as one that
+// pays out nothing and logs it, which the engine does.
+func (c *Client) AvailableDropsMany(ctx context.Context, channelIDs []string) (map[string][]string, error) {
+	ids := uniqueIDs(channelIDs)
+	out := make(map[string][]string, len(ids))
 
-	channel, ok := nestedMap(data, "channel")
-	if !ok || channel == nil {
-		return nil, nil
-	}
+	for start := 0; start < len(ids); start += gqlBatchSize {
+		end := min(start+gqlBatchSize, len(ids))
 
-	ids := []string{}
-	for _, campaign := range listOf(channel["viewerDropCampaigns"]) {
-		if id := stringOr(campaign["id"]); id != "" {
-			ids = append(ids, id)
+		ops := make([]gqlOperation, 0, end-start)
+		for _, id := range ids[start:end] {
+			ops = append(ops, opAvailableDrops(id))
+		}
+
+		data, _, err := c.GQLPartial(ctx, ops...)
+		if err != nil {
+			return nil, err
+		}
+
+		for _, entry := range data {
+			channel, ok := nestedMap(entry, "channel")
+			if !ok || channel == nil {
+				continue
+			}
+
+			id := stringOr(channel["id"])
+			if id == "" {
+				continue
+			}
+
+			campaigns := []string{}
+			for _, campaign := range listOf(channel["viewerDropCampaigns"]) {
+				if campaignID := stringOr(campaign["id"]); campaignID != "" {
+					campaigns = append(campaigns, campaignID)
+				}
+			}
+
+			out[id] = campaigns
 		}
 	}
 
-	return ids, nil
+	return out, nil
+}
+
+// StreamsMany returns the channels behind the given logins, keyed by the login
+// Twitch answers with in lowercase, so a caller matches on
+// strings.ToLower(login). It asks twenty logins per request for the same reason
+// AvailableDropsMany batches.
+//
+// A login Twitch answers with a null user is a channel that does not exist or
+// one Twitch has nothing to say about, so it is left out. The channel still
+// carries its Online flag, which is false while the channel is not streaming.
+func (c *Client) StreamsMany(ctx context.Context, logins []string) (map[string]Channel, error) {
+	wanted := uniqueIDs(logins)
+	out := make(map[string]Channel, len(wanted))
+
+	for start := 0; start < len(wanted); start += gqlBatchSize {
+		end := min(start+gqlBatchSize, len(wanted))
+
+		ops := make([]gqlOperation, 0, end-start)
+		for _, login := range wanted[start:end] {
+			ops = append(ops, opStreamInfo(login))
+		}
+
+		data, _, err := c.GQLPartial(ctx, ops...)
+		if err != nil {
+			return nil, err
+		}
+
+		for _, entry := range data {
+			user, ok := nestedMap(entry, "user")
+			if !ok || user == nil {
+				continue
+			}
+
+			login := strings.ToLower(stringOr(user["login"]))
+			if login == "" {
+				continue
+			}
+
+			out[login] = channelFromUser(user)
+		}
+	}
+
+	return out, nil
+}
+
+// uniqueIDs drops the empty and repeated entries of a channel or login list, so
+// a batch asks Twitch about one thing once.
+func uniqueIDs(values []string) []string {
+	out := make([]string, 0, len(values))
+	seen := make(map[string]bool, len(values))
+
+	for _, value := range values {
+		value = strings.TrimSpace(value)
+		if value == "" || seen[value] {
+			continue
+		}
+
+		seen[value] = true
+		out = append(out, value)
+	}
+
+	return out
 }
 
 // CurrentDrop returns the drop Twitch is counting progress for on a channel.

@@ -824,21 +824,41 @@ func (e *Engine) channelEarns(channel Channel, campaign Campaign) bool {
 	return false
 }
 
-// gatherChannels rebuilds the tracked channel set from the ranked campaigns,
-// so a channel that no longer qualifies drops out of the websocket
-// subscription.
-func (e *Engine) gatherChannels(ctx context.Context, client *Client, ranked []Campaign) {
-	fresh := map[string]Channel{}
+// campaignCandidates is one campaign with the live channels a scan found for
+// it, before the available drops check has run.
+type campaignCandidates struct {
+	campaign Campaign
+	channels []Channel
+}
+
+// gatherChannels rebuilds the tracked channel set from the campaigns a refresh
+// wants to scan, so a channel that no longer qualifies drops out of the
+// websocket subscription.
+//
+// The scan runs in three phases, because one request per channel was most of a
+// refresh: every campaign's candidates are collected first, one batch then asks
+// Twitch which campaigns each candidate pays out, and only then is the set
+// filtered and capped.
+func (e *Engine) gatherChannels(ctx context.Context, client *Client, campaignsToScan []Campaign) {
 	// A scan is the expensive part of a refresh, so what it learns once it keeps
 	// for the rest of the scan.
 	scan := newScanCache()
 
-	for _, campaign := range ranked {
-		if len(fresh) >= maxTrackedChannels {
+	// Phase A: the candidates of each campaign, in the order the refresh ranked
+	// them. A campaign that fails here costs its own channels and nothing else.
+	candidates := make([]campaignCandidates, 0, len(campaignsToScan))
+	all := []Channel{}
+	candidateIDs := map[string]bool{}
+
+	for _, campaign := range campaignsToScan {
+		// The set cannot grow past the topic pool, so the scan stops collecting
+		// once it has that many channels: past that point a request would be
+		// spent on a channel the set drops anyway.
+		if len(candidateIDs) >= maxTrackedChannels {
 			break
 		}
 
-		channels, err := e.channelsForCampaign(ctx, client, campaign, scan)
+		channels, err := e.campaignCandidates(ctx, client, campaign, scan)
 		if err != nil {
 			e.log.Warn("channel scan for %s failed: %s", campaign.Game.Name, err.Error())
 
@@ -846,6 +866,23 @@ func (e *Engine) gatherChannels(ctx context.Context, client *Client, ranked []Ca
 		}
 
 		for _, channel := range channels {
+			candidateIDs[channel.ID] = true
+		}
+
+		all = append(all, channels...)
+		candidates = append(candidates, campaignCandidates{campaign: campaign, channels: channels})
+	}
+
+	// Phase B: one batch answers the available drops check for every candidate,
+	// because what a channel pays out is a fact about the channel.
+	e.loadAvailable(ctx, client, all, scan)
+
+	// Phase C: filter each campaign's candidates by its own answer, then fill the
+	// set in rank order.
+	fresh := map[string]Channel{}
+
+	for _, entry := range candidates {
+		for _, channel := range e.filterPaying(entry.campaign, entry.channels, scan) {
 			if len(fresh) >= maxTrackedChannels {
 				break
 			}
@@ -895,58 +932,99 @@ func (e *Engine) gatherChannels(ctx context.Context, client *Client, ranked []Ca
 // entry lives as long as the scan and is never read by a later one.
 type scanCache struct {
 	directories map[string][]Channel // by game slug
-	available   map[string][]string  // by channel ID
+	// available holds the campaign IDs Twitch lists for a channel, by channel
+	// ID. A channel missing here was not asked, or the batch gave no answer for
+	// it.
+	available map[string][]string
+	// asked holds every channel the scan has asked about, so a channel costs one
+	// entry of one batch and an answer Twitch refused is not asked for again
+	// inside the same scan.
+	asked map[string]bool
+	// unanswered holds the login of every channel Twitch gave no answer for, so
+	// the scan logs them once and does not report them as channels that pay out
+	// nothing.
+	unanswered []string
 }
 
 func newScanCache() *scanCache {
-	return &scanCache{directories: map[string][]Channel{}, available: map[string][]string{}}
+	return &scanCache{
+		directories: map[string][]Channel{},
+		available:   map[string][]string{},
+		asked:       map[string]bool{},
+	}
 }
 
-// availableDrops returns the campaigns Twitch pays out on the channel. A failed
-// call is not remembered, so one transient error does not empty a whole scan.
-func (c *scanCache) availableDrops(ctx context.Context, client *Client, channelID string) ([]string, error) {
-	if ids, asked := c.available[channelID]; asked {
-		return ids, nil
+// loadAvailable asks Twitch which campaigns the given channels pay out, twenty
+// per request. A failed request is the error, and the channels it covered stay
+// unanswered.
+func (c *scanCache) loadAvailable(ctx context.Context, client *Client, channels []Channel) error {
+	pending := make([]string, 0, len(channels))
+	logins := make(map[string]string, len(channels))
+
+	for _, channel := range channels {
+		if channel.ID == "" || c.asked[channel.ID] {
+			continue
+		}
+
+		c.asked[channel.ID] = true
+		pending = append(pending, channel.ID)
+		logins[channel.ID] = channel.Login
 	}
 
-	ids, err := client.AvailableDrops(ctx, channelID)
+	if len(pending) == 0 {
+		return nil
+	}
+
+	answers, err := client.AvailableDropsMany(ctx, pending)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
-	c.available[channelID] = ids
+	for _, id := range pending {
+		ids, answered := answers[id]
+		if !answered {
+			c.unanswered = append(c.unanswered, logins[id])
 
-	return ids, nil
+			continue
+		}
+
+		c.available[id] = ids
+	}
+
+	return nil
 }
 
-// channelsForCampaign returns the live channels a campaign can be earned on: the
-// channels it names, or the busiest channels of its game.
-func (e *Engine) channelsForCampaign(ctx context.Context, client *Client, campaign Campaign, scan *scanCache) ([]Channel, error) {
+// takeUnanswered returns the channels Twitch gave no answer for since the last
+// call, so one line names each of them once.
+func (c *scanCache) takeUnanswered() []string {
+	out := c.unanswered
+	c.unanswered = nil
+
+	return out
+}
+
+// paysOut reports whether Twitch lists the campaign for the channel. A channel
+// without an answer pays out nothing, which is what a refused check meant before
+// the checks were batched.
+func (c *scanCache) paysOut(channelID, campaignID string) bool {
+	return slices.Contains(c.available[channelID], campaignID)
+}
+
+// availableDropsCheckLimits how many channels of an allow list a scan and a
+// channel pick try. The two differ because a scan builds a set and a pick needs
+// one live channel.
+const (
+	scanAllowListLimit = 4
+	pickAllowListLimit = 6
+)
+
+// campaignCandidates returns the live channels a campaign can be earned on: the
+// channels it names, or the busiest channels of its game. It leaves the available
+// drops check to the caller, so a scan pays for one batch instead of one request
+// per campaign.
+func (e *Engine) campaignCandidates(ctx context.Context, client *Client, campaign Campaign, scan *scanCache) ([]Channel, error) {
 	if len(campaign.AllowChannels) > 0 {
-		candidates := campaign.AllowChannels
-		if len(candidates) > 4 {
-			candidates = candidates[:4]
-		}
-
-		out := make([]Channel, 0, len(candidates))
-
-		for _, candidate := range candidates {
-			channel, err := client.ChannelStream(ctx, candidate.Login)
-			if err != nil || !channel.Online {
-				continue
-			}
-
-			channel.Game = campaign.Game
-			channel.ACL = true
-
-			if !e.available(ctx, client, campaign, channel, scan) {
-				continue
-			}
-
-			out = append(out, channel)
-		}
-
-		return out, nil
+		return e.allowedLiveChannels(ctx, client, campaign, scanAllowListLimit)
 	}
 
 	if campaign.Game.Slug == "" {
@@ -981,36 +1059,72 @@ func (e *Engine) channelsForCampaign(ctx context.Context, client *Client, campai
 		out[index].Game = campaign.Game
 	}
 
-	return e.filterAvailable(ctx, client, campaign, out, scan), nil
+	return out, nil
 }
 
-// available reports whether Twitch lists the campaign among the ones a channel
-// can pay out. The call costs one GraphQL request per channel, so it runs only
-// when the setting is on.
-func (e *Engine) available(ctx context.Context, client *Client, campaign Campaign, channel Channel, scan *scanCache) bool {
-	if !e.Settings().AvailableDropsCheck {
-		return true
+// allowedLiveChannels returns the channels of the campaign's allow list that
+// Twitch reports live, in one request for the whole list.
+func (e *Engine) allowedLiveChannels(ctx context.Context, client *Client, campaign Campaign, limit int) ([]Channel, error) {
+	candidates := campaign.AllowChannels
+	if len(candidates) > limit {
+		candidates = candidates[:limit]
 	}
 
-	ids, err := scan.availableDrops(ctx, client, channel.ID)
+	logins := make([]string, 0, len(candidates))
+	for _, candidate := range candidates {
+		logins = append(logins, candidate.Login)
+	}
+
+	streams, err := client.StreamsMany(ctx, logins)
 	if err != nil {
-		e.log.Warn("available drops check for %s failed: %s", channel.Login, err.Error())
-
-		return false
+		return nil, err
 	}
 
-	return slices.Contains(ids, campaign.ID)
+	out := make([]Channel, 0, len(candidates))
+	for _, candidate := range candidates {
+		channel, live := streams[strings.ToLower(candidate.Login)]
+		if !live || !channel.Online {
+			continue
+		}
+
+		// The answer carries the channel's own game; the campaign's game decides
+		// whether the channel earns it.
+		channel.Game = campaign.Game
+		channel.ACL = true
+
+		out = append(out, channel)
+	}
+
+	return out, nil
 }
 
-// filterAvailable keeps the channels the available drops check approves.
-func (e *Engine) filterAvailable(ctx context.Context, client *Client, campaign Campaign, channels []Channel, scan *scanCache) []Channel {
+// loadAvailable fills the scan's available drops answers for the given channels
+// and logs the ones Twitch did not answer for. With the check off nothing is
+// asked, so a channel keeps its place for free.
+func (e *Engine) loadAvailable(ctx context.Context, client *Client, channels []Channel, scan *scanCache) {
+	if !e.Settings().AvailableDropsCheck || len(channels) == 0 {
+		return
+	}
+
+	if err := scan.loadAvailable(ctx, client, channels); err != nil {
+		e.log.Warn("available drops check failed: %s", err.Error())
+	}
+
+	if unanswered := scan.takeUnanswered(); len(unanswered) > 0 {
+		e.log.Warn("available drops check answered nothing for %d channel(s): %s",
+			len(unanswered), joinComma(unanswered))
+	}
+}
+
+// filterPaying keeps the channels Twitch lists the campaign for.
+func (e *Engine) filterPaying(campaign Campaign, channels []Channel, scan *scanCache) []Channel {
 	if !e.Settings().AvailableDropsCheck {
 		return channels
 	}
 
 	kept := make([]Channel, 0, len(channels))
 	for _, channel := range channels {
-		if e.available(ctx, client, campaign, channel, scan) {
+		if scan.paysOut(channel.ID, campaign.ID) {
 			kept = append(kept, channel)
 		}
 	}
@@ -2146,30 +2260,14 @@ func (e *Engine) pickAnyChannel(ctx context.Context, client *Client) (*Channel, 
 // once while the engine tries one campaign after another.
 func (e *Engine) pickChannel(ctx context.Context, client *Client, campaign Campaign, scan *scanCache) (*Channel, error) {
 	if len(campaign.AllowChannels) > 0 {
-		candidates := campaign.AllowChannels
-		if len(candidates) > 6 {
-			candidates = candidates[:6]
+		live, err := e.allowedLiveChannels(ctx, client, campaign, pickAllowListLimit)
+		if err != nil {
+			return nil, err
 		}
 
-		live := make([]Channel, 0, len(candidates))
+		e.loadAvailable(ctx, client, live, scan)
 
-		for _, candidate := range candidates {
-			channel, err := client.ChannelStream(ctx, candidate.Login)
-			if err != nil || !channel.Online {
-				continue
-			}
-
-			channel.Game = campaign.Game
-			channel.ACL = true
-
-			if !e.available(ctx, client, campaign, channel, scan) {
-				continue
-			}
-
-			live = append(live, channel)
-		}
-
-		if channel := e.pickNotSilent(live); channel != nil {
+		if channel := e.pickNotSilent(e.filterPaying(campaign, live, scan)); channel != nil {
 			return channel, nil
 		}
 	}
@@ -2195,9 +2293,9 @@ func (e *Engine) pickChannel(ctx context.Context, client *Client, campaign Campa
 		channels[index].Game = campaign.Game
 	}
 
-	channels = e.filterAvailable(ctx, client, campaign, channels, scan)
+	e.loadAvailable(ctx, client, channels, scan)
 
-	return e.pickNotSilent(channels), nil
+	return e.pickNotSilent(e.filterPaying(campaign, channels, scan)), nil
 }
 
 // pickNotSilent returns the first channel that was not just left for silence,

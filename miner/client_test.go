@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -491,36 +492,137 @@ func TestAServerErrorKeepsThePartialData(t *testing.T) {
 	}
 }
 
-func TestAvailableDropsReadsTheCampaignList(t *testing.T) {
+// loginPattern reads the logins out of a batched stream info request.
+var loginPattern = regexp.MustCompile(`"channel":"([^"]+)"`)
+
+func TestAvailableDropsManyReadsEachChannelByItsOwnID(t *testing.T) {
 	t.Parallel()
 
+	var requests atomic.Int32
+
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+
 		body, _ := io.ReadAll(r.Body)
 
 		if !strings.Contains(string(body), "DropsHighlightService_AvailableDrops") {
 			t.Errorf("unexpected operation: %s", body)
 		}
 
-		if !strings.Contains(string(body), `"channelID":"42"`) {
-			t.Errorf("channelID variable missing: %s", body)
-		}
+		_, _ = w.Write([]byte(dropsEntries(body, func(channelID string) string {
+			if channelID != "42" {
+				return dropsPaying(channelID, "")
+			}
 
-		_, _ = w.Write([]byte(`[{"data": {"channel": {"viewerDropCampaigns": [
-			{"id": "campaign-1"}, {"id": "campaign-2"}, {"id": ""}
-		]}}}]`))
+			return `{"data": {"channel": {"id": "42", "viewerDropCampaigns": [
+				{"id": "campaign-1"}, {"id": "campaign-2"}, {"id": ""}
+			]}}}`
+		})))
 	}))
 	defer server.Close()
 
 	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
 	client.gqlURL = server.URL
 
-	ids, err := client.AvailableDrops(context.Background(), "42")
+	// A channel named twice costs one entry of the batch.
+	ids, err := client.AvailableDropsMany(context.Background(), []string{"42", "43", "42"})
 	if err != nil {
-		t.Fatalf("AvailableDrops() error = %v", err)
+		t.Fatalf("AvailableDropsMany() error = %v", err)
 	}
 
-	if len(ids) != 2 || ids[0] != "campaign-1" || ids[1] != "campaign-2" {
-		t.Fatalf("ids = %v, want the two named campaigns", ids)
+	if got := requests.Load(); got != 1 {
+		t.Fatalf("requests = %d, want one batch for both channels", got)
+	}
+
+	if got := len(ids["42"]); got != 2 {
+		t.Fatalf("campaigns of 42 = %v, want the two named ones", ids["42"])
+	}
+
+	if got, ok := ids["43"]; !ok || len(got) != 0 {
+		t.Fatalf("campaigns of 43 = %v (present %v), want an empty answer", got, ok)
+	}
+}
+
+func TestAvailableDropsManyLeavesOutAChannelTwitchRefuses(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+
+		_, _ = w.Write([]byte(dropsEntries(body, func(channelID string) string {
+			if channelID == "43" {
+				return `{"errors": [{"message": "invalid channel id"}]}`
+			}
+
+			return dropsPaying(channelID, "campaign-1")
+		})))
+	}))
+	defer server.Close()
+
+	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
+	client.gqlURL = server.URL
+
+	ids, err := client.AvailableDropsMany(context.Background(), []string{"42", "43"})
+	if err != nil {
+		t.Fatalf("AvailableDropsMany() error = %v, want the refused channel kept out of the map", err)
+	}
+
+	if _, ok := ids["43"]; ok {
+		t.Fatal("a refused channel is in the map, want it left to the caller")
+	}
+
+	if len(ids["42"]) != 1 {
+		t.Fatalf("campaigns of 42 = %v, want the one it pays out", ids["42"])
+	}
+}
+
+func TestStreamsManyKeysEachChannelByItsLogin(t *testing.T) {
+	t.Parallel()
+
+	var requests atomic.Int32
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+
+		body, _ := io.ReadAll(r.Body)
+		entries := make([]string, 0, 2)
+
+		for _, login := range loginPattern.FindAllStringSubmatch(string(body), -1) {
+			if login[1] == "offline" {
+				// Twitch answers a channel with no stream with a user and no
+				// stream, and an unknown one with a null user.
+				entries = append(entries, `{"data": {"user": {"id": "2", "login": "Offline", "displayName": "Offline"}}}`)
+
+				continue
+			}
+
+			entries = append(entries, `{"data": {"user": {"id": "1", "login": "Live", "displayName": "Live",
+				"stream": {"viewersCount": 7, "game": {"id": "9", "name": "Game", "slug": "game"}}}}}`)
+		}
+
+		_, _ = w.Write([]byte("[" + strings.Join(entries, ",") + "]"))
+	}))
+	defer server.Close()
+
+	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
+	client.gqlURL = server.URL
+
+	channels, err := client.StreamsMany(context.Background(), []string{"live", "offline", "LIVE"})
+	if err != nil {
+		t.Fatalf("StreamsMany() error = %v", err)
+	}
+
+	if got := requests.Load(); got != 1 {
+		t.Fatalf("requests = %d, want one batch for both logins", got)
+	}
+
+	live, ok := channels["live"]
+	if !ok || !live.Online || live.Viewers != 7 || live.Game.Slug != "game" {
+		t.Fatalf("live = %+v (present %v), want the channel Twitch answered with a stream", live, ok)
+	}
+
+	if offline, ok := channels["offline"]; !ok || offline.Online {
+		t.Fatalf("offline = %+v (present %v), want the channel without a stream", offline, ok)
 	}
 }
 

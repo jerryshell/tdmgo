@@ -692,11 +692,20 @@ func TestTheTrackedSetNeverGrowsPastThePoolCap(t *testing.T) {
 	// naming its own so the set is not the same three channels repeated.
 	const campaigns = 90
 
-	rng := rand.New(rand.NewSource(7))
+	var (
+		rngMu sync.Mutex
+		rng   = rand.New(rand.NewSource(7))
+	)
 
 	// game-<index> answers with three channels nobody else names.
 	channelsFor := func(slug string) []string {
 		out := make([]string, 0, 3)
+
+		// Two directories of a scan can be in flight at once, so the generator is
+		// shared under a lock; the cap is the subject, not the order the IDs are
+		// handed out in.
+		rngMu.Lock()
+		defer rngMu.Unlock()
 
 		for range 3 {
 			id := fmt.Sprintf("%010d", rng.Int63n(10_000_000_000))
@@ -797,6 +806,51 @@ func dropsPaying(channelID, campaignID string) string {
 	return `{"data": {"channel": {"id": "` + channelID + `", "viewerDropCampaigns": [{"id": "` + campaignID + `"}]}}}`
 }
 
+// directoryHandler answers a game directory request with one channel named after
+// the game's slug, after holding the request for delay. The hold is what lets a
+// test see how many requests a scan has in flight.
+func directoryHandler(t *testing.T, delay time.Duration) http.Handler {
+	t.Helper()
+
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if delay > 0 {
+			time.Sleep(delay)
+		}
+
+		body, _ := io.ReadAll(r.Body)
+
+		match := slugPattern.FindStringSubmatch(string(body))
+		if len(match) != 2 {
+			t.Errorf("directory request names no slug: %s", body)
+
+			return
+		}
+
+		slug := match[1]
+
+		_, _ = w.Write([]byte(`[{"data": {"game": {"streams": {"edges": [
+			{"node": {"broadcaster": {"id": "` + slug + `", "login": "` + slug + `", "displayName": "Channel"}, "viewersCount": 100, "game": {"id": "9", "name": "Game", "slug": "` + slug + `"}}}
+		]}}}}]`))
+	})
+}
+
+// gameScanCampaigns is one campaign of its own game per game, which is the list
+// a scan of several games walks.
+func gameScanCampaigns(games int) []Campaign {
+	out := make([]Campaign, 0, games)
+
+	for index := range games {
+		slug := fmt.Sprintf("game-%d", index)
+		out = append(out, Campaign{
+			ID:     "campaign-" + slug,
+			Status: "ACTIVE",
+			Game:   Game{ID: "9", Name: "Game", Slug: slug},
+		})
+	}
+
+	return out
+}
+
 // TestAScanAsksTwitchOnceForTwentyChannels pins the cost of the check a scan
 // spends most of its time on. One channel used to cost one request, so the 25
 // channels of this scan cost 25; they now travel twenty per request, which is
@@ -883,6 +937,98 @@ func TestAScanAsksTwitchOnceForTwentyChannels(t *testing.T) {
 	// A smaller count is only an improvement when every channel still arrives.
 	if got := len(engine.channels); got != channels {
 		t.Fatalf("tracked channels = %d, want %d", got, channels)
+	}
+}
+
+// TestAScanAsksTwitchConcurrently checks the other half of a scan's cost: its
+// requests travel at once. A scan used to walk its games one request after
+// another, so every round trip was spent alone and a refresh of fourteen
+// requests took ten seconds; the answers must still fill the tracked set, in
+// whatever order they arrive.
+func TestAScanAsksTwitchConcurrently(t *testing.T) {
+	t.Parallel()
+
+	const games = 6
+
+	var (
+		mu       sync.Mutex
+		inFlight int
+		peak     int
+	)
+
+	directory := directoryHandler(t, 50*time.Millisecond)
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		inFlight++
+		peak = max(peak, inFlight)
+		mu.Unlock()
+
+		directory.ServeHTTP(w, r)
+
+		mu.Lock()
+		inFlight--
+		mu.Unlock()
+	}))
+	t.Cleanup(server.Close)
+
+	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
+	client.gqlURL = server.URL
+	// The concurrency is the subject, not the rate: the shipped limiter would
+	// spend a second of the test's time spacing the requests.
+	client.limiter = NewLimiter(1000)
+
+	engine := NewEngine(EngineOptions{})
+	engine.client = client
+
+	engine.gatherChannels(context.Background(), client, gameScanCampaigns(games))
+
+	mu.Lock()
+	got := peak
+	mu.Unlock()
+
+	if got < 2 {
+		t.Fatalf("requests in flight at once = %d, want the scan to ask Twitch about more than one game at a time", got)
+	}
+
+	// A shorter scan is only an improvement when every answer still arrives.
+	if got := len(engine.channels); got != games {
+		t.Fatalf("tracked channels = %d, want the %d the directories named", got, games)
+	}
+}
+
+// TestTheScanKeepsTwitchUnderTheRateLimit checks that asking at once does not
+// mean asking faster. Every request of a scan still waits for the client's
+// limiter, so the requests of one scan reach Twitch one interval apart however
+// many the scan keeps in flight, and the rate rule 7 names still holds.
+func TestTheScanKeepsTwitchUnderTheRateLimit(t *testing.T) {
+	t.Parallel()
+
+	const games = 6
+
+	server := httptest.NewServer(directoryHandler(t, 20*time.Millisecond))
+	t.Cleanup(server.Close)
+
+	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
+	client.gqlURL = server.URL
+	// The client ships with the limiter rule 7 names, and that one is the subject.
+	interval := client.limiter.interval
+
+	engine := NewEngine(EngineOptions{})
+	engine.client = client
+
+	started := time.Now()
+	engine.gatherChannels(context.Background(), client, gameScanCampaigns(games))
+	elapsed := time.Since(started)
+
+	// Six requests take five slots of one interval each. Scheduling slack only
+	// makes the scan longer, so the assertion allows a tenth of it away.
+	if want := time.Duration(games-1) * interval * 9 / 10; elapsed < want {
+		t.Fatalf("scan of %d games took %s, want at least %s: the requests did not wait for the limiter", games, elapsed, want)
+	}
+
+	if got := len(engine.channels); got != games {
+		t.Fatalf("tracked channels = %d, want %d", got, games)
 	}
 }
 

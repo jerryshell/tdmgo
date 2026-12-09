@@ -835,11 +835,13 @@ func (e *Engine) channelEarns(channel Channel, campaign Campaign) bool {
 	return false
 }
 
-// campaignCandidates is one campaign with the live channels a scan found for
-// it, before the available drops check has run.
-type campaignCandidates struct {
+// campaignScan is one campaign with the live channels a scan found for it,
+// before the available drops check has run. A campaign whose own request failed
+// carries its error, so one game's failure costs its own channels alone.
+type campaignScan struct {
 	campaign Campaign
 	channels []Channel
+	err      error
 }
 
 // gatherChannels rebuilds the tracked channel set from the campaigns a refresh
@@ -850,6 +852,10 @@ type campaignCandidates struct {
 // refresh: every campaign's candidates are collected first, one batch then asks
 // Twitch which campaigns each candidate pays out, and only then is the set
 // filtered and capped.
+//
+// Only the requests travel at once, scanWorkers of them at a time. Every answer
+// is assembled here, on one goroutine, so the same inventory builds the same set
+// however the answers are ordered on their way back.
 func (e *Engine) gatherChannels(ctx context.Context, client *Client, campaignsToScan []Campaign) {
 	// A scan is the expensive part of a refresh, so what it learns once it keeps
 	// for the rest of the scan.
@@ -857,11 +863,13 @@ func (e *Engine) gatherChannels(ctx context.Context, client *Client, campaignsTo
 
 	// Phase A: the candidates of each campaign, in the order the refresh ranked
 	// them. A campaign that fails here costs its own channels and nothing else.
-	candidates := make([]campaignCandidates, 0, len(campaignsToScan))
+	candidates := make([]campaignScan, 0, len(campaignsToScan))
 	all := []Channel{}
 	candidateIDs := map[string]bool{}
 
-	for _, campaign := range campaignsToScan {
+	// Phase A walks the ranking a few campaigns at a time, because the budget
+	// below can only be read from answers that have arrived.
+	for start := 0; start < len(campaignsToScan); start += scanWorkers {
 		// The scan stops collecting well before a huge inventory could spend it
 		// all on channels the topic pool drops. The budget is a multiple of the
 		// pool, not the pool itself: the available drops check runs after this
@@ -871,19 +879,22 @@ func (e *Engine) gatherChannels(ctx context.Context, client *Client, campaignsTo
 			break
 		}
 
-		channels, err := e.campaignCandidates(ctx, client, campaign, scan)
-		if err != nil {
-			e.log.Warn("channel scan for %s failed: %s", campaign.Game.Name, err.Error())
+		end := min(start+scanWorkers, len(campaignsToScan))
 
-			continue
+		for _, entry := range e.scanCandidates(ctx, client, campaignsToScan[start:end], scan) {
+			if entry.err != nil {
+				e.log.Warn("channel scan for %s failed: %s", entry.campaign.Game.Name, entry.err.Error())
+
+				continue
+			}
+
+			for _, channel := range entry.channels {
+				candidateIDs[channel.ID] = true
+			}
+
+			all = append(all, entry.channels...)
+			candidates = append(candidates, entry)
 		}
-
-		for _, channel := range channels {
-			candidateIDs[channel.ID] = true
-		}
-
-		all = append(all, channels...)
-		candidates = append(candidates, campaignCandidates{campaign: campaign, channels: channels})
 	}
 
 	// Phase B: one batch answers the available drops check for every candidate,
@@ -969,7 +980,7 @@ func newScanCache() *scanCache {
 
 // loadAvailable asks Twitch which campaigns the given channels pay out, twenty
 // per request. A failed request is the error, and the channels it covered stay
-// unanswered.
+// unanswered: the answers of the batches beside it still count.
 func (c *scanCache) loadAvailable(ctx context.Context, client *Client, channels []Channel) error {
 	pending := make([]string, 0, len(channels))
 	logins := make(map[string]string, len(channels))
@@ -989,22 +1000,20 @@ func (c *scanCache) loadAvailable(ctx context.Context, client *Client, channels 
 	}
 
 	answers, err := client.AvailableDropsMany(ctx, pending)
-	if err != nil {
-		return err
-	}
 
 	for _, id := range pending {
 		ids, answered := answers[id]
-		if !answered {
+		switch {
+		case answered:
+			c.available[id] = ids
+		case err == nil:
+			// A channel the failed request carried is not reported as one that
+			// pays out nothing; the failure line covers the whole batch.
 			c.unanswered = append(c.unanswered, logins[id])
-
-			continue
 		}
-
-		c.available[id] = ids
 	}
 
-	return nil
+	return err
 }
 
 // takeUnanswered returns the channels Twitch gave no answer for since the last
@@ -1031,48 +1040,122 @@ const (
 	pickAllowListLimit = 6
 )
 
-// campaignCandidates returns the live channels a campaign can be earned on: the
-// channels it names, or the busiest channels of its game. It leaves the available
-// drops check to the caller, so a scan pays for one batch instead of one request
-// per campaign.
-func (e *Engine) campaignCandidates(ctx context.Context, client *Client, campaign Campaign, scan *scanCache) ([]Channel, error) {
-	if len(campaign.AllowChannels) > 0 {
-		return e.allowedLiveChannels(ctx, client, campaign, scanAllowListLimit)
+// scanCandidates returns a few campaigns with the live channels each can be
+// earned on: the channels it names, or the busiest channels of its game. It
+// leaves the available drops check to the caller, so a scan pays for one batch
+// instead of one request per campaign.
+//
+// The requests of the row travel together; every answer is written back into
+// that campaign's own slot, and the campaigns of one game share the single walk.
+func (e *Engine) scanCandidates(ctx context.Context, client *Client, campaigns []Campaign, scan *scanCache) []campaignScan {
+	out := make([]campaignScan, len(campaigns))
+	for index, campaign := range campaigns {
+		out[index] = campaignScan{campaign: campaign}
 	}
 
-	if campaign.Game.Slug == "" {
-		return nil, nil
-	}
+	var (
+		jobs     []func()
+		walked   []string // the slug behind each queued walk
+		paths    [][]Channel
+		walkErrs []error
+		walkAt   = map[string]int{} // a slug to the slot of its walk
+	)
 
-	channels, scanned := scan.directories[campaign.Game.Slug]
-	if !scanned {
-		var err error
+	for index, campaign := range campaigns {
+		if len(campaign.AllowChannels) > 0 {
+			index := index
 
-		channels, err = client.GameDirectory(ctx, campaign.Game.Slug, 10)
-		if err != nil {
-			return nil, err
+			jobs = append(jobs, func() {
+				out[index].channels, out[index].err = e.allowedLiveChannels(ctx, client, campaign, scanAllowListLimit)
+			})
+
+			continue
 		}
 
-		sort.SliceStable(channels, func(i, j int) bool {
-			return channels[i].Viewers > channels[j].Viewers
+		slug := campaign.Game.Slug
+		if slug == "" {
+			continue
+		}
+
+		// A game this scan already walked costs nothing, and the campaigns of one
+		// game share the one walk, because the directory is the expensive half.
+		if _, held := scan.directories[slug]; held {
+			continue
+		}
+
+		if _, queued := walkAt[slug]; queued {
+			continue
+		}
+
+		at := len(walked)
+		walkAt[slug] = at
+		walked = append(walked, slug)
+		paths = append(paths, nil)
+		walkErrs = append(walkErrs, nil)
+
+		jobs = append(jobs, func() {
+			paths[at], walkErrs[at] = e.gameWalk(ctx, client, slug)
 		})
-
-		if len(channels) > 3 {
-			channels = channels[:3]
-		}
-
-		scan.directories[campaign.Game.Slug] = channels
 	}
 
-	// The directory is shared between the campaigns of one game, so the game is
-	// written on a copy.
+	runScanJobs(ctx, jobs)
+
+	// The cache is filled here, on the scan's own goroutine, so a walk that
+	// failed is remembered as a failure of its game and not of each campaign.
+	for at, slug := range walked {
+		if walkErrs[at] == nil {
+			scan.directories[slug] = paths[at]
+		}
+	}
+
+	for index, campaign := range campaigns {
+		slug := campaign.Game.Slug
+
+		if len(campaign.AllowChannels) > 0 || slug == "" {
+			continue
+		}
+
+		if channels, held := scan.directories[slug]; held {
+			out[index].channels = campaignGameChannels(campaign, channels)
+
+			continue
+		}
+
+		out[index].err = walkErrs[walkAt[slug]]
+	}
+
+	return out
+}
+
+// gameWalk is the scan's copy of a game's directory: the live channels, busiest
+// first, cut to the three a campaign is earned on.
+func (e *Engine) gameWalk(ctx context.Context, client *Client, slug string) ([]Channel, error) {
+	channels, err := client.GameDirectory(ctx, slug, 10)
+	if err != nil {
+		return nil, err
+	}
+
+	sort.SliceStable(channels, func(i, j int) bool {
+		return channels[i].Viewers > channels[j].Viewers
+	})
+
+	if len(channels) > 3 {
+		channels = channels[:3]
+	}
+
+	return channels, nil
+}
+
+// campaignGameChannels is the directory answer one campaign sees. The directory
+// is shared between the campaigns of one game, so the game is written on a copy.
+func campaignGameChannels(campaign Campaign, channels []Channel) []Channel {
 	out := make([]Channel, len(channels))
 	for index := range channels {
 		out[index] = channels[index]
 		out[index].Game = campaign.Game
 	}
 
-	return out, nil
+	return out
 }
 
 // allowedLiveChannels returns the channels of the campaign's allow list that

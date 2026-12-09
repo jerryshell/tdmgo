@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/url"
 	"strings"
+	"sync"
 )
 
 // Inventory is the parsed state of the account's drops.
@@ -274,17 +275,27 @@ const gqlBatchSize = 20
 // which is what the available drops check matches a campaign against.
 //
 // It asks twenty channels per request, because the check ran once per channel
-// and that was most of a refresh. The answer is keyed by the channel ID Twitch
-// echoes back: a batch carries no order, so a channel is found by its own ID and
-// never by its position.
+// and that was most of a refresh, and it sends those requests scanWorkers at a
+// time, through the same limiter as every other call. The answer is keyed by the
+// channel ID Twitch echoes back: a batch carries no order, so a channel is found
+// by its own ID and never by its position.
 //
 // A channel Twitch refuses, or answers without an ID, is left out of the map
 // instead of failing the batch, so one broken channel cannot empty a scan. A
-// failed request is the error; the caller reads a missing channel as one that
-// pays out nothing and logs it, which the engine does.
+// request that fails costs only the channels it carried: the batches beside it
+// still answer, and the failed request is returned as the error. The caller
+// reads a missing channel as one that pays out nothing and logs it, which the
+// engine does.
 func (c *Client) AvailableDropsMany(ctx context.Context, channelIDs []string) (map[string][]string, error) {
 	ids := uniqueIDs(channelIDs)
 	out := make(map[string][]string, len(ids))
+
+	var (
+		mu       sync.Mutex
+		failures []error
+	)
+
+	jobs := make([]func(), 0, len(ids)/gqlBatchSize+1)
 
 	for start := 0; start < len(ids); start += gqlBatchSize {
 		end := min(start+gqlBatchSize, len(ids))
@@ -294,34 +305,44 @@ func (c *Client) AvailableDropsMany(ctx context.Context, channelIDs []string) (m
 			ops = append(ops, opAvailableDrops(id))
 		}
 
-		data, _, err := c.GQLPartial(ctx, ops...)
-		if err != nil {
-			return nil, err
-		}
+		jobs = append(jobs, func() {
+			data, _, err := c.GQLPartial(ctx, ops...)
 
-		for _, entry := range data {
-			channel, ok := nestedMap(entry, "channel")
-			if !ok || channel == nil {
-				continue
+			mu.Lock()
+			defer mu.Unlock()
+
+			if err != nil {
+				failures = append(failures, err)
+
+				return
 			}
 
-			id := stringOr(channel["id"])
-			if id == "" {
-				continue
-			}
-
-			campaigns := []string{}
-			for _, campaign := range listOf(channel["viewerDropCampaigns"]) {
-				if campaignID := stringOr(campaign["id"]); campaignID != "" {
-					campaigns = append(campaigns, campaignID)
+			for _, entry := range data {
+				channel, ok := nestedMap(entry, "channel")
+				if !ok || channel == nil {
+					continue
 				}
-			}
 
-			out[id] = campaigns
-		}
+				id := stringOr(channel["id"])
+				if id == "" {
+					continue
+				}
+
+				campaigns := []string{}
+				for _, campaign := range listOf(channel["viewerDropCampaigns"]) {
+					if campaignID := stringOr(campaign["id"]); campaignID != "" {
+						campaigns = append(campaigns, campaignID)
+					}
+				}
+
+				out[id] = campaigns
+			}
+		})
 	}
 
-	return out, nil
+	runScanJobs(ctx, jobs)
+
+	return out, errors.Join(failures...)
 }
 
 // StreamsMany returns the channels behind the given logins, keyed by the login

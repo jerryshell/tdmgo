@@ -41,18 +41,16 @@ const MAX_BYTES = 60 * 1024;
 
 // A viewport, not a page: the inventory runs to thousands of pixels and the
 // result would be an unreadable strip. Each shot is what a person sees before
-// scrolling.
+// scrolling, at a frame a desktop or a phone actually has: 1920x1080 is the
+// screen most desktop readers have, 390x844 the iPhone. The page continues past
+// a desktop frame and scrolls under a phone's, so a card may cross the bottom
+// edge; that is what a reader sees, not a broken picture. A dashboard carrying
+// one drop and one carrying six differ by 350px, so the height is the screen's,
+// not the content's.
 const shots = [
-    // Tall enough to end on the bottom of the last card, so a frame is never
-    // cut through a card: a half-drawn block reads as a page that failed to
-    // load, which is the one thing a screenshot must not look like. The script
-    // refuses a frame whose cards run past its height.
-    { name: 'screenshot-dashboard', url: '/', width: 1440, height: 1200 },
-    { name: 'screenshot-inventory', url: '/inventory', width: 1440, height: 1200 },
-    // A phone's frame is the device's, not one the script picks: the page
-    // scrolls under it, so a card crossing the bottom edge is what the person
-    // sees, not a broken frame.
-    { name: 'screenshot-mobile', url: '/', width: 390, height: 844, device: true },
+    { name: 'screenshot-dashboard', url: '/', width: 1920, height: 1080 },
+    { name: 'screenshot-inventory', url: '/inventory', width: 1920, height: 1080 },
+    { name: 'screenshot-mobile', url: '/', width: 390, height: 844 },
 ];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -295,42 +293,6 @@ try {
         });
         if (JSON.parse(overflow.result.value) > 0) {
             throw new Error(`${shot.name}: the page is wider than the viewport`);
-        }
-
-        // A card the bottom edge cuts through reads as a page that failed to
-        // load. That holds only for a frame whose height the script chose. Only
-        // the last block on screen can be cut: the others end above it, and a
-        // page longer than its frame is normal outside the frame. So the check
-        // asks whether the lowest block a reader can see is whole.
-        const cut = await client.send('Runtime.evaluate', {
-            expression: `JSON.stringify((() => {
-                const height = window.innerHeight;
-
-                // Every card, not only the ones a heading introduces: the
-                // inventory draws a card per campaign with no heading above it,
-                // and those are the ones a frame is most likely to cut.
-                const cards = [...document.querySelectorAll('section.rounded-2xl')]
-                    .map((card) => {
-                        const box = card.getBoundingClientRect();
-                        const label = card.querySelector('h2, h3, p')?.textContent?.trim().slice(0, 40) ?? '';
-                        return { name: label, top: Math.round(box.top), bottom: Math.round(box.bottom) };
-                    })
-                    .filter((card) => card.top < height && card.bottom > 0);
-
-                if (cards.length === 0) return null;
-                const last = cards.reduce((low, card) => (card.bottom > low.bottom ? card : low));
-
-                // A card that ends within a couple of pixels of the edge is
-                // whole on screen; one that ends past it is cut.
-                return last.bottom > height + 1 ? last : null;
-            })())`,
-            returnByValue: true,
-        });
-        const truncated = shot.device ? null : JSON.parse(cut.result.value);
-        if (truncated) {
-            throw new Error(
-                `${shot.name}: the lowest card is cut off at ${truncated.bottom}px, past the ${shot.height}px frame; raise its height`,
-            );
         }
 
         const { data } = await client.send('Page.captureScreenshot', { format: 'png' });

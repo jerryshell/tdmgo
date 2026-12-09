@@ -84,6 +84,15 @@ pm2 startup
 
 Start pm2 from the folder that holds the binary. `GET /up` answers health checks.
 
+pm2 appends the app's output to a log file and never rotates it, so the file grows until the disk fills. Install the rotation module and compress what it archives:
+
+```bash
+pm2 install pm2-logrotate
+pm2 set pm2-logrotate:compress true
+```
+
+The live file stays plain text, so `pm2 logs`, `tail -f` and the fail2ban filter below keep reading it unchanged. Archived files carry a `.gz` suffix, and `zcat` or `zgrep` reads them.
+
 ### Upgrade
 
 The [release page](https://github.com/jerryshell/tdmgo/releases) lists every version, and [CHANGELOG.md](CHANGELOG.md) says what changed in each. An upgrade replaces the binary and the interface, and keeps the two files that hold your data.

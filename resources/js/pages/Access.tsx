@@ -1,7 +1,17 @@
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 
-import { FormField, Icon, LanguageSwitch, SiteFooter, SwapLabel, field, primaryButton } from '../components/ui';
+import {
+    FormField,
+    Icon,
+    LanguageSwitch,
+    SiteFooter,
+    SwapLabel,
+    cardBody,
+    field,
+    primaryButton,
+    wordmark,
+} from '../components/ui';
 import { LanguageProvider, useT } from '../i18n';
 import { defaultLanguage, languageCodes } from '../lang';
 import { api } from '../lib/api';
@@ -71,12 +81,12 @@ function AccessForm({ next, setup, token: shared }: Props) {
             <main className="w-full max-w-md">
                 <div className="mb-6 flex items-center gap-2">
                     <img src="/pickaxe.png" alt="" className="size-8 rounded-lg" />
-                    <span className="text-[15px] font-semibold tracking-[-0.01em]">TDM Go</span>
+                    <span className={wordmark}>TDM Go</span>
                     <LanguageSwitch className="ml-auto" />
                 </div>
 
                 <div className="rounded-2xl border border-line bg-surface shadow-[var(--shadow-card)]">
-                    <div className="p-6">
+                    <div className={cardBody}>
                         <h1 className="text-lg font-semibold text-ink">{t('access.title')}</h1>
                         {setup ? (
                             <p className="mt-2 text-sm leading-relaxed text-ink-soft">{t('access.openHint')}</p>

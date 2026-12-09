@@ -27,7 +27,9 @@ import {
     SavedMark,
     Section,
     StateChip,
+    bodyText,
     cardBody,
+    cardTitle,
     field,
     pageStack,
     primaryButton,
@@ -335,7 +337,7 @@ export default function Settings({ settings: initial, login, signIn, state }: Pr
                                     </Avatar>
 
                                     <div className="min-w-0 flex-1">
-                                        <p className="truncate text-[15px] font-medium">
+                                        <p className={`truncate ${cardTitle}`}>
                                             {login || (
                                                 <span className="font-normal text-ink-soft">
                                                     {t('settings.notSignedIn')}
@@ -412,7 +414,7 @@ export default function Settings({ settings: initial, login, signIn, state }: Pr
                                 <Collapsible className="mt-3" open={tokenOpen} onOpenChange={setTokenOpen}>
                                     <CollapsibleTrigger
                                         title={canWrite ? undefined : t('common.readOnly')}
-                                        className="group flex items-center gap-1.5 text-[13px] font-medium text-ink-soft transition-colors hover:text-ink"
+                                        className={`group flex items-center gap-1.5 ${bodyText} font-medium text-ink-soft transition-colors hover:text-ink`}
                                     >
                                         <Icon
                                             name="chevronRight"
@@ -439,7 +441,7 @@ export default function Settings({ settings: initial, login, signIn, state }: Pr
 
                 <Section title={t('settings.sectionMining')} hint={t('settings.sectionMiningHint')}>
                     <Card>
-                        <div className="p-6">
+                        <div className={cardBody}>
                             <Field>
                                 <FieldLabel className={rowTitle}>{t('settings.sectionRanking')}</FieldLabel>
                                 <SegmentedControl

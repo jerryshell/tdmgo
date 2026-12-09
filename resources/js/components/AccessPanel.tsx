@@ -12,7 +12,9 @@ import { toast } from '@ui-sdk/react/toast';
 import {
     ActionButton,
     Dot,
+    Empty,
     FormField,
+    bodyText,
     Icon,
     RoleBadge,
     cardBody,
@@ -189,7 +191,7 @@ export default function AccessPanel() {
                                 disabled={known && list.length === 0 && value === 'guest'}
                                 onClick={() => setRole(value)}
                                 aria-pressed={role === value}
-                                className={`rounded-lg border px-3 py-2 text-[13px] transition-colors ${
+                                className={`rounded-lg border px-3 py-2 ${bodyText} transition-colors ${
                                     role === value
                                         ? 'border-accent/40 bg-accent-soft font-medium text-accent-ink'
                                         : 'border-line bg-surface text-ink-soft hover:bg-canvas'
@@ -259,7 +261,9 @@ export default function AccessPanel() {
             </AlertDialog>
 
             {!known ? null : list.length === 0 ? (
-                <p className="border-t border-line-soft px-6 py-5 text-sm text-ink-soft">{t('access.none')}</p>
+                <div className="border-t border-line-soft">
+                    <Empty icon="key" title={t('access.none')} />
+                </div>
             ) : (
                 <ul className="divide-y divide-line-soft border-t border-line-soft">
                     {list.map((token) => (

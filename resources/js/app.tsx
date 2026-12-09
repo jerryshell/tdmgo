@@ -4,6 +4,7 @@ import { createInertiaApp, router } from '@inertiajs/react';
 import { OverlayHost } from '@ui-sdk/react/overlays';
 import { Component, StrictMode, useEffect, useState, type ErrorInfo, type ReactNode } from 'react';
 
+import { bodyText } from './components/ui';
 import { LanguageProvider, useT } from './i18n';
 import { defaultLanguage, languageCodes } from './lang';
 
@@ -36,7 +37,7 @@ function Crashed() {
                 <button
                     type="button"
                     onClick={() => window.location.reload()}
-                    className="mt-4 rounded-lg border border-line bg-surface px-3.5 py-2 text-[13px] font-medium text-ink hover:bg-canvas"
+                    className={`mt-4 rounded-lg border border-line bg-surface px-3.5 py-2 ${bodyText} font-medium text-ink hover:bg-canvas`}
                 >
                     {t('common.reload')}
                 </button>

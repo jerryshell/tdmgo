@@ -4,7 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Drawer, DrawerBackdrop, DrawerClose, DrawerContent, DrawerTitle, DrawerTrigger } from '@ui-sdk/react/drawer';
 
 import CommandPalette from './CommandPalette';
-import { AccessBadge, Icon, LanguageSwitch, SiteFooter, useSectionLabel } from './ui';
+import { AccessBadge, Icon, LanguageSwitch, SiteFooter, bodyText, useSectionLabel, wordmark } from './ui';
 import { currentAccount } from '../lib/account';
 import type { AccountSummary } from '../lib/api';
 import { useT } from '../i18n';
@@ -129,7 +129,7 @@ export default function AppShell({ children, title }: Props) {
                         aria-label="TDM Go"
                     >
                         <img src="/pickaxe.png" alt="" className="size-7 rounded-lg" />
-                        <span className="text-[15px] font-semibold tracking-[-0.01em] text-ink">TDM Go</span>
+                        <span className={`${wordmark} text-ink`}>TDM Go</span>
                     </Link>
 
                     <nav className="hidden flex-1 items-center gap-0.5 xl:flex" aria-label={t('nav.menu')}>
@@ -141,7 +141,7 @@ export default function AppShell({ children, title }: Props) {
                                     key={link.href}
                                     href={withAccount(link.href)}
                                     aria-current={active ? 'page' : undefined}
-                                    className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[13px] whitespace-nowrap no-underline transition-colors lg:px-2.5 ${
+                                    className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 ${bodyText} whitespace-nowrap no-underline transition-colors lg:px-2.5 ${
                                         active
                                             ? 'bg-surface font-medium text-ink shadow-xs'
                                             : 'text-ink-soft hover:bg-stone-100 hover:text-ink'
@@ -162,7 +162,7 @@ export default function AppShell({ children, title }: Props) {
                     {/* Below xl: brand on the left, the section you are in and
                         the drawer trigger on the right. */}
                     <div className="ml-auto flex items-center gap-1 xl:hidden">
-                        <span className="max-w-[9rem] truncate text-[13px] font-medium text-ink-soft">
+                        <span className={`max-w-[9rem] truncate ${bodyText} font-medium text-ink-soft`}>
                             {t(section.key)}
                         </span>
                         <Drawer open={menuOpen} onOpenChange={setMenuOpen} side="end">
@@ -175,7 +175,7 @@ export default function AppShell({ children, title }: Props) {
                             <DrawerBackdrop />
                             <DrawerContent className="w-[17rem] max-w-[82vw] border-l border-line bg-surface p-4">
                                 <div className="mb-4 flex items-center justify-between">
-                                    <DrawerTitle className="flex items-center gap-2 text-[15px] font-semibold text-ink">
+                                    <DrawerTitle className={`flex items-center gap-2 ${wordmark} text-ink`}>
                                         <img src="/pickaxe.png" alt="" className="size-6 rounded-md" />
                                         TDM Go
                                     </DrawerTitle>

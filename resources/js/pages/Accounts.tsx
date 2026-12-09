@@ -18,6 +18,8 @@ import {
     ActionButton,
     Dot,
     Icon,
+    bodyText,
+    cardTitle,
     StateChip,
     cardBody,
     cardHead,
@@ -223,7 +225,7 @@ export default function Accounts({ accounts: initial }: Props) {
 
                                     <div className="min-w-0 flex-1">
                                         <div className="flex items-center gap-2">
-                                            <p className="truncate text-[15px] font-medium text-ink">{account.name}</p>
+                                            <p className={`truncate ${cardTitle}`}>{account.name}</p>
                                             {account.default ? (
                                                 <Badge tone="accent">{t('accounts.default')}</Badge>
                                             ) : null}
@@ -236,13 +238,13 @@ export default function Accounts({ accounts: initial }: Props) {
                                     <dl className="hidden shrink-0 items-baseline gap-6 sm:flex">
                                         <div className="text-right">
                                             <dt className={sectionLabel}>{t('accounts.now')}</dt>
-                                            <dd className="mt-0.5 max-w-32 truncate text-[13px] text-ink">
+                                            <dd className={`mt-0.5 max-w-32 truncate ${bodyText} text-ink`}>
                                                 {account.game || account.campaign || t('common.none')}
                                             </dd>
                                         </div>
                                         <div className="text-right">
                                             <dt className={sectionLabel}>{t('accounts.claimsToday')}</dt>
-                                            <dd className="mt-0.5 text-[13px] tabular-nums text-ink">
+                                            <dd className={`mt-0.5 ${bodyText} tabular-nums text-ink`}>
                                                 {account.claimed_today}
                                             </dd>
                                         </div>
@@ -309,7 +311,9 @@ export default function Accounts({ accounts: initial }: Props) {
                         />
                     </div>
                     <div className="flex justify-end gap-2">
-                        <AlertDialogClose className="rounded-lg border border-line bg-surface px-3.5 py-2 text-[13px] font-medium text-ink hover:bg-canvas">
+                        <AlertDialogClose
+                            className={`rounded-lg border border-line bg-surface px-3.5 py-2 ${bodyText} font-medium text-ink hover:bg-canvas`}
+                        >
                             {t('common.cancel')}
                         </AlertDialogClose>
                         <ActionButton

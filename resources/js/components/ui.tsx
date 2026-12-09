@@ -227,6 +227,15 @@ export const controlLabel = '-my-1 flex cursor-pointer items-center gap-1.5 py-1
 export const segmented = 'flex w-full rounded-lg border border-line bg-stone-100 p-1';
 export const segmentedItem =
     'flex-1 justify-center rounded-md px-3 py-1.5 text-center text-[13px] text-ink-soft transition-colors data-checked:bg-surface data-checked:font-semibold data-checked:text-ink data-checked:shadow-sm data-checked:ring-1 data-checked:ring-black/5';
+/** The size of a sentence inside a card: a name, a game, a fact. A page adds
+ *  the colour or the weight it needs and never the number. */
+export const bodyText = 'text-[13px]';
+/** The application's name, wherever the chrome writes it. */
+export const wordmark = 'text-[15px] font-semibold tracking-[-0.01em]';
+/** A card's own title, one step above `bodyText`. */
+export const cardTitle = 'text-[15px] font-medium leading-snug text-ink';
+/** What a section says beside its title: a count, a deadline, a total. */
+export const asideText = 'text-xs text-ink-faint';
 /** The name of a setting, with its explanation underneath. */
 export const rowTitle = 'text-[13px] font-medium text-ink';
 /** A row in a list: what it names, and the quiet line under it. Both cards

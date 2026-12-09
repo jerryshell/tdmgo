@@ -30,6 +30,19 @@ The law, applied:
 - Delete what is no longer true. An old rule kept "for history" is a trap. Git remembers it.
 - Nothing about the machine this runs on enters the repository. The section below lists what that means.
 
+## One look for one thing
+
+Consistency is this file's first law applied to what a person sees. The same kind of thing looks the same wherever it appears: a list row, a card, an empty state, a badge, a section aside. A screen that invents its own version of one of them is a second copy of a decision, and the two copies drift apart one edit at a time. Consistency is not decoration; it is how a reader learns the interface once and then trusts it everywhere.
+
+- One measurement, one declaration. It lives in `resources/js/components/ui.tsx`. A page imports the token and never writes the number again. The tokens are named for the thing they draw, not for the number: `cardBody`, `cardRow`, `cardHead`, `cardFoot`, `cardTitle`, `bodyText`, `rowName`, `rowMeta`, `asideText`, `wordmark`.
+- One component per pattern. A surface is `Card`, a titled block is `Section`, an empty card is `Empty`, a list that folds is `ShowMore`, the separator between two facts that can wrap is `Dot`, a short label is `Badge`, a control is `ActionButton` or `iconButton`. Writing a local version of one of these is drift, not a variant.
+- One type scale. A page names a role (`bodyText`, `rowName`, `rowMeta`, `cardTitle`) and not a size; the sizes themselves are declared once, beside those tokens.
+- Rows in two columns line up. A list row is `rowName` over `rowMeta`, with integer line heights, so a badge beside a name cannot make one column a pixel taller than the other.
+- Colour comes from the roles in `resources/css/app.css` (`ink`, `ink-soft`, `ink-faint`, `accent`, `success`, `warn`, `danger` and their pairings), never from a palette value typed into a page.
+- Every word comes from `resources/js/lang/index.ts`, in both languages, in the same commit.
+
+`resources/js/consistency.test.ts` fails when a page or a shell component writes a measurement a token already declares. A review rejects a page that draws its own row, card, empty state or size, and a screenshot is part of the same fact: `npm run screenshots` after a change a screenshot shows.
+
 ## Nothing about the person who runs it
 
 This repository is public, and the machine it was built on is not. A fact about a deployment never enters it: not in a file, not in a test fixture, not in a screenshot, not in a commit message, not in a commit author line. Git keeps a message forever, and a force push is the only way back.
@@ -94,7 +107,7 @@ The install, run and pm2 steps and the commands to run before a commit live in `
 Three checks answer to this file's law, and a commit runs them.
 
 - `npm run check` is Oxlint, Oxfmt and the TypeScript check in one pass. The linter runs with the React hooks, React, accessibility and import plugins turned on, and with type information, so a hook dependency or a missing label is a build failure rather than a review comment. `vite.config.ts` holds its settings, not a second config file.
-- `npm test` is Vitest through `vp test`, over the pure helpers the interface leans on: the message catalog and the time, duration and relative-time formatters. A component that only draws is not what it covers; a wrong minute or a missing translation is.
+- `npm test` is Vitest through `vp test`, over the pure helpers the interface leans on: the message catalog and the time, duration and relative-time formatters. A component that only draws is not what it covers; a wrong minute or a missing translation is. It also holds the interface to "One look for one thing": `consistency.test.ts` reads the pages and fails one that writes a measurement a token already declares.
 - `npm run quality` is fallow, and it is the check this file cannot state for itself: dead exports, unused dependencies, import cycles and duplicated blocks. A finding is a second copy of a fact or code nothing reaches, which is this file's first law. `npm run audit` runs the same checks on the files a branch touches, so an agent can run it before a commit.
 - `.fallowrc.json` names the entry points the bundler does not declare (the Vite entry, the Inertia pages loaded by name, the scripts) and nothing else. Every rule stays at its default: a config that lowers a rule turns a finding into silence.
 

@@ -3,7 +3,18 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 
 import AppShell, { Card } from '../components/AppShell';
 import DropProgress from '../components/DropProgress';
-import { Badge, Empty, Icon, SearchField, cardBody, cardFoot, duration, stamp } from '../components/ui';
+import {
+    Badge,
+    Empty,
+    Icon,
+    SearchField,
+    bodyText,
+    cardBody,
+    cardFoot,
+    cardTitle,
+    duration,
+    stamp,
+} from '../components/ui';
 import { useT } from '../i18n';
 import { api, type CampaignView } from '../lib/api';
 
@@ -159,7 +170,7 @@ function CampaignCard({ campaign }: { campaign: CampaignView }) {
 
                     <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-2">
-                            <p className="truncate text-[15px] leading-snug font-medium text-ink">{campaign.name}</p>
+                            <p className={`truncate ${cardTitle}`}>{campaign.name}</p>
                             <Badge
                                 tone={
                                     finished
@@ -182,7 +193,7 @@ function CampaignCard({ campaign }: { campaign: CampaignView }) {
                                 )}
                             </Badge>
                         </div>
-                        <p className="mt-0.5 truncate text-[13px] text-ink-soft">{campaign.game?.name}</p>
+                        <p className={`mt-0.5 truncate ${bodyText} text-ink-soft`}>{campaign.game?.name}</p>
 
                         <div className="mt-1.5 flex flex-wrap gap-1">
                             {campaign.excluded ? <Badge tone="danger">{t('inventory.filterExcluded')}</Badge> : null}

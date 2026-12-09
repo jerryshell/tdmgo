@@ -6,13 +6,18 @@ import DropProgress from '../components/DropProgress';
 import {
     ActionButton,
     Badge,
+    Empty,
     Icon,
     Notice,
     Section,
     SkeletonRows,
     StateChip,
+    asideText,
+    bodyText,
+    cardBody,
     cardHead,
     cardRowTight,
+    cardTitle,
     cardFoot,
     duration,
     elapsed,
@@ -172,7 +177,7 @@ export default function Dashboard({ status: initial }: Props) {
                     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
                         <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
                             <StateChip state={status.state} />
-                            <p className="min-w-0 truncate text-[13px] text-ink">
+                            <p className={`min-w-0 truncate ${bodyText} text-ink`}>
                                 {/* The chip already says what the miner is doing,
                                     so the line adds only the name it is doing it
                                     on: "Watching · watching X" reads the state
@@ -190,7 +195,7 @@ export default function Dashboard({ status: initial }: Props) {
                                 nothing rather than a dash. */}
                             {elapsed(status.last_heartbeat, t) !== '' ? (
                                 <span
-                                    className="text-xs text-ink-faint tabular-nums"
+                                    className={`${asideText} tabular-nums`}
                                     title={`${t('dashboard.lastHeartbeat')}: ${stamp(status.last_heartbeat)}`}
                                 >
                                     · {elapsed(status.last_heartbeat, t)}
@@ -265,10 +270,10 @@ export default function Dashboard({ status: initial }: Props) {
                                             <p className="truncate text-sm font-medium">{account.name}</p>
                                             <StateChip state={account.state} />
                                         </div>
-                                        <p className="mt-2 truncate text-[13px] text-ink-soft">
+                                        <p className={`mt-2 truncate ${bodyText} text-ink-soft`}>
                                             {account.game || account.campaign || t('common.none')}
                                         </p>
-                                        <p className="mt-1 text-xs text-ink-faint tabular-nums">
+                                        <p className={`mt-1 ${asideText} tabular-nums`}>
                                             {t('dashboard.claimedToday')}: {account.claimed_today}
                                         </p>
                                     </button>
@@ -287,7 +292,7 @@ export default function Dashboard({ status: initial }: Props) {
                     title={t('dashboard.currentCampaign')}
                     aside={
                         active ? (
-                            <span className="text-xs text-ink-faint tabular-nums">
+                            <span className={`${asideText} tabular-nums`}>
                                 {t('common.toWatch', { time: duration(remaining, t) })}
                             </span>
                         ) : null
@@ -305,15 +310,13 @@ export default function Dashboard({ status: initial }: Props) {
                                         />
                                     ) : null}
                                     <div className="min-w-0 flex-1">
-                                        <p className="truncate text-[15px] leading-snug font-medium text-ink">
-                                            {campaign.name}
-                                        </p>
-                                        <p className="truncate text-[13px] text-ink-soft">{campaign.game?.name}</p>
-                                        <p className="mt-0.5 text-xs text-ink-faint tabular-nums">
+                                        <p className={`truncate ${cardTitle}`}>{campaign.name}</p>
+                                        <p className={`truncate ${bodyText} text-ink-soft`}>{campaign.game?.name}</p>
+                                        <p className={`mt-0.5 ${asideText} tabular-nums`}>
                                             {t('inventory.ends', { time: stamp(campaign.ends_at) })}
                                         </p>
                                     </div>
-                                    <span className="shrink-0 text-xs text-ink-faint tabular-nums">
+                                    <span className={`shrink-0 ${asideText} tabular-nums`}>
                                         {t('inventory.drops', { claimed: earned, total: drops.length })}
                                     </span>
                                 </div>
@@ -332,7 +335,7 @@ export default function Dashboard({ status: initial }: Props) {
                                                 <div className="min-w-0 flex-1">
                                                     <div className="mb-1.5 flex items-center gap-2">
                                                         <p
-                                                            className={`min-w-0 truncate text-[13px] ${
+                                                            className={`min-w-0 truncate ${bodyText} ${
                                                                 current ? 'font-medium text-ink' : 'text-ink-soft'
                                                             }`}
                                                         >
@@ -359,7 +362,7 @@ export default function Dashboard({ status: initial }: Props) {
                             </>
                         ) : (
                             <div>
-                                <p className="p-6 text-sm text-ink-soft">{t('dashboard.noCampaign')}</p>
+                                <Empty icon="inventory" title={t('dashboard.noCampaign')} />
                                 <ClaimMetrics today={status.claimed_today} total={status.claimed_total} />
                             </div>
                         )}
@@ -370,11 +373,11 @@ export default function Dashboard({ status: initial }: Props) {
                     <Section
                         className="min-w-0"
                         title={t('dashboard.channels')}
-                        aside={<span className="text-xs text-ink-faint tabular-nums">{channels.length}</span>}
+                        aside={<span className={`${asideText} tabular-nums`}>{channels.length}</span>}
                     >
                         <Card>
                             {channels.length === 0 ? (
-                                <p className="p-6 text-sm text-ink-soft">{t('dashboard.noChannels')}</p>
+                                <Empty icon="swap" title={t('dashboard.noChannels')} />
                             ) : (
                                 <ul className="divide-y divide-line-soft">
                                     {channels
@@ -439,9 +442,9 @@ export default function Dashboard({ status: initial }: Props) {
                         <Section title={t('dashboard.recentClaims')}>
                             <Card>
                                 {!claimsLoaded ? (
-                                    <SkeletonRows rows={3} className="p-6" />
+                                    <SkeletonRows rows={3} className={cardBody} />
                                 ) : claims.length === 0 ? (
-                                    <p className="p-6 text-sm text-ink-soft">{t('dashboard.noClaims')}</p>
+                                    <Empty icon="gift" title={t('dashboard.noClaims')} />
                                 ) : (
                                     <ul className="divide-y divide-line-soft">
                                         {(claimsOpen ? claims : claims.slice(0, CLAIMS_PREVIEW)).map((claim) => (
@@ -537,7 +540,7 @@ function ChannelName({ channel }: { channel: Status['channels'][number] }) {
                 <p className={rowName}>{channel.display_name}</p>
                 {channel.acl ? <Badge tone="accent">{t('dashboard.acl')}</Badge> : null}
             </div>
-            <p className="mt-0.5 truncate text-xs text-ink-faint tabular-nums">
+            <p className={`mt-0.5 truncate ${asideText} tabular-nums`}>
                 {channel.game?.name || t('dashboard.unknownGame')} ·{' '}
                 {t('dashboard.viewers', { count: channel.viewers })}
             </p>

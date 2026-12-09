@@ -1,6 +1,8 @@
 package miner
 
 import (
+	"bytes"
+	"strings"
 	"testing"
 	"time"
 )
@@ -59,5 +61,90 @@ func TestLogBufferAddNeverBlocksOnASlowWatcher(t *testing.T) {
 
 	if got := len(buffer.Entries(0, 0)); got != 10 {
 		t.Fatalf("retained entries = %d, want the buffer capacity 10", got)
+	}
+}
+
+// TestTheLogSinkKeepsItsLevelThreshold guards the level the process log keeps.
+// Warnings and errors are the default, so the fail2ban filter still sees the
+// shape it matches; a higher level writes the whole stream, because an
+// operator with no open interface has nothing else to read.
+func TestTheLogSinkKeepsItsLevelThreshold(t *testing.T) {
+	t.Parallel()
+
+	var quiet bytes.Buffer
+	quietBuffer := NewLogBuffer(10)
+	quietBuffer.SetSink(&quiet, LevelWarn)
+
+	quietBuffer.Call("a heartbeat")
+	quietBuffer.Info("an informational line")
+	quietBuffer.Warn("a warning")
+	quietBuffer.Error("an error")
+
+	for _, want := range []string{"a warning", "an error"} {
+		if !strings.Contains(quiet.String(), want) {
+			t.Errorf("the warning sink dropped %q:\n%s", want, quiet.String())
+		}
+	}
+
+	for _, unwanted := range []string{"a heartbeat", "an informational line"} {
+		if strings.Contains(quiet.String(), unwanted) {
+			t.Errorf("the warning sink kept %q: %s", unwanted, quiet.String())
+		}
+	}
+
+	var loud bytes.Buffer
+	loudBuffer := NewLogBuffer(10)
+	loudBuffer.SetSink(&loud, LevelCall)
+
+	loudBuffer.Call("a heartbeat")
+	loudBuffer.Info("an informational line")
+	loudBuffer.Warn("a warning")
+	loudBuffer.Error("an error")
+
+	for _, want := range []string{"a heartbeat", "an informational line", "a warning", "an error"} {
+		if !strings.Contains(loud.String(), want) {
+			t.Errorf("the heartbeat sink dropped %q:\n%s", want, loud.String())
+		}
+	}
+
+	// A level the sink does not know is the default: warnings and errors.
+	var fallback bytes.Buffer
+	fallbackBuffer := NewLogBuffer(10)
+	fallbackBuffer.SetSink(&fallback, LogLevel("verbose"))
+
+	fallbackBuffer.Info("dropped")
+	fallbackBuffer.Warn("kept")
+
+	if strings.Contains(fallback.String(), "dropped") {
+		t.Errorf("an unknown level kept the information: %s", fallback.String())
+	}
+
+	if !strings.Contains(fallback.String(), "kept") {
+		t.Errorf("an unknown level dropped the warning: %s", fallback.String())
+	}
+}
+
+// TestParseLogLevelNamesTheFourLevelsAndFallsBackToWarnings guards the value a
+// typo in the environment lands on: a level nobody can spell keeps the log
+// quiet instead of filling the disk.
+func TestParseLogLevelNamesTheFourLevelsAndFallsBackToWarnings(t *testing.T) {
+	t.Parallel()
+
+	for name, want := range map[string]LogLevel{
+		"error": LevelError,
+		"warn":  LevelWarn,
+		"info":  LevelInfo,
+		"call":  LevelCall,
+		"CALL":  LevelCall,
+	} {
+		if got, ok := ParseLogLevel(name); !ok || got != want {
+			t.Errorf("ParseLogLevel(%q) = %q, %v, want %q, true", name, got, ok, want)
+		}
+	}
+
+	for _, name := range []string{"", "verbose", "WARNING"} {
+		if got, ok := ParseLogLevel(name); ok || got != LevelWarn {
+			t.Errorf("ParseLogLevel(%q) = %q, %v, want the warning fallback", name, got, ok)
+		}
 	}
 }

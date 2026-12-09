@@ -48,16 +48,6 @@ var sharedSettingKeys = map[string]bool{
 	keyRefresh:  true,
 }
 
-// newSystemLog keeps the last lines in memory for the interface and repeats
-// warnings and errors on stderr, where pm2 writes them to a file that fail2ban
-// reads.
-func newSystemLog() *miner.LogBuffer {
-	log := miner.NewLogBuffer(1000)
-	log.SetSink(os.Stderr)
-
-	return log
-}
-
 // Service owns one miner engine per account and their persistence. One Service
 // runs for the lifetime of the process; every method is safe for concurrent use.
 type Service struct {
@@ -83,6 +73,10 @@ type Service struct {
 	// events is the system log stream (account 0).
 	events *miner.LogBuffer
 
+	// logLevel is the lowest level the process log keeps, for this stream and
+	// every account's, so a log file holds one shape of line.
+	logLevel miner.LogLevel
+
 	// recordClaims writes new claims; tests replace it.
 	recordClaims func(ctx context.Context, accountID int64, claims []models.Claim) error
 }
@@ -91,12 +85,14 @@ type Service struct {
 // call Start from a tick or a handler.
 func New(env *config.Env, app any) *Service {
 	base := config.Root()
+	events, level := newSystemLog(env)
 
 	return &Service{
 		baseDir:  base,
 		envProxy: env.String("TDMGO_PROXY", ""),
 		runtimes: map[int64]*runtime{},
-		events:   newSystemLog(),
+		events:   events,
+		logLevel: level,
 	}
 }
 

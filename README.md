@@ -93,6 +93,16 @@ pm2 set pm2-logrotate:compress true
 
 The live file stays plain text, so `pm2 logs`, `tail -f` and the fail2ban filter below keep reading it unchanged. Archived files carry a `.gz` suffix, and `zcat` or `zgrep` reads them.
 
+### Keep the whole log
+
+Only warnings and errors reach the log file, and a heartbeat line stays in memory for the Logs page. Raise the level to keep more:
+
+```bash
+TDMGO_LOG_LEVEL=call pm2 restart tdmgo --update-env
+```
+
+`error`, `warn`, `info` and `call` are the four levels, and `call` is the whole stream: every request, every beat, every decision. The file then grows far faster than before, so install `pm2-logrotate` above.
+
 ### Upgrade
 
 The [release page](https://github.com/jerryshell/tdmgo/releases) lists every version, and [CHANGELOG.md](CHANGELOG.md) says what changed in each. An upgrade replaces the binary and the interface, and keeps the two files that hold your data.
@@ -233,6 +243,7 @@ A token grants full access to a Twitch account. Never share the database file. I
 | `APP_URL` | unset | The address you open. Unset trusts any host; a named one gets `400` elsewhere |
 | `DATABASE_URL` | `sqlite:storage/database.sqlite` | Database file |
 | `TDMGO_PROXY` | empty | Proxy for Twitch traffic until Settings holds one |
+| `TDMGO_LOG_LEVEL` | `warn` | Lowest level the process log keeps: `error`, `warn`, `info` or `call`. An unknown value keeps `warn` and says so at boot |
 | `TRUSTED_PROXIES` | loopback and private ranges | Peers whose `X-Forwarded-*` headers name the client |
 | `APP_ENV`, `APP_DEBUG` | `local`, `true` | Use `production` and `false` on a server |
 

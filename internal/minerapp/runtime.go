@@ -3,6 +3,7 @@ package minerapp
 import (
 	"context"
 	"fmt"
+	"os"
 	"sync"
 
 	"app/miner"
@@ -78,14 +79,16 @@ func (r *runtime) storeScope() context.Context {
 }
 
 // runtimeShell returns the account's runtime, creating the shell (log buffer
-// included, engine not) when it does not exist yet.
+// included, engine not) when it does not exist yet. The buffer writes to the
+// process log from its first line, so a session that never opens the interface
+// still leaves one.
 func (s *Service) runtimeShell(accountID int64) *runtime {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	rt, ok := s.runtimes[accountID]
 	if !ok {
-		rt = &runtime{accountID: accountID, log: miner.NewLogBuffer(1000)}
+		rt = &runtime{accountID: accountID, log: newAccountLog(accountID, s.logLevel, os.Stderr)}
 		s.runtimes[accountID] = rt
 	}
 

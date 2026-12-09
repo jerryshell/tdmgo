@@ -1,10 +1,14 @@
 package minerapp
 
 import (
+	"bytes"
 	"context"
 	"os"
+	"strings"
 	"testing"
 	"time"
+
+	"go.laravel.com/config"
 
 	"app/miner"
 	"app/models"
@@ -203,5 +207,65 @@ func TestStopOnSignalEndsEveryMiningLoop(t *testing.T) {
 	entries := service.SystemLog().Entries(0, 0)
 	if len(entries) != 1 || entries[0].Level != miner.LevelInfo {
 		t.Fatalf("system log = %+v, want one info line saying the miner stopped", entries)
+	}
+}
+
+// TestTheAccountLogSinkNamesTheAccount guards the line a log file gets when
+// several accounts write to it: every line says which account it belongs to,
+// so an operator reads the miner without opening its interface.
+func TestTheAccountLogSinkNamesTheAccount(t *testing.T) {
+	t.Parallel()
+
+	var out bytes.Buffer
+
+	log := newAccountLog(7, miner.LevelCall, &out)
+	log.Info("beat sent")
+	log.Warn("channel is silent")
+
+	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
+	if len(lines) != 2 {
+		t.Fatalf("the account sink wrote %d lines, want 2:\n%s", len(lines), out.String())
+	}
+
+	for _, line := range lines {
+		if !strings.HasPrefix(line, "account=7 ") {
+			t.Errorf("line %q does not start with account=7", line)
+		}
+	}
+
+	if !strings.Contains(out.String(), "beat sent") {
+		t.Errorf("the account sink dropped the informational line:\n%s", out.String())
+	}
+
+	// The same level as the system stream: the buffer keeps everything, the
+	// sink keeps what the level asks for.
+	var quiet bytes.Buffer
+	newAccountLog(8, miner.LevelWarn, &quiet).Info("not written")
+
+	if quiet.Len() != 0 {
+		t.Errorf("the warning sink kept an informational line: %s", quiet.String())
+	}
+}
+
+// TestAnUnreadableLogLevelSaysSoOnce guards the fallback a misspelled value
+// takes: the process log keeps warnings and errors, and one line names the
+// value, so a person finds the typo instead of wondering why the log is quiet.
+func TestAnUnreadableLogLevelSaysSoOnce(t *testing.T) {
+	t.Parallel()
+
+	env := config.NewEnv(map[string]string{envLogLevel: "verbose"})
+	log, level := newSystemLog(env)
+
+	if level != miner.LevelWarn {
+		t.Errorf("level = %q, want the warning fallback", level)
+	}
+
+	entries := log.Entries(0, 0)
+	if len(entries) != 1 {
+		t.Fatalf("system log = %+v, want one warning line about the level", entries)
+	}
+
+	if entries[0].Level != miner.LevelWarn || !strings.Contains(entries[0].Message, "verbose") {
+		t.Errorf("system log = %+v, want one warning naming the value", entries)
 	}
 }

@@ -3,6 +3,7 @@ package miner
 import (
 	"fmt"
 	"io"
+	"strings"
 	"sync"
 	"time"
 )
@@ -10,13 +11,48 @@ import (
 // LogLevel ranks how important a log line is.
 type LogLevel string
 
-// Log levels, matching the upstream miner's names.
+// Log levels, matching the upstream miner's names, most important first.
 const (
+	LevelError LogLevel = "ERROR"
+	LevelWarn  LogLevel = "WARNING"
 	LevelInfo  LogLevel = "INFO"
 	LevelCall  LogLevel = "CALL"
-	LevelWarn  LogLevel = "WARNING"
-	LevelError LogLevel = "ERROR"
 )
+
+// rankOf orders a level and reports whether it is one of the four. A sink
+// keeps a line when the line ranks at least as high as the sink's level.
+func rankOf(level LogLevel) (int, bool) {
+	switch level {
+	case LevelError:
+		return 3, true
+	case LevelWarn:
+		return 2, true
+	case LevelInfo:
+		return 1, true
+	case LevelCall:
+		return 0, true
+	}
+
+	return 0, false
+}
+
+// ParseLogLevel reads a level as an operator writes it, and reports false for
+// a name it does not know, so a caller can say a value went unread. The level
+// it falls back to is the one the process log keeps: warnings and errors.
+func ParseLogLevel(name string) (LogLevel, bool) {
+	switch strings.ToLower(strings.TrimSpace(name)) {
+	case "error":
+		return LevelError, true
+	case "warn":
+		return LevelWarn, true
+	case "info":
+		return LevelInfo, true
+	case "call":
+		return LevelCall, true
+	}
+
+	return LevelWarn, false
+}
 
 // LogEntry is one line of engine output.
 type LogEntry struct {
@@ -36,9 +72,11 @@ type LogBuffer struct {
 	watchers    map[int]chan LogEntry
 	nextWatcher int
 
-	// sink receives warnings and errors as plain lines, so an operator or a
-	// fail2ban filter can read them without the interface.
-	sink io.Writer
+	// sink receives the lines the level keeps as plain ones, so an operator or
+	// a fail2ban filter can read them without the interface. sinkFrom is the
+	// rank of the least important line it keeps.
+	sink     io.Writer
+	sinkFrom int
 }
 
 // NewLogBuffer returns a buffer that keeps the last capacity entries.
@@ -76,20 +114,36 @@ func (b *LogBuffer) Add(level LogLevel, format string, args ...any) {
 		}
 	}
 
-	sink := b.sink
+	sink, sinkFrom := b.sink, b.sinkFrom
 	b.mu.Unlock()
 
-	if sink != nil && (entry.Level == LevelWarn || entry.Level == LevelError) {
-		fmt.Fprintf(sink, "%s %s %s\n", entry.Time.Format(time.RFC3339), entry.Level, entry.Message)
+	if sink == nil {
+		return
 	}
+
+	// A level nobody ranks is written: it is more likely a new level than
+	// noise, and dropping it would hide a fact.
+	if rank, known := rankOf(entry.Level); known && rank < sinkFrom {
+		return
+	}
+
+	fmt.Fprintf(sink, "%s %s %s\n", entry.Time.Format(time.RFC3339), entry.Level, entry.Message)
 }
 
-// SetSink sends warnings and errors to w as well, one plain line each.
-func (b *LogBuffer) SetSink(w io.Writer) {
+// SetSink sends every line at or above level to w as well, one plain line
+// each. An unknown level means warnings and errors, which is what the process
+// log keeps when nothing asks otherwise.
+func (b *LogBuffer) SetSink(w io.Writer, level LogLevel) {
+	from, known := rankOf(level)
+	if !known {
+		from, _ = rankOf(LevelWarn)
+	}
+
 	b.mu.Lock()
 	defer b.mu.Unlock()
 
 	b.sink = w
+	b.sinkFrom = from
 }
 
 // Info logs an informational line.

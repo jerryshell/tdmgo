@@ -286,7 +286,7 @@ export default function Games({ games: initial, settings: initialSettings }: Pro
                                                     </span>
                                                 ) : null}
                                             </p>
-                                            <p className="truncate text-xs text-ink-faint">{game.slug}</p>
+                                            <p className="truncate font-mono text-xs text-ink-faint">{game.slug}</p>
                                         </div>
 
                                         <div className="flex shrink-0 items-center gap-3 text-xs text-ink-soft">

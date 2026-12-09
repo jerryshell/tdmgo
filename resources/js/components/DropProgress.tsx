@@ -16,7 +16,7 @@ export default function DropProgress({ current, required, claimed = false, compa
 
     return (
         <Progress value={percent} aria-label={t('drop.minutesAria', { current, required })} className="w-full">
-            <div className="mb-1.5 flex items-baseline justify-between gap-2 text-xs tabular-nums">
+            <div className="mb-1.5 flex items-baseline justify-between gap-2 font-mono text-xs tabular-nums">
                 {/* The count grows a digit at a time; keeping it on one line
                     stops a wrap from moving the bar up and down as it does. */}
                 <span className={`whitespace-nowrap ${claimed ? 'font-medium text-success-ink' : 'text-ink-soft'}`}>

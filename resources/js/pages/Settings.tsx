@@ -131,7 +131,7 @@ function Stepper({
                 >
                     &minus;
                 </NumberInputDecrement>
-                <NumberInputControl className="min-w-0 flex-1 border-y border-line bg-surface px-2 py-2 text-center text-sm tabular-nums text-ink focus:border-accent/60" />
+                <NumberInputControl className="min-w-0 flex-1 border-y border-line bg-surface px-2 py-2 text-center font-mono text-sm tabular-nums text-ink focus:border-accent/60" />
                 <NumberInputIncrement
                     aria-label="+"
                     disabled={readOnly}

@@ -15,11 +15,13 @@
     --font-sans:
         'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
         'Noto Sans SC', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
-    /* Logs, tokens and account handles. The monospace faces carry no CJK either,
-       so the same fallback follows them. */
+    /* Data, not prose: a log line, a token, an account handle, a count. It
+       follows the sans face's proportions closely enough to sit beside it,
+       and its tall x-height keeps a log line readable at 12px on a phone. The
+       monospace faces carry no CJK either, so the same fallback follows them. */
     --font-mono:
-        ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace, 'PingFang SC',
-        'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC';
+        'JetBrains Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace,
+        'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC';
 
     /* Warm paper, not screen grey: the canvas is a place, not a void. Every
        surface is white on top of it, so elevation reads without a single

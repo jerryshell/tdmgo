@@ -793,7 +793,7 @@ export function duration(minutes: number, t: Translate): string {
  *  the label keeps its own treatment and the page never writes it again. */
 export const metricCell = 'bg-surface px-5 py-4';
 export const metricLabel = 'text-[11px] font-medium text-ink-faint';
-export const metricValue = 'mt-0.5 text-xl font-semibold tracking-tight tabular-nums text-ink';
+export const metricValue = 'mt-0.5 font-mono text-xl font-semibold tracking-tight tabular-nums text-ink';
 
 /** The strip at the top of a page: one live line and its controls. It carries
  *  less room than a card body, so it reads as a status bar and not as content. */

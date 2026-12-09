@@ -815,6 +815,16 @@ func watchServer(t *testing.T, segments []string) (*httptest.Server, *int32) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case strings.Contains(r.URL.Path, "/gql"):
+			body, _ := io.ReadAll(r.Body)
+
+			// A claim is answered by the same server, so a test can claim a drop
+			// and watch the payload that follows on one stream.
+			if strings.Contains(string(body), "DropsPage_ClaimDropRewards") {
+				_, _ = w.Write([]byte(`[{"data": {"claimDropRewards": {"status": "ELIGIBLE_FOR_ALL"}}}]`))
+
+				return
+			}
+
 			_, _ = w.Write([]byte(`[{"data": {"streamPlaybackAccessToken": {"value": "v", "signature": "s"}}}]`))
 		case strings.Contains(r.URL.Path, "/master.m3u8"), strings.HasSuffix(r.URL.Path, ".m3u8") && !strings.Contains(r.URL.Path, "/variant"):
 			_, _ = w.Write([]byte("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=100\n" + server0(r) + "/variant.m3u8\n"))

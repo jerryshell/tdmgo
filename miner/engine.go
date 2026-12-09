@@ -216,7 +216,10 @@ type Engine struct {
 	pendingOnline map[string]*time.Timer
 	// onlineDelay is how long a stream-up event waits before the channel is
 	// checked for real.
-	onlineDelay     time.Duration
+	onlineDelay time.Duration
+	// claimBeatDelay is how long the engine waits after a claim before it sends
+	// the watch payload again.
+	claimBeatDelay  time.Duration
 	switchRequested bool
 	// live is the websocket the engine owns, nil while signed out.
 	live     *Websocket
@@ -249,6 +252,13 @@ type EngineOptions struct {
 // checked for real.
 const defaultOnlineDelay = 2 * time.Minute
 
+// defaultClaimBeatDelay is how long the engine waits after a claim before it
+// sends the watch payload again. Twitch needs about 4 to 20 seconds to move to
+// the next drop on the channel, and only a payload starts it, so a claim that
+// waited for the mining loop's next beat would count nothing for a part of that
+// drop.
+const defaultClaimBeatDelay = 4 * time.Second
+
 // NewEngine returns an engine in the idle state.
 func NewEngine(opts EngineOptions) *Engine {
 	logBuffer := opts.Log
@@ -274,6 +284,7 @@ func NewEngine(opts EngineOptions) *Engine {
 		silentUntil:     map[string]time.Time{},
 		pendingOnline:   map[string]*time.Timer{},
 		onlineDelay:     onlineDelay,
+		claimBeatDelay:  defaultClaimBeatDelay,
 	}
 
 	if opts.Client != nil {
@@ -1363,6 +1374,51 @@ func (e *Engine) ClaimIDReported(dropID, claimID string) {
 	e.noteClaims(1)
 	e.log.Info("claimed drop: %s (%s)", event.DropName, event.Game)
 	e.emitClaim(event)
+	e.sendBeatAfterClaim()
+}
+
+// sendBeatAfterClaim sends a watch payload once Twitch has had time to move the
+// channel to its next drop. The claim arrives on the websocket's own goroutine,
+// so the wait runs on one of its own and the connection is free at once. Only
+// the channel that was being watched is beaten, and not a stopped engine: the
+// claim can finish the campaign or move the miner elsewhere.
+func (e *Engine) sendBeatAfterClaim() {
+	channel := e.watchingChannel()
+	if channel == nil {
+		return
+	}
+
+	watched := channel.ID
+
+	go func() {
+		timer := time.NewTimer(e.claimBeatDelay)
+		defer timer.Stop()
+
+		<-timer.C
+
+		if e.Stopped() {
+			return
+		}
+
+		current := e.watchingChannel()
+		if current == nil || current.ID != watched {
+			return
+		}
+
+		client := e.Client()
+		if client == nil {
+			return
+		}
+
+		ctx, cancel := context.WithTimeout(e.runContext(), 30*time.Second)
+		defer cancel()
+
+		e.log.Call("sending a watch payload after the claim so the next drop starts")
+
+		if err := e.sendBeat(ctx, client, *current); err != nil {
+			e.log.Warn("watch payload after the claim failed for %s: %s", current.DisplayName, err.Error())
+		}
+	}()
 }
 
 // NotificationReceived handles a reminder that Twitch sends when a reward is

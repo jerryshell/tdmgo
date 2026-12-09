@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -733,5 +734,78 @@ func TestABackoffWaitEndsWhenTheMinerStops(t *testing.T) {
 	// ignores the context keeps a stopped miner asleep for minutes.
 	if engine.sleep(ctx, 5*time.Minute) {
 		t.Fatal("sleep() left the backoff wait running after the miner stopped")
+	}
+}
+
+// TestAClaimSendsTheWatchPayloadAgain checks the beat that follows a claim.
+// Twitch takes a few seconds to move a channel to its next drop, and only a new
+// watch payload starts it, so the engine sends one instead of waiting for the
+// mining loop's next beat.
+func TestAClaimSendsTheWatchPayloadAgain(t *testing.T) {
+	t.Parallel()
+
+	server, heads := watchServer(t, []string{"seg1.ts"})
+
+	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
+	client.gqlURL = server.URL + "/gql"
+	client.usherURL = server.URL + "/hls/"
+
+	engine := NewEngine(EngineOptions{})
+	engine.client = client
+	engine.claimBeatDelay = 10 * time.Millisecond
+
+	campaign := testCampaign("campaign-1", "Game", time.Hour, 60, 60)
+	campaign.Drops[0].ClaimID = "instance-1"
+	engine.campaigns = []Campaign{campaign}
+
+	channel := Channel{ID: "1", Login: "channel", DisplayName: "Channel", Online: true}
+	engine.channel = &channel
+
+	engine.ClaimIDReported(campaign.Drops[0].ID, "instance-1")
+
+	waitFor(t, func() bool { return atomic.LoadInt32(heads) > 0 })
+
+	beat := false
+	for _, entry := range engine.log.Entries(0, 0) {
+		if entry.Level == LevelCall && strings.Contains(entry.Message, "after the claim") {
+			beat = true
+		}
+	}
+
+	if !beat {
+		t.Fatalf("log = %v, want the claim's own watch payload named", engine.log.Entries(0, 0))
+	}
+}
+
+// TestAClaimOnAStoppedEngineSendsNoBeat checks a stopped account keeps quiet. The
+// claim still arrives, and a payload for a miner nobody asked to run would count
+// watch time the person turned off.
+func TestAClaimOnAStoppedEngineSendsNoBeat(t *testing.T) {
+	t.Parallel()
+
+	server, heads := watchServer(t, []string{"seg1.ts"})
+
+	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
+	client.gqlURL = server.URL + "/gql"
+	client.usherURL = server.URL + "/hls/"
+
+	engine := NewEngine(EngineOptions{})
+	engine.client = client
+	engine.claimBeatDelay = 10 * time.Millisecond
+
+	campaign := testCampaign("campaign-1", "Game", time.Hour, 60, 60)
+	campaign.Drops[0].ClaimID = "instance-1"
+	engine.campaigns = []Campaign{campaign}
+
+	channel := Channel{ID: "1", Login: "channel", DisplayName: "Channel", Online: true}
+	engine.channel = &channel
+
+	engine.Stop()
+	engine.ClaimIDReported(campaign.Drops[0].ID, "instance-1")
+
+	time.Sleep(300 * time.Millisecond)
+
+	if got := atomic.LoadInt32(heads); got != 0 {
+		t.Fatalf("watch payloads = %d after a claim on a stopped engine, want 0", got)
 	}
 }

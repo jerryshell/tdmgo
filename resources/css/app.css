@@ -66,6 +66,20 @@
         -webkit-font-smoothing: antialiased;
     }
 
+    /* A control answers the pointer. Tailwind leaves a button's cursor at the
+       browser default, so every pressable thing asks for the pointer once,
+       here. A control that refuses a press keeps the arrow, because its press
+       does nothing; a pending one says so through `[data-pending]` below. */
+    button:not(:disabled, [aria-disabled='true']),
+    [role='button']:not([aria-disabled='true']),
+    [role='switch']:not([data-disabled]),
+    [role='checkbox']:not([data-disabled]),
+    [role='radio']:not([data-disabled]),
+    [data-slot='select-item'],
+    summary {
+        cursor: pointer;
+    }
+
     /* Every pressable control answers the finger at once. A control marked
        aria-disabled does not: its press was refused, so it must not move. */
     button:active:not(:disabled, [aria-disabled='true']),

@@ -252,7 +252,7 @@ function CampaignCard({ campaign }: { campaign: CampaignView }) {
                     <button
                         type="button"
                         onClick={() => setOpen(!open)}
-                        className="mt-3 inline-flex items-center self-start text-xs font-medium text-accent-ink hover:text-accent-ink"
+                        className="mt-3 inline-flex items-center self-start text-xs font-medium text-accent-ink underline-offset-2 hover:underline"
                     >
                         <Icon name={open ? 'chevronUp' : 'chevronDown'} className="mr-1 size-3.5" />
                         {open ? t('inventory.showLess') : t('inventory.showMore', { count: campaign.drops.length - 3 })}

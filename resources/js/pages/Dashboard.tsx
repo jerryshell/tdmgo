@@ -249,6 +249,7 @@ export default function Dashboard({ status: initial }: Props) {
                                 return (
                                     <button
                                         key={account.id}
+                                        type="button"
                                         onClick={() => {
                                             router.visit(`${links.dashboard}?account=${account.id}`);
                                         }}
@@ -495,7 +496,7 @@ function ShowMore({ open, count, onToggle }: { open: boolean; count: number; onT
         <button
             type="button"
             onClick={onToggle}
-            className={`flex w-full items-center justify-between gap-2 text-xs font-medium text-accent-ink ${cardFoot}`}
+            className={`flex w-full items-center justify-between gap-2 text-xs font-medium text-accent-ink transition-colors hover:bg-canvas ${cardFoot}`}
         >
             <span>{open ? t('dashboard.showLess') : t('dashboard.showMore', { count })}</span>
             <Icon name={open ? 'chevronUp' : 'chevronDown'} className="size-3.5" />

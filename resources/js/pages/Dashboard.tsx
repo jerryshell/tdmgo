@@ -26,6 +26,7 @@ import {
     metricValue,
     pageStack,
     rowMeta,
+    rowAction,
     rowName,
     stamp,
     statusBar,
@@ -33,6 +34,7 @@ import {
 import { useT } from '../i18n';
 import { useAccess } from '../lib/access';
 import { useLinks } from '../lib/links';
+import { twitchChannelURL } from '../lib/twitch';
 import { api, type AccountSummary, type Claim, type Status } from '../lib/api';
 
 interface Props {
@@ -182,12 +184,22 @@ export default function Dashboard({ status: initial }: Props) {
                                     so the line adds only the name it is doing it
                                     on: "Watching · watching X" reads the state
                                     twice. */}
-                                {watching
-                                    ? watching.display_name
-                                    : status.detail ||
-                                      (status.login
-                                          ? t('settings.signedInAs', { login: status.login })
-                                          : t('dashboard.noAccount'))}
+                                {watching ? (
+                                    <a
+                                        href={twitchChannelURL(watching.login)}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        title={t('dashboard.openOnTwitch', { name: watching.display_name })}
+                                        className="underline-offset-2 hover:underline"
+                                    >
+                                        {watching.display_name}
+                                    </a>
+                                ) : (
+                                    status.detail ||
+                                    (status.login
+                                        ? t('settings.signedInAs', { login: status.login })
+                                        : t('dashboard.noAccount'))
+                                )}
                             </p>
                             {/* The exact time stays in the title: a reader who
                                 wants it can ask, and the line keeps one width as
@@ -384,45 +396,43 @@ export default function Dashboard({ status: initial }: Props) {
                                         .slice(0, channelsOpen ? channels.length : CHANNELS_PREVIEW)
                                         .map((channel) => (
                                             <li key={channel.id}>
-                                                {/* The whole row is the control. A
-                                                button of its own in every row
-                                                doubled the tap target and pushed
-                                                the label into an ellipsis on a
-                                                phone. The row a reader cannot
-                                                switch stays a plain row. */}
-                                                {channel.watching ? (
-                                                    <div
-                                                        className={`flex items-center justify-between gap-3 ${cardRowTight}`}
-                                                    >
-                                                        <ChannelName channel={channel} />
+                                                {/* The name says which channel;
+                                                the control beside it changes
+                                                it. The whole row used to be
+                                                the button, and a name that then
+                                                opened Twitch in one row and
+                                                switched the channel in the next
+                                                read as two different things. */}
+                                                <div
+                                                    className={`flex items-center justify-between gap-3 ${cardRowTight}`}
+                                                >
+                                                    <ChannelName channel={channel} link={channel.watching} />
+                                                    {channel.watching ? (
                                                         <Badge tone="success">{t('dashboard.watchingBadge')}</Badge>
-                                                    </div>
-                                                ) : (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => switchTo(channel.id)}
-                                                        disabled={!channel.online || !canWrite}
-                                                        aria-label={t('dashboard.switchTo', {
-                                                            name: channel.display_name,
-                                                        })}
-                                                        title={
-                                                            canWrite
-                                                                ? channel.online
-                                                                    ? t('dashboard.switchHint', {
-                                                                          name: channel.display_name,
-                                                                      })
-                                                                    : t('dashboard.switchOffline')
-                                                                : t('common.readOnly')
-                                                        }
-                                                        className={`flex w-full items-center justify-between gap-3 text-left transition-colors ${cardRowTight} hover:bg-canvas disabled:hover:bg-transparent disabled:cursor-not-allowed`}
-                                                    >
-                                                        <ChannelName channel={channel} />
-                                                        <span className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-ink-faint">
-                                                            <Icon name="swap" className="size-3.5" />
-                                                            {t('dashboard.switch')}
-                                                        </span>
-                                                    </button>
-                                                )}
+                                                    ) : (
+                                                        <ActionButton
+                                                            className={rowAction}
+                                                            icon="swap"
+                                                            label={t('dashboard.switch')}
+                                                            busyLabel={t('dashboard.switching')}
+                                                            aria-label={t('dashboard.switchTo', {
+                                                                name: channel.display_name,
+                                                            })}
+                                                            title={
+                                                                canWrite
+                                                                    ? channel.online
+                                                                        ? t('dashboard.switchHint', {
+                                                                              name: channel.display_name,
+                                                                          })
+                                                                        : t('dashboard.switchOffline')
+                                                                    : t('common.readOnly')
+                                                            }
+                                                            disabled={!channel.online || !canWrite}
+                                                            focusableWhenDisabled
+                                                            onClick={() => switchTo(channel.id)}
+                                                        />
+                                                    )}
+                                                </div>
                                             </li>
                                         ))}
                                 </ul>
@@ -526,8 +536,11 @@ function ClaimMetrics({ today, total }: { today: number; total: number }) {
     );
 }
 
-/** One channel line: the live mark, the name, and the game with its audience. */
-function ChannelName({ channel }: { channel: Status['channels'][number] }) {
+/** One channel line: the live mark, the name, and the game with its audience.
+ *  The name of the channel being watched is a link to its stream; the name in a
+ *  row that switches to it stays text, because that row is the button and a link
+ *  cannot live inside one. */
+function ChannelName({ channel, link = false }: { channel: Status['channels'][number]; link?: boolean }) {
     const t = useT();
 
     return (
@@ -537,7 +550,19 @@ function ChannelName({ channel }: { channel: Status['channels'][number] }) {
                     className={`size-1.5 shrink-0 rounded-full ${channel.online ? 'bg-success' : 'bg-stone-300'}`}
                     aria-hidden
                 />
-                <p className={rowName}>{channel.display_name}</p>
+                {link ? (
+                    <a
+                        href={twitchChannelURL(channel.login)}
+                        target="_blank"
+                        rel="noreferrer"
+                        title={t('dashboard.openOnTwitch', { name: channel.display_name })}
+                        className={`${rowName} underline-offset-2 hover:underline`}
+                    >
+                        {channel.display_name}
+                    </a>
+                ) : (
+                    <p className={rowName}>{channel.display_name}</p>
+                )}
                 {channel.acl ? <Badge tone="accent">{t('dashboard.acl')}</Badge> : null}
             </div>
             <p className={`mt-0.5 truncate ${asideText} tabular-nums`}>

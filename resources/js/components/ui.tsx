@@ -209,6 +209,10 @@ export const fieldLabel = 'mb-1.5 block text-xs font-medium text-ink-soft';
 /** Multi-line text. It grows with its content, then scrolls at the limit. */
 export const textarea =
     'w-full min-w-0 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm leading-relaxed text-ink placeholder:text-ink-faint focus:border-accent/60 [field-sizing:content] max-h-80 resize-none';
+/** A control at the end of a list row. Smaller than a page action, so the name
+ *  beside it keeps the room it needs on a phone. */
+export const rowAction = 'shrink-0 px-2.5 py-1 text-xs';
+
 /** The dot between two facts that wrap on a phone. Below sm it steps out of
  *  the line, so a wrapped row never ends with a separator that leads nowhere. */
 export function Dot() {

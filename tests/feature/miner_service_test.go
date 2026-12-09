@@ -164,7 +164,7 @@ func TestTheDeviceIDIsCreatedOnceAndKept(t *testing.T) {
 	ctx := client.Context()
 	service := services.From(ctx).Miner
 
-	first, err := service.DeviceID(ctx)
+	first, err := service.DeviceID(ctx, account(t, client))
 	if err != nil {
 		t.Fatalf("DeviceID() error = %v", err)
 	}
@@ -173,7 +173,7 @@ func TestTheDeviceIDIsCreatedOnceAndKept(t *testing.T) {
 		t.Fatalf("device ID = %q, want a UUID", first)
 	}
 
-	second, err := service.DeviceID(ctx)
+	second, err := service.DeviceID(ctx, account(t, client))
 	if err != nil {
 		t.Fatalf("second DeviceID() error = %v", err)
 	}

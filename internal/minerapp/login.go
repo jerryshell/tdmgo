@@ -41,7 +41,7 @@ func (s *Service) revokeToken(ctx context.Context, accountID int64) error {
 		return nil
 	}
 
-	deviceID, _ := s.DeviceID(ctx)
+	deviceID, _ := s.DeviceID(ctx, accountID)
 
 	revokeCtx, cancel := context.WithTimeout(ctx, revokeTimeout)
 	defer cancel()

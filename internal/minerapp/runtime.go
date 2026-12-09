@@ -149,7 +149,7 @@ func (s *Service) attachClient(ctx context.Context, engine *miner.Engine, accoun
 		return ErrNoSignIn
 	}
 
-	deviceID, _ := s.DeviceID(ctx)
+	deviceID, _ := s.DeviceID(ctx, accountID)
 	client := s.newLoginClient(token, deviceID, settings)
 
 	if _, err := client.Validate(ctx); err != nil {

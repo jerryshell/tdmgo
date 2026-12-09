@@ -61,11 +61,12 @@ type Service struct {
 
 	runtimes map[int64]*runtime
 
-	// deviceID is the persisted X-Device-Id, so Twitch sees one device.
-	// deviceMu keeps it out of s.mu: an engine build asks for the device ID
-	// while it runs.
-	deviceID string
-	deviceMu sync.Mutex
+	// deviceIDs holds each account's stored X-Device-Id, so Twitch sees the same
+	// device for an account after a restart and two accounts look like two
+	// devices. deviceMu keeps it out of s.mu: an engine build asks for a device
+	// ID while it runs.
+	deviceIDs map[int64]string
+	deviceMu  sync.Mutex
 
 	// loginClient builds a client for a token; tests replace it.
 	loginClient func(token, deviceID string) *miner.Client
@@ -88,11 +89,12 @@ func New(env *config.Env, app any) *Service {
 	events, level := newSystemLog(env)
 
 	return &Service{
-		baseDir:  base,
-		envProxy: env.String("TDMGO_PROXY", ""),
-		runtimes: map[int64]*runtime{},
-		events:   events,
-		logLevel: level,
+		baseDir:   base,
+		envProxy:  env.String("TDMGO_PROXY", ""),
+		runtimes:  map[int64]*runtime{},
+		deviceIDs: map[int64]string{},
+		events:    events,
+		logLevel:  level,
 	}
 }
 
@@ -259,7 +261,7 @@ func (s *Service) Reload(ctx context.Context, accountID int64) error {
 	}
 
 	settings := s.loadSettings(ctx, accountID)
-	deviceID, _ := s.DeviceID(ctx)
+	deviceID, _ := s.DeviceID(ctx, accountID)
 	client := s.newLoginClient(token, deviceID, settings)
 	if _, err := client.Validate(ctx); err != nil {
 		s.logTo(accountID, miner.LevelWarn, "reload failed: %s", err.Error())
@@ -287,7 +289,7 @@ func (s *Service) Login(ctx context.Context, accountID int64, text string) (mine
 	}
 
 	settings := s.loadSettings(ctx, accountID)
-	deviceID, _ := s.DeviceID(ctx)
+	deviceID, _ := s.DeviceID(ctx, accountID)
 	client := s.newLoginClient(token, deviceID, settings)
 
 	// Validate before storing: a paste that Twitch rejects must not replace
@@ -311,21 +313,23 @@ func (s *Service) Login(ctx context.Context, accountID int64, text string) (mine
 	return identity, nil
 }
 
-// DeviceID returns the persisted device ID, creating it on first use. Twitch
-// sees the same X-Device-Id after a restart, like the desktop miner does.
-func (s *Service) DeviceID(ctx context.Context) (string, error) {
+// DeviceID returns the account's persisted device ID, creating it on first use.
+// Twitch sees the same X-Device-Id for that account after a restart, like the
+// desktop miner does, and each account has an ID of its own, so the accounts of
+// one install are not one device to Twitch.
+func (s *Service) DeviceID(ctx context.Context, accountID int64) (string, error) {
 	s.deviceMu.Lock()
 	defer s.deviceMu.Unlock()
 
-	if s.deviceID != "" {
-		return s.deviceID, nil
+	if id := s.deviceIDs[accountID]; id != "" {
+		return id, nil
 	}
 
-	rows, err := model.Query[models.Setting]().Where("account_id", "=", globalAccountID).Where("key", "=", keyDeviceID).Get(ctx)
+	rows, err := model.Query[models.Setting]().Where("account_id", "=", accountID).Where("key", "=", keyDeviceID).Get(ctx)
 	if err == nil {
 		for _, row := range rows {
 			if id := decodeString(row.Value, ""); id != "" {
-				s.deviceID = id
+				s.deviceIDs[accountID] = id
 
 				return id, nil
 			}
@@ -333,11 +337,11 @@ func (s *Service) DeviceID(ctx context.Context) (string, error) {
 	}
 
 	id := miner.NewDeviceID()
-	if err := s.saveSetting(ctx, globalAccountID, keyDeviceID, jsonString(id)); err != nil {
+	if err := s.saveSetting(ctx, accountID, keyDeviceID, jsonString(id)); err != nil {
 		return id, err
 	}
 
-	s.deviceID = id
+	s.deviceIDs[accountID] = id
 
 	return id, nil
 }

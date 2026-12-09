@@ -302,6 +302,37 @@ func (c Campaign) CanEarn(now time.Time) bool {
 	return ok
 }
 
+// scanWindow is how far ahead a refresh looks for a campaign worth scanning for
+// a channel. A scan costs a directory walk per game, so a campaign that cannot
+// pass a minute inside this window is not worth one.
+const scanWindow = time.Hour
+
+// CanProgressWithin reports whether the campaign can pass a minute of watch
+// between now and the deadline, which is the question a scan asks before it
+// spends a directory walk on a game.
+//
+// It is a question about the scan's scope, not about whether the miner should
+// work on the campaign: the ranking and the campaign pick answer that, and a
+// campaign kept out of the scan can still be ranked, listed and mined from the
+// channel already being watched.
+func (c Campaign) CanProgressWithin(now, deadline time.Time) bool {
+	if c.Status == "EXPIRED" || !now.Before(c.EndsAt) || !c.StartsAt.Before(deadline) {
+		return false
+	}
+
+	for _, drop := range c.Drops {
+		// Twitch counts a drop only inside its own window, so a drop that runs
+		// past the deadline cannot be the reason for a scan either.
+		if drop.Claimed || !now.Before(drop.EndsAt) || !drop.StartsAt.Before(deadline) {
+			continue
+		}
+
+		return true
+	}
+
+	return false
+}
+
 // Channel is a Twitch channel, either allowed by a campaign or live in a game.
 type Channel struct {
 	ID          string `json:"id"`

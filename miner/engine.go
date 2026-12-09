@@ -1171,10 +1171,18 @@ func (e *Engine) refresh(ctx context.Context, client *Client) error {
 
 	ranked := e.rankedCampaigns(inventory.Campaigns)
 
+	// The scan walks only the campaigns that can progress within the hour: one
+	// that starts later cannot pass a minute now, and its directory walk is time
+	// a refresh does not have. The ranking itself is untouched, so the dashboard
+	// and the campaign pick still see every earnable campaign.
+	scanned := campaignsWithin(ranked, time.Now(), scanWindow)
+	e.log.Info("channel scan: %d of %d campaign(s) can progress within %d minute(s)",
+		len(scanned), len(ranked), int(scanWindow.Minutes()))
+
 	// The tracked set is rebuilt before the campaign is chosen, because a
 	// campaign can take the miner over only when a channel of this scan can
 	// play it.
-	e.gatherChannels(ctx, client, ranked)
+	e.gatherChannels(ctx, client, scanned)
 
 	campaign, drop := e.chooseCampaign(inventory.Campaigns)
 
@@ -1206,6 +1214,21 @@ func (e *Engine) refresh(ctx context.Context, client *Client) error {
 	}
 
 	return nil
+}
+
+// campaignsWithin returns the campaigns of a ranking that can pass a minute of
+// watch before the window ends, which is the list a channel scan walks.
+func campaignsWithin(campaigns []Campaign, now time.Time, window time.Duration) []Campaign {
+	deadline := now.Add(window)
+
+	out := make([]Campaign, 0, len(campaigns))
+	for _, campaign := range campaigns {
+		if campaign.CanProgressWithin(now, deadline) {
+			out = append(out, campaign)
+		}
+	}
+
+	return out
 }
 
 // grantedSinceInventory reports the drops that became claimed since the last

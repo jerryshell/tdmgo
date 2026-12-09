@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"regexp"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -771,6 +772,9 @@ func TestTheTrackedSetNeverGrowsPastThePoolCap(t *testing.T) {
 // request, so a test server answers one entry per operation.
 var channelIDPattern = regexp.MustCompile(`"channelID":"([^"]+)"`)
 
+// dropIDPattern reads the campaign ID out of a detail request.
+var dropIDPattern = regexp.MustCompile(`"dropID":"([^"]+)"`)
+
 // slugPattern reads the game slug out of a directory request.
 var slugPattern = regexp.MustCompile(`"slug":"([^"]+)"`)
 
@@ -949,5 +953,182 @@ func TestAChannelThatFailsTheCheckDoesNotEmptyTheScan(t *testing.T) {
 
 	if !named {
 		t.Fatalf("log = %v, want a warning that names the channel Twitch refused", engine.log.Entries(0, 0))
+	}
+}
+
+// TestTheScanSkipsWhatCannotStartWithinTheHour checks the scope of a channel
+// scan. A campaign that cannot pass a minute of watch inside the hour costs a
+// directory walk and can earn nothing, so the scan leaves it out; the ranking and
+// the selected campaign keep every earnable campaign, because a campaign outside
+// the scan is still a campaign the dashboard shows and the pick may choose.
+func TestTheScanSkipsWhatCannotStartWithinTheHour(t *testing.T) {
+	t.Parallel()
+
+	now := time.Now()
+
+	live := testCampaign("live", "Live Game", 4*time.Hour, 60, 0)
+
+	later := testCampaign("later", "Later Game", 8*time.Hour, 60, 0)
+	later.StartsAt = now.Add(3 * time.Hour)
+	later.Drops[0].StartsAt = now.Add(3 * time.Hour)
+	later.Drops[0].EndsAt = now.Add(6 * time.Hour)
+
+	if !live.CanProgressWithin(now, now.Add(scanWindow)) {
+		t.Fatal("a campaign that can be watched now is outside the scan window")
+	}
+
+	if later.CanProgressWithin(now, now.Add(scanWindow)) {
+		t.Fatal("a campaign whose drops start three hours out is inside the scan window")
+	}
+
+	// The same list a refresh hands the scan: only the campaign that can progress
+	// survives, and it is the only game whose directory is asked.
+	var (
+		mu          sync.Mutex
+		directories []string
+	)
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+
+		if strings.Contains(string(body), "DropsHighlightService_AvailableDrops") {
+			_, _ = w.Write([]byte(dropsEntries(body, func(channelID string) string {
+				return dropsPaying(channelID, "live")
+			})))
+
+			return
+		}
+
+		match := slugPattern.FindStringSubmatch(string(body))
+
+		mu.Lock()
+		directories = append(directories, match[1])
+		mu.Unlock()
+
+		_, _ = w.Write([]byte(`[{"data": {"game": {"streams": {"edges": [
+			{"node": {"broadcaster": {"id": "1", "login": "channel", "displayName": "Channel"}, "viewersCount": 100,
+				"game": {"id": "9", "name": "Game", "slug": "` + match[1] + `"}}}
+		]}}}}]`))
+	}))
+	t.Cleanup(server.Close)
+
+	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
+	client.gqlURL = server.URL
+	client.limiter = NewLimiter(1000)
+
+	engine := NewEngine(EngineOptions{})
+	engine.client = client
+
+	engine.gatherChannels(context.Background(), client, campaignsWithin([]Campaign{live, later}, now, scanWindow))
+
+	mu.Lock()
+	asked := append([]string(nil), directories...)
+	mu.Unlock()
+
+	if len(asked) != 1 || asked[0] != "slug-live" {
+		t.Fatalf("directories asked = %v, want only the game that can be watched now", asked)
+	}
+
+	if got := len(engine.channels); got != 1 {
+		t.Fatalf("tracked channels = %d, want the one the scan found", got)
+	}
+}
+
+// TestTheScanScopeLeavesTheRankingAlone checks the other half of the scan
+// window: a refresh narrows what it scans, not what it ranks. The dashboard keeps
+// every campaign Twitch listed, the selected campaign is the one the ranking
+// chose, and only the game that can be watched now costs a directory walk.
+func TestTheScanScopeLeavesTheRankingAlone(t *testing.T) {
+	t.Parallel()
+
+	now := time.Now()
+
+	detail := func(id, game, slug string, start, end, dropStart, dropEnd time.Time) string {
+		return fmt.Sprintf(`{"user": {"dropCampaign": {
+			"id": %q, "name": %q, "startAt": %q, "endAt": %q,
+			"game": {"id": "9", "displayName": %q, "slug": %q},
+			"self": {"isAccountConnected": true},
+			"timeBasedDrops": [{
+				"id": %q, "name": "Drop", "startAt": %q, "endAt": %q, "requiredMinutesWatched": 60,
+				"benefitEdges": [{"benefit": {"id": %q, "name": "Reward", "distributionType": "DIRECT_ENTITLEMENT"}}]
+			}]
+		}}}`,
+			id, game, start.Format(time.RFC3339), end.Format(time.RFC3339), game, slug,
+			id+"-drop", dropStart.Format(time.RFC3339), dropEnd.Format(time.RFC3339), id+"-benefit")
+	}
+
+	details := map[string]string{
+		"live":  detail("live", "Live Game", "slug-live", now.Add(-time.Hour), now.Add(4*time.Hour), now.Add(-time.Hour), now.Add(4*time.Hour)),
+		"later": detail("later", "Later Game", "slug-later", now.Add(3*time.Hour), now.Add(8*time.Hour), now.Add(3*time.Hour), now.Add(6*time.Hour)),
+	}
+
+	var (
+		mu          sync.Mutex
+		directories []string
+	)
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		text := string(body)
+
+		switch {
+		case strings.Contains(text, "DropCampaignDetails"):
+			// One refresh sends the details of both campaigns in one batch.
+			entries := make([]string, 0, len(details))
+			for _, match := range dropIDPattern.FindAllStringSubmatch(text, -1) {
+				entries = append(entries, `{"data": `+details[match[1]]+`}`)
+			}
+
+			_, _ = w.Write([]byte("[" + strings.Join(entries, ",") + "]"))
+		case strings.Contains(text, "ViewerDropsDashboard"):
+			_, _ = w.Write([]byte(`[{"data": {"currentUser": {"dropCampaigns": [
+				{"id": "live", "status": "ACTIVE"}, {"id": "later", "status": "UPCOMING"}
+			]}}}]`))
+		case strings.Contains(text, "Inventory"):
+			_, _ = w.Write([]byte(`[{"data": {"currentUser": {"inventory": {"dropCampaignsInProgress": []}}}}]`))
+		default:
+			match := slugPattern.FindStringSubmatch(text)
+
+			mu.Lock()
+			directories = append(directories, match[1])
+			mu.Unlock()
+
+			_, _ = w.Write([]byte(`[{"data": {"game": {"streams": {"edges": [
+				{"node": {"broadcaster": {"id": "1", "login": "channel", "displayName": "Channel"}, "viewersCount": 100,
+					"game": {"id": "9", "name": "Game", "slug": "` + match[1] + `"}}}
+			]}}}}]`))
+		}
+	}))
+	t.Cleanup(server.Close)
+
+	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
+	client.gqlURL = server.URL
+	client.limiter = NewLimiter(1000)
+
+	engine := NewEngine(EngineOptions{})
+	engine.client = client
+
+	if err := engine.refresh(context.Background(), client); err != nil {
+		t.Fatalf("refresh() error = %v", err)
+	}
+
+	if len(engine.campaigns) != 2 {
+		t.Fatalf("campaigns = %d, want both the dashboard listed", len(engine.campaigns))
+	}
+
+	if len(engine.ranked) != 1 || engine.ranked[0].ID != "live" {
+		t.Fatalf("ranked = %v, want only the campaign that can be earned now", engine.ranked)
+	}
+
+	if engine.campaign == nil || engine.campaign.ID != "live" {
+		t.Fatalf("campaign = %v, want the campaign the ranking chose", engine.campaign)
+	}
+
+	mu.Lock()
+	asked := append([]string(nil), directories...)
+	mu.Unlock()
+
+	if len(asked) != 1 || asked[0] != "slug-live" {
+		t.Fatalf("directories asked = %v, want only the game that can be watched now", asked)
 	}
 }

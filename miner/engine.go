@@ -829,13 +829,16 @@ func (e *Engine) channelEarns(channel Channel, campaign Campaign) bool {
 // subscription.
 func (e *Engine) gatherChannels(ctx context.Context, client *Client, ranked []Campaign) {
 	fresh := map[string]Channel{}
+	// One directory answers every campaign of the same game, and those calls are
+	// the expensive part of a refresh, so each game is asked once per scan.
+	directories := map[string][]Channel{}
 
 	for _, campaign := range ranked {
 		if len(fresh) >= maxTrackedChannels {
 			break
 		}
 
-		channels, err := e.channelsForCampaign(ctx, client, campaign)
+		channels, err := e.channelsForCampaign(ctx, client, campaign, directories)
 		if err != nil {
 			e.log.Warn("channel scan for %s failed: %s", campaign.Game.Name, err.Error())
 
@@ -887,8 +890,9 @@ func (e *Engine) gatherChannels(ctx context.Context, client *Client, ranked []Ca
 }
 
 // channelsForCampaign returns the live channels a campaign can be earned on: the
-// channels it names, or the busiest channels of its game.
-func (e *Engine) channelsForCampaign(ctx context.Context, client *Client, campaign Campaign) ([]Channel, error) {
+// channels it names, or the busiest channels of its game. directories holds the
+// game directories this scan already asked for.
+func (e *Engine) channelsForCampaign(ctx context.Context, client *Client, campaign Campaign, directories map[string][]Channel) ([]Channel, error) {
 	if len(campaign.AllowChannels) > 0 {
 		candidates := campaign.AllowChannels
 		if len(candidates) > 4 {
@@ -920,24 +924,35 @@ func (e *Engine) channelsForCampaign(ctx context.Context, client *Client, campai
 		return nil, nil
 	}
 
-	channels, err := client.GameDirectory(ctx, campaign.Game.Slug, 10)
-	if err != nil {
-		return nil, err
+	channels, scanned := directories[campaign.Game.Slug]
+	if !scanned {
+		var err error
+
+		channels, err = client.GameDirectory(ctx, campaign.Game.Slug, 10)
+		if err != nil {
+			return nil, err
+		}
+
+		sort.SliceStable(channels, func(i, j int) bool {
+			return channels[i].Viewers > channels[j].Viewers
+		})
+
+		if len(channels) > 3 {
+			channels = channels[:3]
+		}
+
+		directories[campaign.Game.Slug] = channels
 	}
 
-	sort.SliceStable(channels, func(i, j int) bool {
-		return channels[i].Viewers > channels[j].Viewers
-	})
-
-	if len(channels) > 3 {
-		channels = channels[:3]
-	}
-
+	// The directory is shared between the campaigns of one game, so the game is
+	// written on a copy; the available drops check stays per campaign.
+	out := make([]Channel, len(channels))
 	for index := range channels {
-		channels[index].Game = campaign.Game
+		out[index] = channels[index]
+		out[index].Game = campaign.Game
 	}
 
-	return e.filterAvailable(ctx, client, campaign, channels), nil
+	return e.filterAvailable(ctx, client, campaign, out), nil
 }
 
 // available reports whether Twitch lists the campaign among the ones a channel

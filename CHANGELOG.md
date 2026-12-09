@@ -4,6 +4,7 @@ What changed in each release, in the words a person reads before upgrading. The 
 
 ## Unreleased
 
+- A refresh asks each game's directory once instead of once per campaign. A game with two ranked campaigns cost two directory calls, and the directory is most of a refresh's time; the campaigns of one game share the same channels, so they now share one answer.
 - A refresh no longer pauses the watch. The playlist payload comes from a beat goroutine whenever the mining loop has been busy for more than 25 seconds, so fetching 155 campaigns no longer cuts the minute Twitch counts into silence. The mining loop still makes every decision; only the payload moved.
 - A channel that stops reporting drops is left for another one. A refresh used to restart the silent-beat count and pick the same channel again a minute later, so the miner could sit on a channel Twitch was not counting, repeat the same warning, and never reach the rule that gives up on it. The count now survives a refresh, and a channel it gives up on stays out of the pick for ten minutes, unless no other channel can earn.
 

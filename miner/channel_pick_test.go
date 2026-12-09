@@ -542,7 +542,7 @@ func TestTheAvailableDropsCheckFiltersChannels(t *testing.T) {
 	engine := NewEngine(EngineOptions{Settings: Settings{PriorityMode: PriorityEndingSoonest}})
 	engine.client = offClient
 
-	channels, err := engine.channelsForCampaign(context.Background(), offClient, campaign)
+	channels, err := engine.channelsForCampaign(context.Background(), offClient, campaign, map[string][]Channel{})
 	if err != nil {
 		t.Fatalf("channelsForCampaign() error = %v", err)
 	}
@@ -570,7 +570,7 @@ func TestTheAvailableDropsCheckFiltersChannels(t *testing.T) {
 	}})
 	engine.client = onClient
 
-	channels, err = engine.channelsForCampaign(context.Background(), onClient, campaign)
+	channels, err = engine.channelsForCampaign(context.Background(), onClient, campaign, map[string][]Channel{})
 	if err != nil {
 		t.Fatalf("channelsForCampaign() error = %v", err)
 	}
@@ -581,6 +581,50 @@ func TestTheAvailableDropsCheckFiltersChannels(t *testing.T) {
 
 	if onCalls.Load() != 3 {
 		t.Fatalf("requests = %d, want the directory plus one check per channel", onCalls.Load())
+	}
+}
+
+// TestAScanAsksEachGameDirectoryOnce checks the expensive half of a refresh.
+// Every campaign of one game can only be earned in the same channels, so a scan
+// asks that game's directory once and shares the answer between its campaigns.
+func TestAScanAsksEachGameDirectoryOnce(t *testing.T) {
+	t.Parallel()
+
+	var calls atomic.Int32
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+
+		_, _ = w.Write([]byte(`[{"data": {"game": {"streams": {"edges": [
+			{"node": {"broadcaster": {"id": "1", "login": "busy", "displayName": "Busy"}, "viewersCount": 50, "game": {"id": "9", "name": "Game", "slug": "game"}}},
+			{"node": {"broadcaster": {"id": "2", "login": "quiet", "displayName": "Quiet"}, "viewersCount": 10, "game": {"id": "9", "name": "Game", "slug": "game"}}}
+		]}}}}]`))
+	}))
+	t.Cleanup(server.Close)
+
+	// Two campaigns of one game, which is what a running event and a later one
+	// of the same game look like while both are ranked.
+	game := Game{ID: "9", Name: "Game", Slug: "game"}
+	ranked := []Campaign{
+		{ID: "campaign-1", Status: "ACTIVE", Game: game},
+		{ID: "campaign-2", Status: "ACTIVE", Game: game},
+	}
+
+	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
+	client.gqlURL = server.URL
+	client.limiter = NewLimiter(1000)
+
+	engine := NewEngine(EngineOptions{})
+	engine.gatherChannels(context.Background(), client, ranked)
+
+	if got := calls.Load(); got != 1 {
+		t.Fatalf("directory requests = %d, want one for the game both campaigns share", got)
+	}
+
+	// A saved call is only an improvement when the shared answer still fills the
+	// set, or an empty set would pass the count above.
+	if got := len(engine.channels); got != 2 {
+		t.Fatalf("tracked channels = %d, want the two the directory named", got)
 	}
 }
 

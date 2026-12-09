@@ -862,10 +862,12 @@ func (e *Engine) gatherChannels(ctx context.Context, client *Client, campaignsTo
 	candidateIDs := map[string]bool{}
 
 	for _, campaign := range campaignsToScan {
-		// The set cannot grow past the topic pool, so the scan stops collecting
-		// once it has that many channels: past that point a request would be
-		// spent on a channel the set drops anyway.
-		if len(candidateIDs) >= maxTrackedChannels {
+		// The scan stops collecting well before a huge inventory could spend it
+		// all on channels the topic pool drops. The budget is a multiple of the
+		// pool, not the pool itself: the available drops check runs after this
+		// loop, so a candidate that is collected and then filtered out still
+		// leaves room for the paying channel behind it.
+		if len(candidateIDs) >= maxScanCandidates {
 			break
 		}
 

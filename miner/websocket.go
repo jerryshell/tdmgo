@@ -49,6 +49,13 @@ const (
 // notification topics, so a full set fills eight connections exactly.
 const maxTrackedChannels = 199
 
+// maxScanCandidates is how many channels one scan collects before it stops, so
+// an inventory of thousands of campaigns cannot turn a refresh into a crawl.
+// It is larger than the topic pool because the available drops check filters
+// the candidates after they are collected: a candidate that is filtered out
+// must leave room for the paying channel behind it.
+const maxScanCandidates = 4 * maxTrackedChannels
+
 // shardCountFor returns how many connections a topic set needs.
 func shardCountFor(topics int) int {
 	count := (topics + wsTopicsLimit - 1) / wsTopicsLimit

@@ -5,7 +5,16 @@ import { Button } from '@ui-sdk/react/button';
 
 import { useT } from '../i18n';
 import AppShell, { Card } from '../components/AppShell';
-import { Icon, SearchField, cardHead, controlLabel, secondaryButton, segmented, segmentedItem } from '../components/ui';
+import {
+    Empty,
+    Icon,
+    SearchField,
+    cardHead,
+    controlLabel,
+    secondaryButton,
+    segmented,
+    segmentedItem,
+} from '../components/ui';
 import { type LogEntry } from '../lib/api';
 
 interface Props {
@@ -137,15 +146,46 @@ export default function Logs({ entries: initial, account }: Props) {
     return (
         <AppShell title={t('logs.title')}>
             <Card className="overflow-hidden">
-                <div className={`flex flex-wrap items-center gap-3 ${cardHead}`}>
-                    <p className="flex items-center gap-2 text-xs text-ink-soft tabular-nums">
-                        <span
-                            className={`size-1.5 rounded-full ${connected ? 'bg-success' : 'bg-stone-300'}`}
-                            aria-hidden
-                        />
-                        {connected ? t('logs.live') : t('logs.reconnecting')} ·{' '}
-                        {t('logs.lines', { shown: visible.length, total: entries.length })}
-                    </p>
+                {/* Two rows on a phone: the state and the two controls that
+                    change nothing about the filter, then the filter and the
+                    search. Wrapped into one block they took half the screen
+                    before the first line of output. */}
+                <div className={`space-y-3 ${cardHead}`}>
+                    <div className="flex items-center gap-3">
+                        <p className="flex min-w-0 items-center gap-2 text-xs text-ink-soft tabular-nums">
+                            <span
+                                className={`size-1.5 shrink-0 rounded-full ${connected ? 'bg-success' : 'bg-stone-300'}`}
+                                aria-hidden
+                            />
+                            <span className="truncate">
+                                {connected ? t('logs.live') : t('logs.reconnecting')} ·{' '}
+                                {t('logs.lines', { shown: visible.length, total: entries.length })}
+                            </span>
+                        </p>
+
+                        <div className="ml-auto flex shrink-0 items-center gap-2">
+                            <label className={controlLabel}>
+                                <Switch
+                                    checked={follow}
+                                    onCheckedChange={setFollow}
+                                    className="inline-flex h-5 w-9 items-center rounded-full bg-stone-300 px-0.5 transition-colors data-checked:bg-accent"
+                                >
+                                    <SwitchThumb className="size-4 rounded-full bg-white shadow-xs transition-transform data-checked:translate-x-4" />
+                                </Switch>
+                                {t('logs.follow')}
+                            </label>
+                            <Button
+                                className={secondaryButton}
+                                onClick={() => setEntries([])}
+                                aria-label={t('logs.clear')}
+                                title={t('logs.clear')}
+                            >
+                                <Icon name="trash" className="size-3.5" />
+                                <span className="ml-1.5 hidden sm:inline">{t('logs.clear')}</span>
+                            </Button>
+                        </div>
+                    </div>
+
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                         <SegmentedControl
                             value={level}
@@ -171,25 +211,8 @@ export default function Logs({ entries: initial, account }: Props) {
                             onChange={setQuery}
                             label={t('logs.search')}
                             size="compact"
-                            className="w-full sm:w-56"
+                            className="w-full sm:ml-auto sm:w-56"
                         />
-                    </div>
-
-                    <div className="ml-auto flex flex-wrap items-center gap-3">
-                        <label className={controlLabel}>
-                            <Switch
-                                checked={follow}
-                                onCheckedChange={setFollow}
-                                className="inline-flex h-5 w-9 items-center rounded-full bg-stone-300 px-0.5 transition-colors data-checked:bg-accent"
-                            >
-                                <SwitchThumb className="size-4 rounded-full bg-white shadow-xs transition-transform data-checked:translate-x-4" />
-                            </Switch>
-                            {t('logs.follow')}
-                        </label>
-                        <Button className={secondaryButton} onClick={() => setEntries([])}>
-                            <Icon name="trash" className="mr-1.5 inline size-3.5 align-[-2px]" />
-                            {t('logs.clear')}
-                        </Button>
                     </div>
                 </div>
 
@@ -198,7 +221,7 @@ export default function Logs({ entries: initial, account }: Props) {
                     className="h-[60vh] overflow-y-auto overscroll-contain bg-surface px-6 py-3 font-mono text-[12px] leading-relaxed"
                 >
                     {visible.length === 0 ? (
-                        <p className="text-ink-faint">{t('logs.emptyFiltered')}</p>
+                        <Empty icon="logs" title={t('logs.emptyFiltered')} />
                     ) : (
                         // On a phone the stamp and the level take half the row,
                         // so the message wraps into a narrow column. The two of

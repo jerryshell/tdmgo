@@ -42,8 +42,8 @@ interface SharedProps {
  *  directory. The inventory is where the whole list lives. */
 const CHANNELS_PREVIEW = 4;
 
-/** The claims the card lists. Older rows are in the inventory's own history, and
- *  a phone screen ends before a tenth of them. */
+/** The claims the card lists before it asks to be opened. A phone screen ends
+ *  before a dozen of them, and the rest sit one click away. */
 const CLAIMS_PREVIEW = 4;
 
 /** What the page needs from Twitch, in the order it arrives. The claims do not
@@ -53,6 +53,7 @@ export default function Dashboard({ status: initial }: Props) {
     const { accounts } = usePage().props as unknown as SharedProps;
     const [status, setStatus] = useState<Status>(initial);
     const [claims, setClaims] = useState<Claim[]>([]);
+    const [claimsOpen, setClaimsOpen] = useState(false);
     const [channelsOpen, setChannelsOpen] = useState(false);
     const [claimsLoaded, setClaimsLoaded] = useState(false);
     const [error, setError] = useState('');
@@ -73,7 +74,7 @@ export default function Dashboard({ status: initial }: Props) {
         api.claims()
             .then(({ claims: recent }) => {
                 if (alive) {
-                    setClaims(recent.slice(0, CLAIMS_PREVIEW));
+                    setClaims(recent);
                 }
             })
             .catch(() => {
@@ -422,20 +423,11 @@ export default function Dashboard({ status: initial }: Props) {
                             )}
 
                             {channels.length > CHANNELS_PREVIEW ? (
-                                <button
-                                    type="button"
-                                    onClick={() => setChannelsOpen(!channelsOpen)}
-                                    className={`flex w-full items-center justify-between gap-2 text-xs font-medium text-accent-ink ${cardFoot}`}
-                                >
-                                    <span>
-                                        {channelsOpen
-                                            ? t('dashboard.channelsLess')
-                                            : t('dashboard.channelsMore', {
-                                                  count: channels.length - CHANNELS_PREVIEW,
-                                              })}
-                                    </span>
-                                    <Icon name={channelsOpen ? 'chevronUp' : 'chevronDown'} className="size-3.5" />
-                                </button>
+                                <ShowMore
+                                    open={channelsOpen}
+                                    count={channels.length - CHANNELS_PREVIEW}
+                                    onToggle={() => setChannelsOpen(!channelsOpen)}
+                                />
                             ) : null}
                         </Card>
                     </Section>
@@ -449,7 +441,7 @@ export default function Dashboard({ status: initial }: Props) {
                                     <p className="p-6 text-sm text-ink-soft">{t('dashboard.noClaims')}</p>
                                 ) : (
                                     <ul className="divide-y divide-line-soft">
-                                        {claims.map((claim) => (
+                                        {(claimsOpen ? claims : claims.slice(0, CLAIMS_PREVIEW)).map((claim) => (
                                             <li
                                                 key={claim.drop_id}
                                                 className={`flex items-center gap-3 ${cardRowTight}`}
@@ -478,12 +470,36 @@ export default function Dashboard({ status: initial }: Props) {
                                         ))}
                                     </ul>
                                 )}
+
+                                {claims.length > CLAIMS_PREVIEW ? (
+                                    <ShowMore
+                                        open={claimsOpen}
+                                        count={claims.length - CLAIMS_PREVIEW}
+                                        onToggle={() => setClaimsOpen(!claimsOpen)}
+                                    />
+                                ) : null}
                             </Card>
                         </Section>
                     </div>
                 </div>
             </div>
         </AppShell>
+    );
+}
+
+/** The control under a card that holds more rows than it draws. */
+function ShowMore({ open, count, onToggle }: { open: boolean; count: number; onToggle: () => void }) {
+    const t = useT();
+
+    return (
+        <button
+            type="button"
+            onClick={onToggle}
+            className={`flex w-full items-center justify-between gap-2 text-xs font-medium text-accent-ink ${cardFoot}`}
+        >
+            <span>{open ? t('dashboard.showLess') : t('dashboard.showMore', { count })}</span>
+            <Icon name={open ? 'chevronUp' : 'chevronDown'} className="size-3.5" />
+        </button>
     );
 }
 

@@ -2,22 +2,24 @@
 
 What changed in each release, in the words a person reads before upgrading. The release workflow prints the section for a tag as that release's notes, so a tag without a section here fails its build.
 
-## Unreleased
+## v0.6.0
 
-- The framework moves to v0.3.0. A refused cross-site write still answers `403`, and an unknown path now answers `404` for every method instead of running the page fallback, so a stray form post no longer reaches a page that never handled it.
-
+- The dashboard gives the drop in progress the room it needs. The claim counters close the campaign card, the channel list shows four channels with the rest one click away, and the known-games card is gone: the Games page already lists every game, and the block pushed the claims off a phone screen. The page is 1319px tall on a phone instead of 1995px.
+- The name of the channel being mined opens that channel's Twitch page in a new tab. A row that switches to another channel keeps its name as text and a `Switch` button of its own, so one place on the list never does two different things.
+- The recent claims fold the way the channels do, and both read one control and one pair of words.
+- A heartbeat and a claim read as how long ago they were, with the exact time in a title. A claim row shows the game under the reward instead of in a column that cut its name in half.
+- The minutes left above the campaign come from the drop being mined, not from a second sum over the list, so the number and the bar cannot disagree. A campaign with no drop running says nothing rather than `0m to watch`.
+- The log page keeps its toolbar to three short rows on a phone, and the clear button is its icon alone until there is room for the word. Four stacked controls used to take 400px before the first line of output.
+- Every control answers the pointer. Tailwind v4 stopped giving a button the pointer cursor and the interface had no rule of its own, so every pressable thing showed the arrow; a control that refuses a press still shows it.
+- A badge no longer makes its row a pixel taller than the one beside it, so the channels and the recent claims line up down the page.
+- Data has a face of its own. JetBrains Mono draws a count, a duration, a log line, an identifier and a slug; names, labels and prose stay in Instrument Sans.
 - Every page names itself in the tab, and the name follows the language switch. A bookmark, a history entry and a shared link used to read as a bare address.
 - The interface asks the server where each page lives. A path is written once, in the route file, instead of in every link and the command palette.
-- One client may call the JSON API 120 times a minute. The open tab polls it and a page load costs a handful of calls, so the limit is far above normal use and still bounds a loop left running in one tab. The log stream keeps its own long connection out of the count.
+- One client may call the JSON API 120 times a minute. The open tab polls it and a page load costs a handful of calls, so the limit is far above normal use and still bounds a loop left running in one tab. The log stream keeps its long connection out of the count.
 - A stop signal ends every mining loop before the process exits, so the log says why the miner stopped and Twitch sees the connection close instead of a client that went quiet.
 - A claim is stamped and counted by the application clock, so a test can move a day and the count follows.
+- The framework moves to v0.3.0. A refused cross-site write still answers `403`, and an unknown path now answers `404` for every method instead of running the page fallback, so a stray form post no longer reaches a page that never handled it.
 - The hourly `inspire` command is gone. It was the framework's sample command, and it wrote a quote into the log every hour.
-
-- The dashboard gives the drop in progress the room it needs. The claim counters moved into the campaign card, the channel list shows four channels with the rest one click away, and the known-games card is gone: the Games page already lists every game, and the block pushed the claims off a phone screen. The same page is 1319px tall on a phone instead of 1995px.
-- A channel row is its own switch button. A button inside every row took the width the channel name needed, so the name ended in an ellipsis on a phone.
-- The known-games list leaves the dashboard, with the seven messages only it named. Twitch's own games are in Games, which searches, ranks and excludes them.
-- A heartbeat and a claim read as how long ago they were, with the exact time in a title. A claim row shows the game under the reward instead of in a column that cut its name in half.
-- The minutes left above the campaign come from the drop being mined, not from a second sum over the list, so the number and the bar cannot disagree.
 
 ## v0.5.2
 

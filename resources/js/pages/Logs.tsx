@@ -183,8 +183,8 @@ export default function Logs({ entries: initial, account }: Props) {
                             <CopyButton
                                 text={copyText}
                                 label={t('logs.copy')}
-                                copiedLabel={t('logs.copied')}
-                                failedLabel={t('logs.copyFailed')}
+                                copiedLabel={t('common.copied')}
+                                failedLabel={t('common.copyFailed')}
                                 title={t('logs.copy')}
                                 disabled={visible.length === 0}
                                 hideLabelOnPhone

@@ -292,8 +292,8 @@ export default function AccessPanel() {
                                 <CopyButton
                                     text={token.text ?? ''}
                                     label={t('access.copy')}
-                                    copiedLabel={t('access.copied')}
-                                    failedLabel={t('access.copyFailed')}
+                                    copiedLabel={t('common.copied')}
+                                    failedLabel={t('common.copyFailed')}
                                     title={t('access.copy')}
                                     className="px-2.5 py-1.5 text-xs whitespace-nowrap"
                                 />
@@ -301,8 +301,8 @@ export default function AccessPanel() {
                                 <CopyButton
                                     text={`${window.location.origin}/access?token=${token.text ?? ''}`}
                                     label={t('access.copyLink')}
-                                    copiedLabel={t('access.copied')}
-                                    failedLabel={t('access.copyFailed')}
+                                    copiedLabel={t('common.copied')}
+                                    failedLabel={t('common.copyFailed')}
                                     title={t('access.copyLinkHint')}
                                     icon="externalLink"
                                     className="px-2.5 py-1.5 text-xs whitespace-nowrap"

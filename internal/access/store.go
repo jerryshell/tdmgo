@@ -62,23 +62,45 @@ func PurgeUnreadable(ctx context.Context) (int, bool) {
 
 	for _, token := range tokens {
 		if token.Sealed == nil || *token.Sealed == "" {
-			return revokeAll(ctx, len(tokens))
+			return revokeAll(ctx)
 		}
 
 		if _, err := crypt.DecryptString(ctx, *token.Sealed); err != nil {
-			return revokeAll(ctx, len(tokens))
+			return revokeAll(ctx)
 		}
 	}
 
 	return 0, false
 }
 
-func revokeAll(ctx context.Context, count int) (int, bool) {
-	if _, err := db.Exec(ctx, "delete from access_tokens"); err != nil {
+func revokeAll(ctx context.Context) (int, bool) {
+	deleted, err := deleteAllTokens(ctx)
+	if err != nil {
 		return 0, false
 	}
 
-	return count, true
+	return int(deleted), true
+}
+
+// Reset deletes every token, so the miner is open to anyone who can reach it
+// again. It is the way back in when no copy of a token's text is left: the
+// guard reads the table on every request, so nothing has to restart.
+func Reset(ctx context.Context) (int, error) {
+	deleted, err := deleteAllTokens(ctx)
+
+	return int(deleted), err
+}
+
+// deleteAllTokens removes every token row and reports how many it removed. One
+// statement opens the miner, so the startup purge and the reset command use it
+// and cannot disagree about what a reset leaves behind.
+func deleteAllTokens(ctx context.Context) (int64, error) {
+	result, err := db.Exec(ctx, "delete from access_tokens")
+	if err != nil {
+		return 0, err
+	}
+
+	return result.RowsAffected()
 }
 
 // Texts returns each token's text, by ID.

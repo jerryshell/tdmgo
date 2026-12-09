@@ -321,3 +321,35 @@ func TestARejectedTokenIsRefusedAndLogged(t *testing.T) {
 		t.Fatal("the refusal left no access denied line in the system stream")
 	}
 }
+
+// TestTheResetCommandOpensTheMinerAgain guards the way back in when every
+// copy of a token's text is lost. Deleting the tokens opens the miner to
+// anyone who can reach it, the command says how many it deleted, and the guard
+// reads the table on each request, so no restart stands between the command
+// and the open miner.
+func TestTheResetCommandOpensTheMinerAgain(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+
+	_, plain, err := access.Issue(ctx, "lost", models.RoleAdmin)
+	if err != nil {
+		t.Fatalf("Issue() error = %v", err)
+	}
+
+	client.WithToken(plain).GetJSON("/api/status").AssertOK()
+	client.GetJSON("/api/status").AssertUnauthorized()
+
+	output := client.Command("access:reset").AssertSuccessful().Stdout
+
+	if !strings.Contains(output, "Deleted 1 access token") {
+		t.Errorf("the command does not report the count it deleted:\n%s", output)
+	}
+
+	if !strings.Contains(output, "open") {
+		t.Errorf("the command does not say the miner is open again:\n%s", output)
+	}
+
+	// No restart: the next request reads the empty table and is let in.
+	client.GetJSON("/api/status").AssertOK()
+	client.Get("/").AssertOK()
+}

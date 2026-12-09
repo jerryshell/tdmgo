@@ -206,6 +206,16 @@ A token starts with `tdmgo_admin_` or `tdmgo_guest_`, so the role shows at a gla
 
 Anyone without a valid token gets 401 on `/api/*` and a redirect to `/access`. A guest sending a change gets 403.
 
+### Lost the token text
+
+When no copy of a token's text is left, the way back in is on the machine itself:
+
+```bash
+./tdmgo access:reset
+```
+
+It deletes every token and prints how many. From that moment the miner is open to anyone who can reach it, and no restart is needed: the guard reads the token table on every request. Create a new token at once under Settings, then Access, and it becomes the admin token. The command is a door, not a lock, so keep it to people who may already run anything on the host.
+
 ### fail2ban
 
 The miner writes one line per refusal to its log, and the log is what fail2ban reads:

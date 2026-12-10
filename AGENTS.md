@@ -199,9 +199,11 @@ Each rule in "How the miner works" has a test. This list maps a rule to the test
 - Rule 4, the beat fills a stall and never doubles a normal beat: `TestTheBeatOnlyFillsAGap`, `TestAStoppedMinerSendsNoHeartbeat`.
 - Rule 4, a channel that stops reporting drops is left: `TestProgressMissesClearTheWatchAfterTenSilentBeats`.
 - Rule 4, a refresh that picks the same channel does not restart its silent streak: `TestARefreshDoesNotForgetASilentChannel`.
+- Rule 4, a manual switch and the mining loop write the silent streak under one lock: `TestAManualSwitchAndTheMiningLoopDoNotRaceTheStreak`.
 - Rule 6b, a channel left for silence is skipped while another channel can earn: `TestTheTrackedPickLeavesOutASilentChannel`, `TestTheDirectoryScanLeavesOutASilentChannel`.
 - Rule 5, a claim needs an issued ID and happens once: `TestClaimFinishedIgnoresDropsWithoutClaimID`, `TestClaimFinishedClaimsEachDropOnce`.
 - Rule 5, a grant is counted once: `TestGrantedDropsAreCountedOnceAfterTheBaseline`, `TestGrantedDropsDoNotRepeatADropTheEngineClaimed`.
+- Rule 5, a claim that finishes a campaign keeps mining: `TestAClaimOnTheLastDropKeepsMining`, `TestAClaimOnACampaignWithDropsLeftKeepsIt`.
 - Rule 7, the two request rates and the client's ceilings: `TestTheClientKeepsTwitchUnderItsTwoRates`, `TestLimiterSpacesOneCallPerInterval`.
 - Rule 8, backoff growth and early exit on stop: `TestFailureBackoffGrowsAndStopsAtFiveMinutes`, `TestABackoffWaitEndsWhenTheMinerStops`.
 - Rule 9, `Start` covers every account and one account stops alone: `TestStartCoversEveryAccount`.

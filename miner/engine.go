@@ -208,7 +208,10 @@ type Engine struct {
 	claimedIDs map[string]bool
 	// previousClaimed holds the claim state seen at the last refresh.
 	previousClaimed map[string]bool
-	progressMisses  int
+	// progressMisses counts the beats the watched channel reported no drop
+	// for. The mining loop writes it, and a manual switch from a handler clears
+	// it, so e.mu guards it.
+	progressMisses int
 	// silentUntil holds the channel IDs left for not reporting a drop, and the
 	// moment each one becomes a candidate again.
 	silentUntil   map[string]time.Time
@@ -1901,7 +1904,7 @@ func (e *Engine) WatchChannel(id string) error {
 		e.channel = &channel
 		e.campaign = &selected
 		e.drop = &drop
-		e.progressMisses = 0
+		e.clearProgressMissesLocked()
 		e.switchRequested = false
 		e.manualCampaign = selected.ID
 		e.mu.Unlock()
@@ -2004,12 +2007,81 @@ func (e *Engine) markClaimedInInventory(dropID string) {
 
 			if e.drop != nil && e.drop.ID == dropID {
 				e.drop = nil
-				e.campaign = nil
+				e.rechooseAfterClaimLocked(time.Now())
 			}
 
 			return
 		}
 	}
+}
+
+// rechooseAfterClaim replaces the campaign a websocket claim took the last
+// earnable drop from with the best campaign the ranking still offers, so a
+// claim does not leave the miner with nothing to mine. The campaign it reads is
+// the inventory's copy: the claim just rewrote that one, and the copy the engine
+// holds still says the drop is earnable. e.mu is held.
+func (e *Engine) rechooseAfterClaimLocked(now time.Time) {
+	if e.campaign == nil {
+		return
+	}
+
+	finished := e.campaign.ID
+
+	held, ok := e.inventoryCampaignLocked(finished)
+	if !ok {
+		return
+	}
+
+	if drop, ok := held.EarnableDrop(now); ok {
+		selected := held
+
+		e.campaign = &selected
+		e.drop = &drop
+
+		return
+	}
+
+	e.drop = nil
+
+	for _, ranked := range e.ranked {
+		if ranked.ID == finished {
+			continue
+		}
+
+		campaign, ok := e.inventoryCampaignLocked(ranked.ID)
+		if !ok {
+			continue
+		}
+
+		if drop, ok := campaign.EarnableDrop(now); ok {
+			selected := campaign
+
+			e.campaign = &selected
+			e.drop = &drop
+
+			e.log.Info("the claim finished %s, moving to %s (%s)",
+				finished, campaign.Name, campaign.Game.Name)
+
+			return
+		}
+	}
+
+	// Nothing else can be earned, so the loop's own check idles until the next
+	// refresh picks up whatever Twitch reports then.
+	e.campaign = nil
+}
+
+// inventoryCampaignLocked returns the inventory's copy of a campaign, which is
+// the one the engine rewrites when a claim or a beat changes a drop. e.mu is
+// held.
+func (e *Engine) inventoryCampaignLocked(id string) (Campaign, bool) {
+	for _, campaign := range e.campaigns {
+		if campaign.ID == id {
+			return campaign, true
+		}
+	}
+
+	return Campaign{}, false
 }
 
 // markClaimedLocked reserves a drop ID while e.mu is held.
@@ -2557,7 +2629,7 @@ func (e *Engine) switchChannel(channel Channel, campaign Campaign, drop *Drop) {
 	// a refresh picks it again every minute or so and a reset there would keep
 	// the leave rule out of reach.
 	if e.channel == nil || e.channel.ID != channel.ID {
-		e.progressMisses = 0
+		e.clearProgressMissesLocked()
 	}
 	e.channel = &channel
 	e.campaign = &campaign
@@ -2803,25 +2875,38 @@ const (
 	silentLeaveCooldown = 10 * time.Minute
 )
 
+// clearProgressMissesLocked starts a clean silent-beat streak. e.mu is held.
+func (e *Engine) clearProgressMissesLocked() {
+	e.progressMisses = 0
+}
+
 // noteProgress records whether Twitch reported a drop for the watched channel.
 // A silent streak means the channel no longer earns this campaign, so the
 // caller should pick another one.
 func (e *Engine) noteProgress(channel Channel, ok bool) bool {
+	e.mu.Lock()
 	if ok {
 		e.progressMisses = 0
+		e.mu.Unlock()
 
 		return false
 	}
 
 	e.progressMisses++
-	if e.progressMisses == progressWarnMisses {
-		e.log.Warn("Twitch has not reported a drop for %s over %d beats; it may not be counting watch time right now, holding the channel", channel.DisplayName, e.progressMisses)
+	misses := e.progressMisses
+	e.mu.Unlock()
+
+	if misses == progressWarnMisses {
+		e.log.Warn("Twitch has not reported a drop for %s over %d beats; it may not be counting watch time right now, holding the channel", channel.DisplayName, misses)
 	}
-	if e.progressMisses < progressLeaveMisses {
+
+	if misses < progressLeaveMisses {
 		return false
 	}
 
+	e.mu.Lock()
 	e.progressMisses = 0
+	e.mu.Unlock()
 
 	// The streak is over, so the channel stays out of the picks for a while
 	// instead of being chosen again on the next beat.

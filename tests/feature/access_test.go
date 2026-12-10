@@ -2,14 +2,16 @@ package feature_test
 
 import (
 	"encoding/json"
-	"go.laravel.com/webtest"
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"go.laravel.com/db"
+	"go.laravel.com/laraveltest"
+	"go.laravel.com/webtest"
 
 	"app/internal/access"
 	"app/miner"
@@ -352,4 +354,77 @@ func TestTheResetCommandOpensTheMinerAgain(t *testing.T) {
 	// No restart: the next request reads the empty table and is let in.
 	client.GetJSON("/api/status").AssertOK()
 	client.Get("/").AssertOK()
+}
+
+// TestTwoTokensCreatedAtOnceMakeOneFirst guards the bootstrap. A creation
+// decided "this is the first token" from a read of its own, so two creations on
+// an open miner were both the first: both were forced to admin, both were told
+// they had closed an open miner, and the caller that asked for a guest token
+// was handed an admin one.
+func TestTwoTokensCreatedAtOnceMakeOneFirst(t *testing.T) {
+	client := tests.New(t)
+
+	for round := range 15 {
+		firsts := make([]bool, 2)
+		texts := make([]string, 2)
+
+		var wg sync.WaitGroup
+
+		wg.Add(2)
+
+		for index := range 2 {
+			go func() {
+				defer wg.Done()
+
+				_, texts[index], firsts[index], _ = access.IssueFirst(
+					db.Concurrent(client.Context()), "at once", models.RoleGuest)
+			}()
+		}
+
+		wg.Wait()
+
+		bootstraps := 0
+
+		for _, first := range firsts {
+			if first {
+				bootstraps++
+			}
+		}
+
+		if bootstraps != 1 {
+			t.Fatalf("round %d: %d of 2 creations were answered as the first token, want 1", round, bootstraps)
+		}
+
+		// The one that was not first gets the role it asked for, not admin.
+		for index, first := range firsts {
+			if !first && !strings.HasPrefix(texts[index], "tdmgo_guest_") {
+				t.Fatalf("round %d: creation %d asked for a guest token and got %q", round, index, texts[index])
+			}
+		}
+
+		for _, token := range accessTokens(t, client) {
+			if err := access.Revoke(client.Context(), token); err != nil {
+				t.Fatalf("round %d: Revoke(%d) error = %v", round, token, err)
+			}
+		}
+	}
+}
+
+// accessTokens returns the stored token IDs, so a round starts from an open
+// miner again.
+func accessTokens(t *testing.T, client *laraveltest.Client) []int64 {
+	t.Helper()
+
+	tokens, err := access.List(client.Context())
+	if err != nil {
+		t.Fatalf("List() error = %v", err)
+	}
+
+	ids := make([]int64, 0, len(tokens))
+
+	for _, token := range tokens {
+		ids = append(ids, token.ID)
+	}
+
+	return ids
 }

@@ -68,6 +68,15 @@ type Service struct {
 	deviceIDs map[int64]string
 	deviceMu  sync.Mutex
 
+	// settingsMu keeps a settings read, change and write in one piece, so two
+	// partial saves at once cannot overwrite each other's field. It stays out
+	// of s.mu: reloadEveryEngine takes that one while this is held.
+	settingsMu sync.Mutex
+
+	// accountsMu keeps the account list's default flag decided once, so a
+	// create and a delete that overlap cannot leave two defaults or none.
+	accountsMu sync.Mutex
+
 	// loginClient builds a client for a token; tests replace it.
 	loginClient func(token, deviceID string) *miner.Client
 
@@ -375,11 +384,42 @@ func (s *Service) Settings(ctx context.Context, accountID int64) (miner.Settings
 	return s.loadSettings(ctx, accountID), nil
 }
 
-// UpdateSettings stores the account's settings and hands them to its engine.
-// A shared setting goes to the global bucket and reaches every account.
+// UpdateSettings stores the account's settings as they are.
 func (s *Service) UpdateSettings(ctx context.Context, accountID int64, settings miner.Settings) error {
+	_, err := s.PatchSettings(ctx, accountID, func(current *miner.Settings) {
+		*current = settings
+	})
+
+	return err
+}
+
+// PatchSettings changes the account's settings and stores the result, and
+// reports what it stored.
+//
+// The read, the change and the write run under one lock. A caller that read the
+// settings itself, changed the field it owns and wrote them all back would
+// revert every field another caller changed in between, and that is a real
+// sequence: the interface saves the language from any page, so a settings page
+// saving a slider at the same moment lost the language, and two open tabs lost
+// whichever field was written first.
+func (s *Service) PatchSettings(ctx context.Context, accountID int64, change func(*miner.Settings)) (miner.Settings, error) {
+	s.settingsMu.Lock()
+	defer s.settingsMu.Unlock()
+
+	settings := s.loadSettings(ctx, accountID)
+	change(&settings)
 	settings = settings.Normalize()
 
+	if err := s.writeSettings(ctx, accountID, settings); err != nil {
+		return miner.Settings{}, err
+	}
+
+	return settings, nil
+}
+
+// writeSettings stores every settings row and hands the result to the engine.
+// A shared setting goes to the global bucket and reaches every account.
+func (s *Service) writeSettings(ctx context.Context, accountID int64, settings miner.Settings) error {
 	values := map[string]any{
 		keyPriorityMode: settings.PriorityMode,
 		keyPriority:     settings.Priority,

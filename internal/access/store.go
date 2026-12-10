@@ -3,6 +3,7 @@ package access
 import (
 	"context"
 	"fmt"
+	"sync"
 	"time"
 
 	"go.laravel.com/crypt"
@@ -11,6 +12,32 @@ import (
 
 	"app/models"
 )
+
+// issueMu holds the first-token decision and the insert that follows it in one
+// piece. Decided from a read of its own, two creations at once were both the
+// first token, so both were forced to admin and the one that asked for a guest
+// token was handed an admin one.
+var issueMu sync.Mutex
+
+// IssueFirst mints a token and reports whether it is the first one. The first
+// token is forced to admin and the caller signs its creator in, so the person
+// who turns access on is not the first one locked out.
+//
+// The decision and the insert are under one lock: only one caller can be told
+// it closed an open miner.
+func IssueFirst(ctx context.Context, name, role string) (models.AccessToken, string, bool, error) {
+	issueMu.Lock()
+	defer issueMu.Unlock()
+
+	first := !Any(ctx)
+	if first {
+		role = models.RoleAdmin
+	}
+
+	token, plain, err := Issue(ctx, name, role)
+
+	return token, plain, first, err
+}
 
 // Issue stores a new token under a name and returns its text. The text is kept
 // encrypted so an administrator can read it again; the digest stays what a

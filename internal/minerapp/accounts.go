@@ -67,7 +67,15 @@ func (s *Service) AccountExists(ctx context.Context, accountID int64) (bool, err
 // CreateAccount adds an account. It mines nothing until it is signed in. The
 // first account added while no default exists takes the flag, so the interface
 // has an account to open after the last deletion.
+//
+// The read of the flag and the insert are one piece, held with DeleteAccount's
+// own: decided from a read of their own, two creates at once were both the
+// first account, and a create beside the deletion of the last account made an
+// account no page could open.
 func (s *Service) CreateAccount(ctx context.Context, name string) (models.Account, error) {
+	s.accountsMu.Lock()
+	defer s.accountsMu.Unlock()
+
 	account := models.Account{Name: name}
 
 	if _, err := s.DefaultAccountID(ctx); errors.Is(err, ErrNoAccount) {
@@ -143,6 +151,12 @@ func (s *Service) DeleteAccount(ctx context.Context, accountID int64) error {
 
 	s.events.Info("account %d (%s) deleted", account.ID, account.Name)
 
+	// The rows go and the default flag is settled in one piece, so a create
+	// that runs beside this one sees either the account before the delete or
+	// the list after it, never a list with no default.
+	s.accountsMu.Lock()
+	defer s.accountsMu.Unlock()
+
 	err = db.Transaction(ctx, func(ctx context.Context) error {
 		for _, table := range []string{"settings", "claims", "account_tokens"} {
 			if _, err := db.Exec(ctx, "delete from "+table+" where account_id = ?", accountID); err != nil {
@@ -154,7 +168,7 @@ func (s *Service) DeleteAccount(ctx context.Context, accountID int64) error {
 			return err
 		}
 
-		return s.promoteOldestAccount(ctx, account)
+		return s.ensureDefaultLocked(ctx)
 	})
 	if err != nil {
 		s.events.Warn("account %d deletion failed: %s", accountID, err.Error())
@@ -167,11 +181,19 @@ func (s *Service) DeleteAccount(ctx context.Context, accountID int64) error {
 	return nil
 }
 
-// promoteOldestAccount hands the default flag to the oldest remaining account
-// when the deleted one held it.
-func (s *Service) promoteOldestAccount(ctx context.Context, deleted models.Account) error {
-	if !deleted.IsDefault {
+// ensureDefaultLocked hands the default flag to the oldest account whenever no
+// account holds it, so the interface always has one account to open while
+// accounts exist. It runs after a deletion, and it repairs an install that an
+// older version left with accounts and no default. The caller holds accountsMu
+// and the database transaction.
+func (s *Service) ensureDefaultLocked(ctx context.Context) error {
+	_, err := s.DefaultAccountID(ctx)
+	if err == nil {
 		return nil
+	}
+
+	if !errors.Is(err, ErrNoAccount) {
+		return err
 	}
 
 	next, err := model.Query[models.Account]().OrderBy("id").First(ctx)

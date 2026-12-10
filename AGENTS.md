@@ -216,6 +216,8 @@ Each rule in "How the miner works" has a test. This list maps a rule to the test
 - Rule 9, a shared setting reaches every account and a per-account setting does not: `TestSharedSettingsReachEveryAccount`, `TestASharedSaveLeavesNoAccountCopy`.
 - Rule 9, the default account can be renamed, and deleting it promotes the oldest remaining account: `TestAccountsCanBeCreatedRenamedAndDeleted`, `TestDeletingTheDefaultAccountPromotesTheOldestRemaining`.
 - Rule 9, zero accounts is a valid state, and the first new account becomes the default: `TestEveryAccountCanBeDeleted`, `TestStartOverZeroAccountsIsQuiet`.
+- Rule 9, two saves of one settings page at once keep every field each named: `TestTwoPartialSettingsSavesLoseNoField`.
+- Rule 9, one account holds the default flag while a create and a delete overlap: `TestTwoAccountsCreatedAtOnceLeaveOneDefault`, `TestAnAccountCreatedWhileTheLastIsDeletedKeepsADefault`.
 - Rule 9, a token is stored once per account, never serialized, and logout clears the row: `TestTokensLiveInTheDatabaseAndNeverOnTheAccountJSON`, `TestLogoutClearsTheStoredToken`.
 - Rule 9, every account has its own device ID, and the install-wide row an older version kept is dropped: `TestEachAccountGetsItsOwnDeviceID`, `TestTheDeviceIDMigrationDropsTheSharedRow`.
 - Rule 9, deleting an account revokes its token at Twitch first, and still deletes it when the revoke fails: `TestDeletingAnAccountRevokesItsToken`, `TestADeleteStillRemovesTheAccountWhenTwitchRefusesTheRevoke`.
@@ -240,7 +242,7 @@ Each rule in "How the miner works" has a test. This list maps a rule to the test
 
 - Account CRUD and the default promotion log into the system stream: `TestAccountLifecycleLogsTheSystemStream`.
 - Rule 10, the miner is open until a token exists: `TestAccessIsOpenUntilATokenExists`.
-- Rule 10, the first token is admin and signs its creator in: `TestTheFirstTokenIsAdminAndSignsIn`.
+- Rule 10, the first token is admin and signs its creator in: `TestTheFirstTokenIsAdminAndSignsIn`, `TestTwoTokensCreatedAtOnceMakeOneFirst`.
 - Rule 10, a guest reads and cannot write: `TestAGuestReadsAndCannotWrite`.
 - Rule 10, a refusal answers 401 and logs a line fail2ban can read: `TestARejectedTokenIsRefusedAndLogged`.
 - Rule 10, a token can be renamed without disturbing its text: `TestATokenCanBeRenamed`.

@@ -1,8 +1,16 @@
 package feature_test
 
 import (
+	"fmt"
 	"net/http"
+	"reflect"
+	"sync"
 	"testing"
+
+	"go.laravel.com/db"
+
+	"app/miner"
+	"app/services"
 
 	"app/tests"
 )
@@ -100,5 +108,68 @@ func TestAPartialSettingsBodyKeepsTheOtherFields(t *testing.T) {
 		"available_drops_check": true,
 	} {
 		response.AssertJSONPath(path, want)
+	}
+}
+
+// TestTwoPartialSettingsSavesLoseNoField guards the merge a partial body gets.
+// A save names one field and the app writes every field back, so a save that
+// read the settings before another one wrote carries the other one's stale
+// copy: whichever field it did not name reverts. The interface reaches this on
+// its own, because every page saves the language it was switched to, so a
+// settings slider saved at that moment used to lose the language.
+//
+// The two saves run through the service rather than two requests: a feature
+// test wraps its database in one transaction, and concurrent requests on it
+// fight over that transaction's savepoints rather than testing the app. A
+// goroutine of the test's own takes db.Concurrent for it, as the framework asks.
+func TestTwoPartialSettingsSavesLoseNoField(t *testing.T) {
+	client := tests.New(t)
+	service := services.From(client.Context()).Miner
+	account := defaultAccountID(t, client)
+
+	for round := range 15 {
+		priority := fmt.Sprintf("Game %d", round)
+		exclude := fmt.Sprintf("Excluded %d", round)
+
+		var wg sync.WaitGroup
+
+		wg.Add(2)
+
+		go func() {
+			defer wg.Done()
+
+			_, err := service.PatchSettings(db.Concurrent(client.Context()), account, func(settings *miner.Settings) {
+				settings.Priority = []string{priority}
+			})
+			if err != nil {
+				t.Errorf("round %d: PatchSettings(priority) error = %v", round, err)
+			}
+		}()
+
+		go func() {
+			defer wg.Done()
+
+			_, err := service.PatchSettings(db.Concurrent(client.Context()), account, func(settings *miner.Settings) {
+				settings.Exclude = []string{exclude}
+			})
+			if err != nil {
+				t.Errorf("round %d: PatchSettings(exclude) error = %v", round, err)
+			}
+		}()
+
+		wg.Wait()
+
+		stored, err := service.Settings(client.Context(), account)
+		if err != nil {
+			t.Fatalf("round %d: Settings() error = %v", round, err)
+		}
+
+		if !reflect.DeepEqual(stored.Priority, []string{priority}) {
+			t.Fatalf("round %d: priority = %v, want [%s]: the save that wrote it was reverted", round, stored.Priority, priority)
+		}
+
+		if !reflect.DeepEqual(stored.Exclude, []string{exclude}) {
+			t.Fatalf("round %d: exclude = %v, want [%s]: the save that wrote it was reverted", round, stored.Exclude, exclude)
+		}
 	}
 }

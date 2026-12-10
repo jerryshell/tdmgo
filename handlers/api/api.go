@@ -491,58 +491,57 @@ func UpdateSettings(r *web.Request) *web.Response {
 	}
 
 	// A partial body overrides only the keys it names. Without this, a client
-	// that sends one field would reset every other setting to its default.
-	settings, err := services.From(r).Miner.Settings(r, id)
+	// that sends one field would reset every other setting to its default. The
+	// merge happens inside PatchSettings, together with the read it applies to
+	// and the write that follows, so a save at the same moment cannot lose a
+	// field to this one.
+	settings, err := services.From(r).Miner.PatchSettings(r, id, func(settings *miner.Settings) {
+		if value, ok := form.PriorityMode.Get(); ok && value != nil {
+			settings.PriorityMode = *value
+		}
+
+		if value, ok := form.Priority.Get(); ok {
+			settings.Priority = clean(value)
+		}
+
+		if value, ok := form.Exclude.Get(); ok {
+			settings.Exclude = clean(value)
+		}
+
+		if value, ok := form.BadgesEmotes.Get(); ok {
+			settings.EnableBadgesEmotes = value
+		}
+
+		if value, ok := form.DropsCheck.Get(); ok {
+			settings.AvailableDropsCheck = value
+		}
+
+		if value, ok := form.ConnectionQuality.Get(); ok {
+			settings.ConnectionQuality = value
+		}
+
+		if value, ok := form.RefreshInterval.Get(); ok {
+			settings.RefreshInterval = value
+		}
+
+		// A null proxy clears it; a missing one keeps what the account had.
+		if value, ok := form.Proxy.Get(); ok {
+			settings.Proxy = ""
+
+			if value != nil {
+				settings.Proxy = *value
+			}
+		}
+
+		if value, ok := form.Language.Get(); ok && value != nil {
+			settings.Language = *value
+		}
+	})
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	if value, ok := form.PriorityMode.Get(); ok && value != nil {
-		settings.PriorityMode = *value
-	}
-
-	if value, ok := form.Priority.Get(); ok {
-		settings.Priority = clean(value)
-	}
-
-	if value, ok := form.Exclude.Get(); ok {
-		settings.Exclude = clean(value)
-	}
-
-	if value, ok := form.BadgesEmotes.Get(); ok {
-		settings.EnableBadgesEmotes = value
-	}
-
-	if value, ok := form.DropsCheck.Get(); ok {
-		settings.AvailableDropsCheck = value
-	}
-
-	if value, ok := form.ConnectionQuality.Get(); ok {
-		settings.ConnectionQuality = value
-	}
-
-	if value, ok := form.RefreshInterval.Get(); ok {
-		settings.RefreshInterval = value
-	}
-
-	// A null proxy clears it; a missing one keeps what the account had.
-	if value, ok := form.Proxy.Get(); ok {
-		settings.Proxy = ""
-
-		if value != nil {
-			settings.Proxy = *value
-		}
-	}
-
-	if value, ok := form.Language.Get(); ok && value != nil {
-		settings.Language = *value
-	}
-
-	if err := services.From(r).Miner.UpdateSettings(r, id, settings); err != nil {
-		return web.Fail(err)
-	}
-
-	return web.JSON(settings.Normalize())
+	return web.JSON(settings)
 }
 
 // Start resumes mining.

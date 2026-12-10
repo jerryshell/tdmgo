@@ -518,3 +518,142 @@ func TestADeleteStillRemovesTheAccountWhenTwitchRefusesTheRevoke(t *testing.T) {
 		t.Fatalf("the token row survived a delete: ok = %v, err = %v", ok, err)
 	}
 }
+
+// accountsOf returns the stored accounts, oldest first.
+func accountsOf(t *testing.T, client *laraveltest.Client) []models.Account {
+	t.Helper()
+
+	accounts, err := services.From(client.Context()).Miner.Accounts(client.Context())
+	if err != nil {
+		t.Fatalf("Accounts() error = %v", err)
+	}
+
+	return accounts
+}
+
+// deleteEveryAccount leaves the zero-account state, which the interface allows.
+func deleteEveryAccount(t *testing.T, client *laraveltest.Client) {
+	t.Helper()
+
+	service := services.From(client.Context())
+
+	for _, account := range accountsOf(t, client) {
+		if err := service.Miner.DeleteAccount(client.Context(), account.ID); err != nil {
+			t.Fatalf("DeleteAccount(%d) error = %v", account.ID, err)
+		}
+	}
+}
+
+// defaults counts the accounts that carry the default flag.
+func defaults(accounts []models.Account) int {
+	flagged := 0
+
+	for _, account := range accounts {
+		if account.IsDefault {
+			flagged++
+		}
+	}
+
+	return flagged
+}
+
+// TestTwoAccountsCreatedAtOnceLeaveOneDefault guards the flag a create decides
+// for itself. Two creates on an install with no account both read an empty
+// list, so both took the flag: the account list then marked two accounts as the
+// one the interface opens, and deleting one of them left the other unnamed.
+func TestTwoAccountsCreatedAtOnceLeaveOneDefault(t *testing.T) {
+	client := tests.New(t)
+	service := services.From(client.Context()).Miner
+
+	for round := range 10 {
+		deleteEveryAccount(t, client)
+
+		var wg sync.WaitGroup
+
+		wg.Add(2)
+
+		errs := make([]error, 2)
+
+		for index, name := range []string{"First", "Second"} {
+			go func() {
+				defer wg.Done()
+
+				_, errs[index] = service.CreateAccount(db.Concurrent(client.Context()), name)
+			}()
+		}
+
+		wg.Wait()
+
+		for index, err := range errs {
+			if err != nil {
+				t.Fatalf("round %d: create %d error = %v", round, index, err)
+			}
+		}
+
+		accounts := accountsOf(t, client)
+
+		if got := defaults(accounts); got != 1 {
+			t.Fatalf("round %d: %d of %d accounts carry the default flag: %+v", round, got, len(accounts), accounts)
+		}
+	}
+}
+
+// TestAnAccountCreatedWhileTheLastIsDeletedKeepsADefault guards the other half:
+// a create reads the flag while a delete takes the account that held it, so an
+// account was created holding nothing and the list had no default at all. Every
+// page then redirected to /accounts and every account call answered 404, so the
+// install was unusable until one more account was added.
+func TestAnAccountCreatedWhileTheLastIsDeletedKeepsADefault(t *testing.T) {
+	client := tests.New(t)
+	service := services.From(client.Context()).Miner
+
+	for round := range 10 {
+		deleteEveryAccount(t, client)
+
+		holder, err := service.CreateAccount(client.Context(), "Holder")
+		if err != nil {
+			t.Fatalf("round %d: CreateAccount(Holder) error = %v", round, err)
+		}
+
+		var wg sync.WaitGroup
+
+		wg.Add(2)
+
+		var created error
+		var deleted error
+
+		go func() {
+			defer wg.Done()
+
+			_, created = service.CreateAccount(db.Concurrent(client.Context()), "Fresh")
+		}()
+
+		go func() {
+			defer wg.Done()
+
+			deleted = service.DeleteAccount(db.Concurrent(client.Context()), holder.ID)
+		}()
+
+		wg.Wait()
+
+		if created != nil {
+			t.Fatalf("round %d: CreateAccount(Fresh) error = %v", round, created)
+		}
+
+		if deleted != nil {
+			t.Fatalf("round %d: DeleteAccount(%d) error = %v", round, holder.ID, deleted)
+		}
+
+		accounts := accountsOf(t, client)
+
+		if len(accounts) == 0 {
+			// Deleting the only account is a valid state, and a create that
+			// landed beside it may hold it. Nothing to open, nothing to check.
+			continue
+		}
+
+		if got := defaults(accounts); got != 1 {
+			t.Fatalf("round %d: %d of %d accounts carry the default flag: %+v", round, got, len(accounts), accounts)
+		}
+	}
+}

@@ -51,17 +51,13 @@ func StoreToken(r *web.Request) *web.Response {
 
 	// The first token closes the miner, so it has to be an admin token and it
 	// signs its creator in. Otherwise the person who turns access on is the
-	// first one locked out.
+	// first one locked out. IssueFirst decides that together with the insert,
+	// so two creations at once cannot both be the first.
 	//
 	// Anyone may create it, because the miner ships open and a first-run prompt
 	// is not a lock: the log names the address that did, and deleting the row
 	// opens the miner again.
-	bootstrap := !access.Any(r)
-	if bootstrap {
-		form.Role = models.RoleAdmin
-	}
-
-	token, plain, err := access.Issue(r, form.Name, form.Role)
+	token, plain, bootstrap, err := access.IssueFirst(r, form.Name, form.Role)
 	if err != nil {
 		return web.Fail(err)
 	}

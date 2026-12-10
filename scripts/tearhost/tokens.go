@@ -165,6 +165,54 @@ func (t *tokensTest) liveBearer(bearer string) bool {
 	return false
 }
 
+// apiBudget is the app's own allowance: one client address may call the JSON API
+// 120 times a minute. A trial must stay under it, because a 429 would hide the
+// answer this model asked for.
+const apiBudget = 120
+
+// probeTokens names the tokens a check reads with: the newest live token of
+// each role and the newest revoked one. Probing every token the trial ever
+// minted would spend the API allowance and answer 429 instead.
+func (t *tokensTest) probeTokens() []issued {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	var admin, guest, revoked *issued
+
+	for index, token := range t.ref.Tokens {
+		candidate := &t.ref.Tokens[index]
+
+		switch {
+		case !token.Live:
+			revoked = candidate
+		case token.Role == "admin":
+			admin = candidate
+		default:
+			guest = candidate
+		}
+	}
+
+	out := []issued{}
+
+	for _, token := range []*issued{admin, guest, revoked} {
+		if token != nil {
+			out = append(out, *token)
+		}
+	}
+
+	return out
+}
+
+// overBudget reports the answer that says the trial asked too often, so a
+// failure is never reported as a rule the app broke.
+func overBudget(reply *reply, status int, what string) *reply {
+	if status != http.StatusTooManyRequests {
+		return reply
+	}
+
+	return reply.failed("api-budget", "the trial spent the API allowance: %s answered 429", what)
+}
+
 // gone reports whether the answer refuses an unknown caller whose token a step
 // just revoked. A round may revoke the token a call was made with, and that 401
 // says nothing about who the caller was.
@@ -286,6 +334,10 @@ func (t *tokensTest) write(id uint64, want tokenAction, bearer string) *reply {
 
 	res := t.app.do(call)
 	reply := newReply(id).withResult(answer{Status: res.Status, Body: publicBody(res.Body)}).withState(t.state())
+
+	if over := overBudget(reply, res.Status, want.Target); over != reply {
+		return over
+	}
 
 	switch want.As {
 	case "guest":
@@ -489,8 +541,12 @@ func (t *tokensTest) check(id uint64) *reply {
 
 	reply := newReply(id).withState(want)
 
-	for _, token := range want.Tokens {
+	for _, token := range t.probeTokens() {
 		res := t.app.do(call{Method: http.MethodGet, Path: "/api/settings", Bearer: token.text})
+
+		if res.Status == http.StatusTooManyRequests {
+			return reply.failed("api-budget", "the trial spent the API allowance: reading as token %d answered 429", token.ID)
+		}
 
 		if token.Live {
 			if res.Status != http.StatusOK {
@@ -511,6 +567,10 @@ func (t *tokensTest) check(id uint64) *reply {
 	}
 
 	anon := t.app.do(call{Method: http.MethodGet, Path: "/api/tokens"})
+
+	if anon.Status == http.StatusTooManyRequests {
+		return reply.failed("api-budget", "the trial spent the API allowance: reading the token list answered 429")
+	}
 
 	if len(t.live()) > 0 {
 		if anon.Status != http.StatusUnauthorized {

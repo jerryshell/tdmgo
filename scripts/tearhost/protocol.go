@@ -112,28 +112,17 @@ type failure struct {
 	KnownBug bool   `json:"knownBug,omitempty"`
 }
 
-// knownBugs names the assertions this host has found a real bug behind and left
-// unmasked in the program it tests. tear ends such a trial cleanly and counts
-// it, so a run keeps exploring the rest of the model instead of stopping on a
-// bug that is already filed. A bug here that is fixed no longer fires, and a
-// regression behind a fix shows up again only once its line is deleted: delete
-// the line in the same commit as the fix.
-var knownBugs = map[string]bool{
-	// Every field of a settings save is written back whole, so a partial write
-	// that overlaps another one reverts the other's field.
-	"priority-survives": true,
-	"exclude-survives":  true,
-	"quality-survives":  true,
-	"language-survives": true,
-	// A create decides its own default flag from a read, and a delete promotes
-	// from a read, so two calls at once can leave two defaults or none.
-	"one-default":  true,
-	"some-default": true,
-	// StoreToken decides "this is the first token" from a read of the table, so
-	// two creations at once are both first: both are forced to admin, and a
-	// caller who asked for a guest token is handed an admin one.
-	"one-first-token": true,
-}
+// knownBugs names the assertions this host found a real bug behind and left in
+// the program it tests. tear ends such a trial cleanly and counts it, so a run
+// keeps exploring the rest of the model instead of stopping on a bug that is
+// already filed. A bug that is fixed no longer fires, and a regression behind a
+// fix shows up again only once its line is deleted: delete the line in the same
+// commit as the fix.
+//
+// It is empty: the three bugs the models found are fixed, and the Go tests that
+// hold each of them are named in `AGENTS.md` under Guards. A finding that is
+// reported but not fixed is filed here, with the assertion's name.
+var knownBugs = map[string]bool{}
 
 func newReply(id uint64) *reply {
 	return &reply{

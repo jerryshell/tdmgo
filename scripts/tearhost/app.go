@@ -16,6 +16,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/crypt"
@@ -59,6 +60,18 @@ type apiApp struct {
 	mu  sync.Mutex
 	dir string
 	app *laravel.App
+	// address is this trial's caller. The guard counts a caller's refusals in a
+	// map that outlives an application, so a trial reusing the last one's
+	// address inherits its block: 429 where the model asked about a rule.
+	address string
+}
+
+// trialCount names each trial, so no two share an address. The range is the
+// one reserved for documentation.
+var trialCount atomic.Int64
+
+func nextAddress() string {
+	return fmt.Sprintf("198.51.100.%d", trialCount.Add(1)%250+1)
 }
 
 func newAPIApp() *apiApp {
@@ -79,6 +92,7 @@ func (a *apiApp) boot() error {
 
 	a.mu.Lock()
 	a.dir = dir
+	a.address = nextAddress()
 	a.mu.Unlock()
 
 	return a.start(dir)
@@ -171,6 +185,10 @@ func (a *apiApp) do(c call) response {
 
 	request := httptest.NewRequest(c.Method, c.Path, payload)
 	request.Host = "localhost"
+
+	if a.address != "" {
+		request.RemoteAddr = a.address + ":51423"
+	}
 	request.Header.Set("Accept", "application/json")
 	request.Header.Set("X-Requested-With", "XMLHttpRequest")
 

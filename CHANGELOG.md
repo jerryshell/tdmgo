@@ -2,7 +2,7 @@
 
 What changed in each release, in the words a person reads before upgrading. The release workflow prints the section for a tag as that release's notes, so a tag without a section here fails its build.
 
-## Unreleased
+## v0.7.1
 
 - A claim that finishes a campaign no longer stops the miner for the rest of the interval. The claim arrives on the websocket's goroutine and cleared the campaign along with the drop, so the mining loop saw no campaign at all, idled thirty seconds at a time, and did not reach the next campaign of the ranking until a refresh ran. The engine now moves to the best campaign the ranking still offers, and reads the campaign it is mining from the inventory the claim just rewrote.
 - A claim that lands during a refresh is no longer mined again. The inventory was fetched before the claim, so its copy of the granted drop still said the drop was earnable, and the ranking offered a campaign the miner could not earn from until the next interval ended. A refresh now writes the claims it recorded while the inventory was in flight back onto that inventory before it ranks it.

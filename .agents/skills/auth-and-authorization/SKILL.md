@@ -5,34 +5,17 @@ description: Implements authentication, login flows, session/request guards, pol
 
 # Authentication & Authorization
 
-Consult the installed framework docs (locate via `.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh`) for complete details: `authentication.md`, `authorization.md`, `passwords.md`, `verification.md`, and `social-login.md`.
+`<docs>/authentication.md`, `authorization.md`, `passwords.md`, `verification.md`, and `social-login.md` hold the API: the guards, the session middleware, the policy type, and the email flows. `AGENTS.md` states how to print `<docs>`, under "External references".
 
-## Authentication
+## What this repository does
 
-- Your user model in `models/user.go` provides `ID`, `Password`, and `RememberToken`. Always keep `json:"-"` on `Password` and `RememberToken` (and any other secret fields) so they never leak into Inertia props or JSON responses.
-- `auth.Session[models.User]{}` is appended to `m.Web` in `bootstrap/app.go`. Register one session middleware for one `User` type, and represent roles (like admin) on `User` and check them in policies rather than adding extra guards.
-- Retrieve the signed-in user with `models.CurrentUser(r)` (which returns `nil` for guests). Protect route groups with auth middleware—don't hand-roll session checks inside handlers.
-- Name core auth routes (such as `.Name("login")`) so guest redirects, password resets, and email verification links resolve to the right URLs.
-- Apply rate limiting to login, password reset, and verification endpoints.
+Access control is a token in the database, not a session. `AGENTS.md`, rule 10 under "How the miner works", is the only copy of that rule, and the code is in `internal/access/`: the cookie, the role split, the refusal lines, and the CSRF check in `internal/csrf`. Read the rule and the package before you change either. `handlers/gate/` serves the page a caller without a token lands on.
 
-## Authorization & Policies
+A session exists for `models.User` only. `bootstrap/app.go` appends `auth.Session[models.User]{}` to the `web` middleware group, and the page reads its user through the middleware, not through a handler.
 
-- Authentication is not authorization, and validation is not authorization—always check permissions explicitly on protected actions. Prefer `404` over `403` when cross-tenant isolation should not reveal whether a record exists.
-- Define policies as functions returning `auth.Ability[models.User]` right below the model in `models/<model>.go` (or in `policies/<model>.go` if the project already uses a `policies/` package).
-- Return `auth.Allow(condition)` for boolean checks or `auth.Deny("...")` when you need a custom denial message.
-- Check abilities in handlers with `if err := auth.Authorize(r, ...); err != nil { return web.Fail(err) }`, or authorize directly on a form struct via its `Authorize` method.
+## Rules that bite
 
-```go
-// models/post.go (below the Post struct)
-func UpdatePost(post *Post) auth.Ability[User] {
-	return func(_ context.Context, user *User) error {
-		return auth.Allow(user.ID == post.UserID)
-	}
-}
-
-func DeletePost(post *Post) auth.Ability[User] {
-	return func(_ context.Context, user *User) error {
-		return auth.Allow(user.ID == post.UserID)
-	}
-}
-```
+- A secret field keeps `json:"-"`, so it cannot reach a page or a JSON response. `AGENTS.md`, section "Secrets", is the rule for a stored credential.
+- Authentication is not authorization, and validation is not authorization. A protected action is checked on its own.
+- Answer `404` rather than `403` when a caller must not learn that a row exists.
+- A policy is a function that returns `auth.Ability`, placed below its model in `models/<model>.go`. `authorization.md` holds `auth.Allow`, `auth.Deny`, and `auth.Authorize`.

@@ -5,65 +5,29 @@ description: Builds models, relationships, queries, migrations, schema changes, 
 
 # Database, Models & Migrations
 
-Consult the installed framework docs (locate via `.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh`) for full API details: `models.md`, `model-relationships.md`, `migrations.md`, `schema.md`, `queries.md`, `pagination.md`, `factories.md`, and `database.md`.
+`<docs>/models.md`, `model-relationships.md`, `queries.md`, `migrations.md`, `schema.md`, `pagination.md`, `factories.md`, and `database.md` hold the API: the struct tags, the query builders, and the schema helpers. `AGENTS.md` states how to print `<docs>`, under "External references".
 
-## Models & Relationships
+## Models
 
-- Models are plain Go structs in `models/`—do not embed a base type. Add `json` tags on every field, use pointer fields (`*string`, `*time.Time`) for nullable columns, and add `db:",default"` for columns that have database defaults.
-- Keep each model, its model-specific enums, and its authorization abilities together in `models/<model>.go` (unless the project already uses a separate `policies/` package), ordered top-down as model, then policy functions. Keep model factories in `database/factories/`.
-- Pass a `context.Context` (`r` from handlers, `ctx` from jobs/actions, `client.Context()` from tests) to `model.Create`, `model.Save`, `model.Delete`, and to the methods that run a `model.Query[T]()` (such as `Get`). `model.Query[T]()` takes no context. Pass the request to `model.FromRoute[T]`—for example `model.FromRoute[models.Post](r, "post")` in a handler.
-- Declare relationships with `model` struct tags (`model:"belongs_to"`, `model:"has_many"`, `model:"has_one"`, `model:"belongs_to_many"`) and `json:"...,omitzero"` so unloaded relationships are omitted from JSON.
-- Relationships are never lazy-loaded in Laravel for Go. Eager load what you need with `.With("user", "comments")`, or query them explicitly with `model.Related`.
-- Use `WithCount` instead of loading full relationships just to count them, chunk large datasets rather than loading everything into memory, and pair pagination with a deterministic `OrderBy` (adding a unique tie-breaker like `id` when order matters).
-- Never interpolate untrusted input into raw SQL; bind parameters and allow-list any user-chosen sort columns.
+- A model is a plain struct in `models/`. No base type.
+- Every field carries a `json` tag. A nullable column is a pointer. A column with a database default carries `db:",default"`.
+- Pass a `context.Context` to every call that reads or writes, and to the method that runs a `model.Query[T]()`. `model.Query[T]()` itself takes no context. A handler passes `r`; a job passes `ctx`; a test passes `client.Context()`.
+- A relationship is never lazy. Load what a page shows with `With`, or query it through `model.Related`. The tags and the query API are in `models.md`.
+- `AGENTS.md` states the rest of the model rules, and it is their only copy.
 
-```go
-// models/post.go
-package models
+## Migrations
 
-import "time"
+- `go run . make:migration` writes the file and adds it to `migrations.All` in `database/migrations/migrations.go`. A migration written by hand must be added to that list, or it never runs.
+- The framework runs a migration inside a transaction, so pass `ctx` to every `schema.*`, `db.*`, and `model.*` call.
+- A migration is forward. There is no `down` function and no rollback command, so a schema change is a new file beside the old one, never an edit to it.
+- `AGENTS.md`, section "Releasing", states which file the migration history starts from.
+- A framework-managed table uses its own helper in the list: `cache.CreateTables`, `feature.CreateTable`, `queue.CreateTables`, `session.CreateTable`, `workflow.CreateTables`.
 
-type Post struct {
-	ID          int64      `json:"id"`
-	UserID      int64      `json:"user_id"`
-	Title       string     `json:"title"`
-	Body        *string    `json:"body"`
-	Votes       int64      `json:"votes" db:",default"`
-	PublishedAt *time.Time `json:"published_at"`
-	CreatedAt   time.Time  `json:"created_at"`
-	UpdatedAt   time.Time  `json:"updated_at"`
+## Queries
 
-	User     *User     `json:"user,omitzero" model:"belongs_to"`
-	Comments []Comment `json:"comments,omitzero" model:"has_many"`
-}
-```
+- A list page eager loads what it draws, counts with `WithCount`, chunks what it walks, and orders by a deterministic key, with a unique tie-breaker such as `id`.
+- Never put untrusted input into raw SQL. Bind the parameters, and allow-list a user-chosen sort column.
 
-## Migrations & Schema
+## Factories
 
-- Generate migrations with `laravel make:migration create_posts_table` (or `go run . make:migration ...`), which writes the file in `database/migrations/` and registers it in `migrations.All` in `database/migrations/migrations.go`. If you write a migration by hand, add it to `migrations.All` yourself or it will never run.
-- Migrations are forward-only—there is no `down` function or rollback command. Never edit or rename a migration that has already run in a shared or production environment; write a new forward migration instead. During local development before deploy, you can edit an unshipped migration and rebuild with `laravel migrate:fresh`.
-- Laravel runs each migration inside a transaction carried by `ctx`—pass `ctx` to every `schema.*`, `db.*`, and `model.*` call. On MySQL and MariaDB, DDL statements commit implicitly, so keep each table change in its own migration file if targeting MySQL.
-- Use the built-in helpers directly in `migrations.All` for framework-managed tables instead of hand-writing their schemas: `cache.CreateTables`, `feature.CreateTable`, `queue.CreateTables`, `session.CreateTable`, and `workflow.CreateTables`.
-
-```go
-// database/migrations/2026_11_10_120000_create_posts_table.go
-package migrations
-
-import (
-	"context"
-
-	"go.laravel.com/schema"
-)
-
-func createPostsTable(ctx context.Context) error {
-	return schema.Create(ctx, "posts", func(table *schema.Blueprint) {
-		table.ID()
-		table.ForeignID("user_id").Constrained().CascadeOnDelete()
-		table.String("title")
-		table.Timestamp("published_at").Nullable()
-		table.Timestamps()
-
-		table.Index("user_id", "published_at")
-	})
-}
-```
+`database/factories/` gains a factory beside every new model, and a test builds its rows through it. `testing-laravel-go-apps` covers how a test uses one.

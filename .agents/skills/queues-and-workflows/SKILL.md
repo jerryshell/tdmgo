@@ -5,48 +5,30 @@ description: Builds queued jobs, durable workflows, events, listeners, scheduled
 
 # Queues, Workflows, Events & Scheduling
 
-Consult the installed framework docs (locate via `.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh`) for full details: `queues.md`, `workflows.md`, `events.md`, `scheduling.md`, and `tasks.md`.
+`<docs>/queues.md`, `workflows.md`, `events.md`, `scheduling.md`, and `tasks.md` hold the API, the retry rules, and the replay rules of a workflow. `AGENTS.md` states how to print `<docs>`, under "External references".
 
-## Choosing the Right Primitive
+## Which one to use
 
-- Use a queued job (`jobs/`) for work that should run off the request goroutine with retries and durability (sending webhooks, processing uploads, generating exports).
-- Use a workflow (`workflows/`) for long-running multi-step processes that span hours or days, sleep between steps, or pause waiting for external callbacks/webhooks.
-- Use events (`events/`) and listeners (`listeners/`) to decouple side effects from a primary action (e.g., `OrderPlaced` triggering receipt email and audit logging).
-- Use `r.Background(...)` or `tasks.md` for lightweight in-process background work that does not need crash durability or retries.
+- A job, for work that leaves the request goroutine and needs a retry: a webhook, an export, a slow call.
+- A workflow, for a process that spans hours or days, sleeps between steps, or waits for a callback.
+- An event and a listener, for a side effect of an action that already happened.
+- A goroutine of the running process, for work that needs no durability.
 
-## Critical Footguns & Conventions
+## The lists this repository keeps
 
-- Laravel for Go does not auto-discover files—every job must be listed in `jobs.All`, every workflow in `workflows.All` (and wired into `bootstrap.Options`), every listener in `listeners.All`, and every command in `commands.All`. Forgetting to register a listener silently does nothing.
-- Generate jobs with `laravel make:job ProcessPodcast` (which adds the job to `jobs.All`). A job is a struct with exported data fields and a `Handle(ctx context.Context) error` method.
-- Tag model fields on a job with `queue:"model"` to store only the model's ID and re-fetch fresh data when the worker runs; otherwise carry plain JSON-serializable values or IDs (never database connections or `*web.Request`).
-- When using database-backed queues or workflows, register `queue.CreateTables` or `workflow.CreateTables` in `database/migrations/migrations.go` (new applications do not include workflow tables by default).
-- In workflows, keep `Handle(run *workflow.Run) error` deterministic across replays: wrap every side effect or non-deterministic read inside `run.Do` / `run.Step` and suspend with `run.Sleep(...)` or waits—never block a worker goroutine with `time.Sleep`.
-- Keep scheduled callbacks in `commands/schedule.go` thin: dispatch a job or call an action function so the underlying logic can be tested directly with `client.Attempt` or `client.Context()` without running `schedule:run`.
-- Remember that tests route all jobs to the `sync` connection by default unless faked with `queued := queuetest.New(client)`.
+The framework discovers nothing. A job that is not in `jobs.All` never runs, and a listener that is not in `listeners.All` does nothing, silently.
 
-```go
-// jobs/process_podcast.go
-package jobs
+| Thing | List | Path |
+| --- | --- | --- |
+| Jobs | `jobs.All` | `jobs/jobs.go` |
+| Listeners | `listeners.All` | `listeners/listeners.go` |
+| Events | — | `events/` |
+| Commands | `commands.All` | `commands/commands.go` |
 
-import (
-	"context"
+A workflow needs its own list and its wiring in `bootstrap.Options`; `workflows.md` holds both. `go run . make:job` writes the file and adds it to the list.
 
-	"go.laravel.com/model"
+## Rules that bite
 
-	"app/actions"
-	"app/models"
-)
-
-type ProcessPodcast struct {
-	PodcastID int64
-}
-
-func (j ProcessPodcast) Handle(ctx context.Context) error {
-	podcast, err := model.Find[models.Podcast](ctx, j.PodcastID)
-	if err != nil {
-		return err
-	}
-
-	return actions.ProcessPodcast(ctx, &podcast)
-}
-```
+- A job carries a value that survives encoding: an ID, or a plain struct. Never a connection and never a `*web.Request`.
+- A scheduled callback stays thin. It dispatches a job or calls a function, so a test calls that job or function directly and never runs the scheduler.
+- A test builds its client with `tests.New(t)`, which sets `QUEUE_CONNECTION=sync`. A job a handler dispatches therefore runs inside the test unless the test fakes the queue; `testing-laravel-go-apps` and `<docs>/testing.md` cover the fake.

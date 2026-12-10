@@ -434,7 +434,16 @@ func sectionClaims(d *doc) []sectionRow {
 		order = append(order, sectionRow{Section: section, Bytes: bytes})
 	}
 
-	sort.Slice(order, func(i, j int) bool { return order[i].Bytes > order[j].Bytes })
+	// Two sections of equal size are ordered by name, because the rows below
+	// are read from a map: without a second key the report would print one run's
+	// order and fail the test that compares it with the file on disk.
+	sort.Slice(order, func(i, j int) bool {
+		if order[i].Bytes != order[j].Bytes {
+			return order[i].Bytes > order[j].Bytes
+		}
+
+		return order[i].Section < order[j].Section
+	})
 
 	return order
 }

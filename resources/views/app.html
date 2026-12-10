@@ -5,11 +5,24 @@
     font. The root view only renders on a full page load, so a language chosen
     in the interface later sets it again in `app.tsx`.
 */}}
-<html lang="{{shared "lang"}}">
+<html lang="{{shared "lang"}}" data-color-scheme="{{shared "color_scheme"}}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="theme-color" content="#0a0a0a">
+        {{/*
+            The browser paints its own chrome, and its own background behind the
+            page, with this colour. One tag per scheme behind a media query
+            follows the device, which is right for the reader who picked
+            "system" and wrong for the one who picked a scheme: a light status
+            bar over a dark page reads as a broken frame. A tag written after
+            them with no query always matches, so it wins for a picked scheme.
+            Each value is the canvas role of that scheme in `app.css`, written
+            out here because a meta tag takes a colour and not a variable.
+        */}}
+        {{$scheme := shared "color_scheme"}}
+        <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+        <meta name="theme-color" content="#151210" media="(prefers-color-scheme: dark)">
+        {{if eq $scheme "light"}}<meta name="theme-color" content="#fbfaf7">{{else if eq $scheme "dark"}}<meta name="theme-color" content="#151210">{{end}}
         <link rel="icon" type="image/png" href="/pickaxe.png">
         {{/*
             crossorigin is not decoration: a font file is fetched over a CORS

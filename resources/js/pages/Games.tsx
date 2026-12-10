@@ -295,10 +295,10 @@ export default function Games({ games: initial, settings: initialSettings }: Pro
                                                     checked={wanted}
                                                     disabled={!canWrite}
                                                     onCheckedChange={() => togglePriority(game.name)}
-                                                    className="grid size-4 place-items-center rounded border border-stone-300 bg-surface data-checked:border-accent data-checked:bg-accent"
+                                                    className="grid size-4 place-items-center rounded border border-muted-line bg-surface data-checked:border-accent data-checked:bg-accent"
                                                     aria-label={t('games.priorityFor', { name: game.name })}
                                                 >
-                                                    <CheckboxIndicator className="text-[10px] leading-none text-white">
+                                                    <CheckboxIndicator className="text-[10px] leading-none text-on-ink">
                                                         ✓
                                                     </CheckboxIndicator>
                                                 </Checkbox>
@@ -310,10 +310,10 @@ export default function Games({ games: initial, settings: initialSettings }: Pro
                                                     checked={game.excluded}
                                                     disabled={!canWrite}
                                                     onCheckedChange={() => toggleExcluded(game.name)}
-                                                    className="grid size-4 place-items-center rounded border border-stone-300 bg-surface data-checked:border-danger data-checked:bg-danger"
+                                                    className="grid size-4 place-items-center rounded border border-muted-line bg-surface data-checked:border-danger data-checked:bg-danger"
                                                     aria-label={t('games.excludeFor', { name: game.name })}
                                                 >
-                                                    <CheckboxIndicator className="text-[10px] leading-none text-white">
+                                                    <CheckboxIndicator className="text-[10px] leading-none text-on-ink">
                                                         ✓
                                                     </CheckboxIndicator>
                                                 </Checkbox>

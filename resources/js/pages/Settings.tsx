@@ -93,9 +93,9 @@ function Toggle({
                     checked={checked}
                     onCheckedChange={onChange}
                     disabled={readOnly}
-                    className="inline-flex h-5 w-9 shrink-0 items-center rounded-full bg-stone-300 px-0.5 transition-colors data-checked:bg-accent"
+                    className="inline-flex h-5 w-9 shrink-0 items-center rounded-full bg-muted-dot px-0.5 transition-colors data-checked:bg-accent"
                 >
-                    <SwitchThumb className="size-4 rounded-full bg-white shadow-xs transition-transform data-checked:translate-x-4" />
+                    <SwitchThumb className="size-4 rounded-full bg-surface shadow-xs transition-transform data-checked:translate-x-4" />
                 </Switch>
             </span>
         </label>
@@ -128,7 +128,7 @@ function Stepper({
                 <NumberInputDecrement
                     aria-label="-"
                     disabled={readOnly}
-                    className="grid w-9 shrink-0 place-items-center rounded-l-lg border border-line bg-canvas text-ink-soft hover:bg-stone-100 disabled:opacity-40"
+                    className="grid w-9 shrink-0 place-items-center rounded-l-lg border border-line bg-canvas text-ink-soft hover:bg-muted disabled:opacity-40"
                 >
                     &minus;
                 </NumberInputDecrement>
@@ -136,7 +136,7 @@ function Stepper({
                 <NumberInputIncrement
                     aria-label="+"
                     disabled={readOnly}
-                    className="grid w-9 shrink-0 place-items-center rounded-r-lg border border-line bg-canvas text-ink-soft hover:bg-stone-100 disabled:opacity-40"
+                    className="grid w-9 shrink-0 place-items-center rounded-r-lg border border-line bg-canvas text-ink-soft hover:bg-muted disabled:opacity-40"
                 >
                     +
                 </NumberInputIncrement>

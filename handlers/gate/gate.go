@@ -20,6 +20,11 @@ const loginPath = "/access"
 // because that page has no identity yet, so it cannot save a setting.
 const LanguageCookie = "tdmgo_lang"
 
+// ColorSchemeCookie carries the reader's choice of light, dark or system. Like
+// the language, it is a preference of the reader and not a setting of the
+// miner, so it needs no token and is read before the page is drawn.
+const ColorSchemeCookie = "tdmgo_scheme"
+
 // Show renders the login page.
 //
 // A link may carry the token, which turns a share into one click. The address

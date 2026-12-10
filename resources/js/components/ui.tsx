@@ -4,6 +4,13 @@ import { toast } from '@ui-sdk/react/toast';
 import { cloneElement, isValidElement, useState, type ReactElement, type ReactNode } from 'react';
 
 import { useLanguage, useT, type Translate } from '../i18n';
+import {
+    colorSchemes,
+    defaultColorScheme,
+    knownColorScheme,
+    rememberColorScheme,
+    type ColorScheme,
+} from '../lib/colorScheme';
 import { languages, stateKey } from '../lang';
 import { useAccess } from '../lib/access';
 import { rememberLanguage } from '../lib/language';
@@ -156,6 +163,20 @@ const icons: Record<string, ReactNode> = {
             <path d="M5.5 5.1L2 12v6a2 2 0 002 2h16a2 2 0 002-2v-6l-3.5-6.9A2 2 0 0016.8 4H7.2a2 2 0 00-1.7 1.1z" />
         </>
     ),
+    sun: (
+        <>
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+        </>
+    ),
+    moon: <path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z" />,
+    contrast: (
+        <>
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 3v18" />
+            <path d="M12 3a9 9 0 010 18z" fill="currentColor" stroke="none" />
+        </>
+    ),
     menu: <path d="M4 7h16M4 12h16M4 17h16" />,
     close: <path d="M18 6L6 18M6 6l12 12" />,
     github: (
@@ -195,11 +216,11 @@ export const emptyState = 'flex flex-col items-center gap-3 px-6 py-14 text-cent
 
 /** Controls every page borrows. */
 export const primaryButton =
-    'inline-flex items-center justify-center gap-1.5 rounded-lg border border-transparent bg-ink px-3.5 py-2 text-[13px] font-medium whitespace-nowrap text-white shadow-xs transition-colors hover:bg-ink/90 disabled:opacity-40 disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:hover:bg-ink';
+    'inline-flex items-center justify-center gap-1.5 rounded-lg border border-transparent bg-ink px-3.5 py-2 text-[13px] font-medium whitespace-nowrap text-on-ink shadow-xs transition-colors hover:bg-ink/90 disabled:opacity-40 disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:hover:bg-ink';
 export const secondaryButton =
     'inline-flex items-center justify-center gap-1.5 rounded-lg border border-line bg-surface px-3.5 py-2 text-[13px] font-medium whitespace-nowrap text-ink shadow-xs transition-colors hover:bg-canvas disabled:opacity-40 disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:hover:bg-surface';
 export const iconButton =
-    'inline-grid size-8 place-items-center rounded-lg text-ink-soft transition-colors hover:bg-stone-100 hover:text-ink disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent aria-disabled:opacity-30 aria-disabled:cursor-not-allowed aria-disabled:hover:bg-transparent';
+    'inline-grid size-8 place-items-center rounded-lg text-ink-soft transition-colors hover:bg-muted hover:text-ink disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent aria-disabled:opacity-30 aria-disabled:cursor-not-allowed aria-disabled:hover:bg-transparent';
 /** A text field. The border answers the pointer; the ring for a keyboard reader
  * comes from the base `:focus-visible` rule in `app.css`. That rule is the one
  * home of the focus ring, so no field may take the outline away. */
@@ -228,9 +249,9 @@ export function Dot() {
  *  is what a tap actually lands on. */
 export const controlLabel = '-my-1 flex cursor-pointer items-center gap-1.5 py-1 text-xs font-medium text-ink-soft';
 /** A two- or three-way choice, drawn as a track with one raised item. */
-export const segmented = 'flex w-full rounded-lg border border-line bg-stone-100 p-1';
+export const segmented = 'flex w-full rounded-lg border border-line bg-muted p-1';
 export const segmentedItem =
-    'flex-1 justify-center rounded-md px-3 py-1.5 text-center text-[13px] text-ink-soft transition-colors data-checked:bg-surface data-checked:font-semibold data-checked:text-ink data-checked:shadow-sm data-checked:ring-1 data-checked:ring-black/5';
+    'flex-1 justify-center rounded-md px-3 py-1.5 text-center text-[13px] text-ink-soft transition-colors data-checked:bg-surface data-checked:font-semibold data-checked:text-ink data-checked:shadow-sm data-checked:ring-1 data-checked:ring-ink/10';
 /** The size of a sentence inside a card: a name, a game, a fact. A page adds
  *  the colour or the weight it needs and never the number. */
 export const bodyText = 'text-[13px]';
@@ -348,6 +369,80 @@ export function LanguageSwitch({ className = '' }: { className?: string }) {
         </div>
     );
 }
+
+/** The reader's choice of colour scheme: a row of three, the same shape as the
+ *  language switch beside it. The choice goes into a cookie the server reads,
+ *  so the next page arrives already painted, and the attribute is set here at
+ *  once so the current page turns without waiting for a load. A guest may pick
+ *  one: it is a preference of the reader, not an operation on the miner. */
+export function ColorSchemeSwitch({ className = '' }: { className?: string }) {
+    const t = useT();
+    const { color_scheme: initial } = usePage().props as unknown as { color_scheme?: string };
+
+    // The server's answer is the truth, and the reader's press is the newer
+    // truth until the next page arrives. The press is kept beside it instead of
+    // copied into it, so nothing has to run after a render to stay in step.
+    const fromServer = knownColorScheme(initial) ?? defaultColorScheme;
+    const [pressed, setPressed] = useState<ColorScheme | null>(null);
+    const [lastServer, setLastServer] = useState(fromServer);
+
+    if (lastServer !== fromServer) {
+        // A navigation replaced the page's own answer, so the press is spent.
+        setLastServer(fromServer);
+        setPressed(null);
+    }
+
+    const scheme = pressed ?? fromServer;
+
+    const choose = (next: ColorScheme) => {
+        if (next === scheme) {
+            return;
+        }
+
+        setPressed(next);
+        rememberColorScheme(next);
+    };
+
+    return (
+        <div
+            /* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role --
+               a row of buttons has no semantic element of its own, and a
+               fieldset would draw a frame around the switch. */
+            role="group"
+            aria-label={t('common.colorScheme')}
+            title={t('common.colorSchemeHint')}
+            className={`flex shrink-0 items-center gap-0.5 rounded-lg border border-line bg-surface p-0.5 ${className}`}
+        >
+            {colorSchemes.map((item) => {
+                const active = item === scheme;
+
+                return (
+                    <button
+                        key={item}
+                        type="button"
+                        aria-pressed={active}
+                        title={t(`common.scheme_${item}`)}
+                        onClick={() => choose(item)}
+                        className={`rounded-md px-2 py-1 text-xs transition-colors ${
+                            active ? 'bg-canvas font-medium text-ink' : 'text-ink-faint hover:bg-canvas hover:text-ink'
+                        }`}
+                    >
+                        <Icon name={schemeIcon[item]} className="size-3.5" />
+                        <span className="sr-only">{t(`common.scheme_${item}`)}</span>
+                    </button>
+                );
+            })}
+        </div>
+    );
+}
+
+/** The mark each scheme wears. A sun, a moon, and a half-filled disc for the
+ *  device's own choice. */
+const schemeIcon: Record<ColorScheme, IconName> = {
+    light: 'sun',
+    dark: 'moon',
+    system: 'contrast',
+};
 
 /** A ring that turns while something is running. */
 export function Spinner({ className = '' }: { className?: string }) {
@@ -517,7 +612,7 @@ export function Badge({
     title?: string;
 }) {
     const tones = {
-        neutral: 'bg-stone-100 text-ink-soft',
+        neutral: 'bg-muted text-ink-soft',
         accent: 'bg-accent-soft text-accent-ink',
         success: 'bg-success-soft text-success-ink',
         warn: 'bg-warn-soft text-warn-ink',
@@ -697,10 +792,10 @@ export function Notice({ tone, children }: { tone: 'success' | 'warning' | 'erro
 const stateDot: Record<string, string> = {
     watching: 'bg-success',
     fetching: 'bg-accent',
-    idle: 'bg-stone-400',
+    idle: 'bg-muted-dot',
     stopped: 'bg-warn-ink',
     error: 'bg-danger',
-    logged_out: 'bg-stone-300',
+    logged_out: 'bg-muted-dot',
 };
 
 /** StateDot is the LED for a miner state. The watching state pulses. */
@@ -708,7 +803,7 @@ export function StateDot({ state, className = '' }: { state: string; className?:
     return (
         <span
             aria-hidden
-            className={`size-1.5 shrink-0 rounded-full ${stateDot[state] ?? 'bg-stone-400'} ${
+            className={`size-1.5 shrink-0 rounded-full ${stateDot[state] ?? 'bg-muted-dot'} ${
                 state === 'watching' ? 'motion-safe:animate-pulse' : ''
             } ${className}`}
         />
@@ -723,7 +818,7 @@ export function StateChip({ state }: { state: string }) {
     return (
         <span
             className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${
-                live ? 'bg-success-soft text-success-ink' : 'bg-stone-100 text-ink-soft'
+                live ? 'bg-success-soft text-success-ink' : 'bg-muted text-ink-soft'
             }`}
         >
             <StateDot state={state} />

@@ -30,9 +30,29 @@ func TestThePagesRender(t *testing.T) {
 func TestTheDocumentNamesTheLanguageItRendered(t *testing.T) {
 	client := tests.New(t)
 
-	client.Get("/").AssertOK().AssertSee(`<html lang="en">`)
+	client.Get("/").AssertOK().AssertSee(`lang="en"`)
 
-	client.WithCookie("tdmgo_lang", "zh-CN").Get("/").AssertOK().AssertSee(`<html lang="zh-CN">`)
+	client.WithCookie("tdmgo_lang", "zh-CN").Get("/").AssertOK().AssertSee(`lang="zh-CN"`)
+}
+
+// TestTheDocumentNamesTheSchemeTheReaderPicked guards the first paint: the
+// scheme lives in a cookie, and the server writes it on <html> before any
+// script runs. Without it a reader who picked dark sees a light frame until the
+// bundle loads, and a value the cookie cannot hold falls back to the device.
+func TestTheDocumentNamesTheSchemeTheReaderPicked(t *testing.T) {
+	client := tests.New(t)
+
+	client.Get("/").AssertOK().AssertSee(`data-color-scheme="system"`)
+	client.WithCookie("tdmgo_scheme", "dark").Get("/").AssertOK().AssertSee(`data-color-scheme="dark"`)
+	client.WithCookie("tdmgo_scheme", "light").Get("/").AssertOK().AssertSee(`data-color-scheme="light"`)
+	client.WithCookie("tdmgo_scheme", "midnight").Get("/").AssertOK().AssertSee(`data-color-scheme="system"`)
+
+	// The browser's own chrome follows the same choice, so the bar above a dark
+	// page is dark. The tag with no media query is the one a picked scheme writes.
+	client.WithCookie("tdmgo_scheme", "dark").Get("/").AssertOK().
+		AssertSee(`<meta name="theme-color" content="#151210">`)
+	client.WithCookie("tdmgo_scheme", "light").Get("/").AssertOK().
+		AssertSee(`<meta name="theme-color" content="#fbfaf7">`)
 }
 
 // TestTheLogsPageNamesTheAccountItRendered guards the stream: the page opened

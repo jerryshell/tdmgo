@@ -225,7 +225,7 @@ function CampaignCard({ campaign }: { campaign: CampaignView }) {
                 ) : null}
 
                 {campaign.has_badge_or_emote ? (
-                    <p className="mt-3 flex items-center gap-1.5 text-xs text-sky-700">
+                    <p className="mt-3 flex items-center gap-1.5 text-xs text-accent-ink">
                         <Icon name="gift" className="size-3.5" />
                         {t('inventory.badgeReward')}
                     </p>

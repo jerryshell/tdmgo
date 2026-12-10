@@ -29,7 +29,7 @@ export default function DropProgress({ current, required, claimed = false, compa
             <ProgressTrack className="h-1.5 w-full overflow-hidden rounded-full bg-line">
                 <ProgressIndicator
                     className={`block h-full rounded-full motion-safe:transition-[width] motion-safe:duration-300 ${
-                        claimed ? 'bg-success' : percent > 0 ? 'bg-accent' : 'bg-stone-300'
+                        claimed ? 'bg-success' : percent > 0 ? 'bg-accent' : 'bg-muted-dot'
                     }`}
                 />
             </ProgressTrack>

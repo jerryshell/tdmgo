@@ -40,6 +40,7 @@ Consistency is this file's first law applied to what a person sees. The same kin
 - One face per kind of content. `--font-mono` is for a value read as data: a count, a duration, a log line, an identifier, a slug. Names, labels and prose stay in `--font-sans`. A number inside a sentence is prose and keeps the sans face; a number that stands as a value is data.
 - Rows in two columns line up. A list row is `rowName` over `rowMeta`, with integer line heights, so a badge beside a name cannot make one column a pixel taller than the other.
 - Colour comes from the roles in `resources/css/app.css` (`ink`, `ink-soft`, `ink-faint`, `accent`, `success`, `warn`, `danger` and their pairings), never from a palette value typed into a page.
+- One role, one scheme pair. A colour role is one `light-dark(light, dark)` declaration in `resources/css/app.css`, so it cannot have a value in one scheme and a hole in the other. A page asks for the role and never names a scheme, and `data-color-scheme` on `<html>` is the only mechanism: the server writes it from the reader's cookie before the first byte, so the first frame is already the chosen scheme.
 - Every word comes from `resources/js/lang/index.ts`, in both languages, in the same commit.
 
 `resources/js/consistency.test.ts` fails when a page or a shell component writes a measurement a token already declares. A review rejects a page that draws its own row, card, empty state or size, and a screenshot is part of the same fact: `npm run screenshots` after a change a screenshot shows.
@@ -236,6 +237,7 @@ Each rule in "How the miner works" has a test. This list maps a rule to the test
 - The logs page streams the account it rendered, never the system stream: `TestTheLogsPageNamesTheAccountItRendered`.
 - A channel switch names the channel it leaves and the campaign that moved it: `TestAChannelSwitchNamesTheChannelItLeaves`.
 - The html element names the language the page is in, so a screen reader picks the right voice: `TestTheDocumentNamesTheLanguageItRendered`.
+- The html element names the scheme the reader picked, so the first frame is already dark: `TestTheDocumentNamesTheSchemeTheReaderPicked`.
 - Every file `README.md` links to ships in a release archive: `TestTheReleaseHoldsEveryFileTheReadmeLinks`, with the list in `deploy/archive.txt`.
 - A build writes the manifest the page asks for, so a rebuild is never left waiting for a restart: `TestTheBuildOnDiskIsTheBuildThePageAsksFor`.
 - `./tdmgo llmstxt` prints this install's facts, the README's words, and the live routes: `TestTheLLMsTxtCommandTeachesTheProject`.

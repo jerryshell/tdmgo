@@ -4,7 +4,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Drawer, DrawerBackdrop, DrawerClose, DrawerContent, DrawerTitle, DrawerTrigger } from '@ui-sdk/react/drawer';
 
 import CommandPalette from './CommandPalette';
-import { AccessBadge, Icon, LanguageSwitch, SiteFooter, bodyText, useSectionLabel, wordmark } from './ui';
+import {
+    AccessBadge,
+    ColorSchemeSwitch,
+    Icon,
+    LanguageSwitch,
+    SiteFooter,
+    bodyText,
+    useSectionLabel,
+    wordmark,
+} from './ui';
 import { currentAccount } from '../lib/account';
 import type { AccountSummary } from '../lib/api';
 import { useT } from '../i18n';
@@ -144,7 +153,7 @@ export default function AppShell({ children, title }: Props) {
                                     className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 ${bodyText} whitespace-nowrap no-underline transition-colors lg:px-2.5 ${
                                         active
                                             ? 'bg-surface font-medium text-ink shadow-xs'
-                                            : 'text-ink-soft hover:bg-stone-100 hover:text-ink'
+                                            : 'text-ink-soft hover:bg-muted hover:text-ink'
                                     }`}
                                 >
                                     {/* The icon returns once the header has room
@@ -168,7 +177,7 @@ export default function AppShell({ children, title }: Props) {
                         <Drawer open={menuOpen} onOpenChange={setMenuOpen} side="end">
                             <DrawerTrigger
                                 aria-label={t('nav.menu')}
-                                className="grid size-9 place-items-center rounded-lg text-ink-soft hover:bg-stone-100 hover:text-ink"
+                                className="grid size-9 place-items-center rounded-lg text-ink-soft hover:bg-muted hover:text-ink"
                             >
                                 <Icon name="menu" className="size-5" />
                             </DrawerTrigger>
@@ -231,6 +240,10 @@ export default function AppShell({ children, title }: Props) {
                                         <p className={`mb-1.5 ${sectionLabel}`}>{t('common.language')}</p>
                                         <LanguageSwitch className="w-fit" />
                                     </div>
+                                    <div>
+                                        <p className={`mb-1.5 ${sectionLabel}`}>{t('common.colorScheme')}</p>
+                                        <ColorSchemeSwitch className="w-fit" />
+                                    </div>
                                     <AccessBadge className="w-fit" />
                                 </div>
 
@@ -268,6 +281,8 @@ export default function AppShell({ children, title }: Props) {
                     </button>
 
                     <AccessBadge className="hidden xl:flex" />
+
+                    <ColorSchemeSwitch className="hidden xl:flex" />
 
                     <LanguageSwitch className="hidden xl:flex" />
 

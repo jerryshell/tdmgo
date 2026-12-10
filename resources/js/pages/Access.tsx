@@ -2,6 +2,7 @@ import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 
 import {
+    ColorSchemeSwitch,
     FormField,
     Icon,
     LanguageSwitch,
@@ -82,7 +83,8 @@ function AccessForm({ next, setup, token: shared }: Props) {
                 <div className="mb-6 flex items-center gap-2">
                     <img src="/pickaxe.png" alt="" className="size-8 rounded-lg" />
                     <span className={wordmark}>TDM Go</span>
-                    <LanguageSwitch className="ml-auto" />
+                    <ColorSchemeSwitch className="ml-auto" />
+                    <LanguageSwitch />
                 </div>
 
                 <div className="rounded-2xl border border-line bg-surface shadow-[var(--shadow-card)]">

@@ -96,10 +96,17 @@ func Options() laravel.Options {
 			// The access cookie carries the digest of a token, and the guard
 			// reads it before the web stack runs, so it stays plain: encrypting
 			// it would hand the guard a value it cannot compare.
-			// Both are plain on purpose: the guard reads the access cookie before
-			// the web stack runs, and the sign-in page's language is written by a
-			// script that has no key.
-			m.Web.Replace(middleware.EncryptCookies{Except: []string{access.CookieName, gate.LanguageCookie}})
+			// All three are plain on purpose: the guard reads the access cookie
+			// before the web stack runs, the sign-in page's language is written
+			// by a script that has no key, and the colour scheme is written by a
+			// script that has no key either. A cookie this middleware cannot
+			// decrypt is dropped from the request, so a plain one it does not
+			// know arrives as no cookie at all.
+			m.Web.Replace(middleware.EncryptCookies{Except: []string{
+				access.CookieName,
+				gate.LanguageCookie,
+				gate.ColorSchemeCookie,
+			}})
 
 			m.Web.Append(auth.Session[models.User]{})
 
@@ -107,6 +114,7 @@ func Options() laravel.Options {
 			// screen reader and the browser's font fallback both read it. The
 			// value has to be on the request before inertia renders the page.
 			m.Web.Append(web.MiddlewareFunc(shareLanguage))
+			m.Web.Append(web.MiddlewareFunc(shareColorScheme))
 
 			m.Web.Append(inertia.Middleware{
 				Share:     share,
@@ -198,6 +206,39 @@ func shareLanguage(r *web.Request, next web.Next) *web.Response {
 	return next(view.Share(r, "lang", pageLanguage(r)))
 }
 
+// colorSchemes are the three choices the interface offers. The value travels
+// to the html element and the stylesheet in resources/css/app.css, which reads
+// it as `data-color-scheme`.
+const (
+	schemeLight  = "light"
+	schemeDark   = "dark"
+	schemeSystem = "system"
+)
+
+// pageColorScheme is the scheme of one request. A cookie carries the reader's
+// choice, so the server writes it before the page is drawn and a reader who
+// picked dark never sees a light frame while the scripts load. A value the
+// cookie cannot hold falls back to `system`, which the browser resolves.
+func pageColorScheme(r *web.Request) string {
+	cookie, err := r.Cookie(gate.ColorSchemeCookie)
+	if err != nil {
+		return schemeSystem
+	}
+
+	switch cookie.Value {
+	case schemeLight, schemeDark, schemeSystem:
+		return cookie.Value
+	default:
+		return schemeSystem
+	}
+}
+
+// shareColorScheme puts the scheme on the request for the html element and on
+// every page as a prop, so the switch draws the current choice.
+func shareColorScheme(r *web.Request, next web.Next) *web.Response {
+	return next(view.Share(r, "color_scheme", pageColorScheme(r)))
+}
+
 func share(r *web.Request) (inertia.Props, error) {
 	service := services.From(r).Miner
 
@@ -217,6 +258,7 @@ func share(r *web.Request) (inertia.Props, error) {
 		"access":           access.Shared(r),
 		"status":           r.Session().Get("status"),
 		"language":         language,
+		"color_scheme":     pageColorScheme(r),
 		"links":            links,
 		"version":          api.Version(),
 		"accounts":         service.Overview(r),

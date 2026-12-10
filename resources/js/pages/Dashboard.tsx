@@ -308,7 +308,7 @@ export default function Dashboard({ status: initial }: Props) {
                                         className={`rounded-xl border p-5 text-left transition-colors ${
                                             selected
                                                 ? 'border-accent/40 bg-accent-soft/60'
-                                                : 'border-line bg-surface hover:border-stone-300'
+                                                : 'border-line bg-surface hover:border-muted-line'
                                         }`}
                                     >
                                         <div className="flex items-center justify-between gap-2">
@@ -594,7 +594,7 @@ function ChannelName({
         <div className="min-w-0">
             <div className="flex items-center gap-2">
                 <span
-                    className={`size-1.5 shrink-0 rounded-full ${channel.online ? 'bg-success' : 'bg-stone-300'}`}
+                    className={`size-1.5 shrink-0 rounded-full ${channel.online ? 'bg-success' : 'bg-muted-dot'}`}
                     aria-hidden
                 />
                 {link ? (

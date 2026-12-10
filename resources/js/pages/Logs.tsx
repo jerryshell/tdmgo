@@ -160,7 +160,7 @@ export default function Logs({ entries: initial, account }: Props) {
                     <div className="flex items-center gap-3">
                         <p className="flex min-w-0 items-center gap-2 text-xs text-ink-soft tabular-nums">
                             <span
-                                className={`size-1.5 shrink-0 rounded-full ${connected ? 'bg-success' : 'bg-stone-300'}`}
+                                className={`size-1.5 shrink-0 rounded-full ${connected ? 'bg-success' : 'bg-muted-dot'}`}
                                 aria-hidden
                             />
                             <span className="truncate">
@@ -174,9 +174,9 @@ export default function Logs({ entries: initial, account }: Props) {
                                 <Switch
                                     checked={follow}
                                     onCheckedChange={setFollow}
-                                    className="inline-flex h-5 w-9 items-center rounded-full bg-stone-300 px-0.5 transition-colors data-checked:bg-accent"
+                                    className="inline-flex h-5 w-9 items-center rounded-full bg-muted-dot px-0.5 transition-colors data-checked:bg-accent"
                                 >
-                                    <SwitchThumb className="size-4 rounded-full bg-white shadow-xs transition-transform data-checked:translate-x-4" />
+                                    <SwitchThumb className="size-4 rounded-full bg-surface shadow-xs transition-transform data-checked:translate-x-4" />
                                 </Switch>
                                 {t('logs.follow')}
                             </label>

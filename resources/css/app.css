@@ -23,44 +23,109 @@
         'JetBrains Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace,
         'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC';
 
-    /* Warm paper, not screen grey: the canvas is a place, not a void. Every
-       surface is white on top of it, so elevation reads without a single
-       heavy border. */
-    --color-canvas: oklch(0.985 0.004 80);
-    --color-surface: oklch(1 0 0);
-    --color-line: oklch(0.918 0.005 70);
-    --color-line-soft: oklch(0.948 0.004 70);
-    --color-ink: oklch(0.24 0.008 55);
-    --color-ink-soft: oklch(0.5 0.008 55);
-    --color-ink-faint: oklch(0.68 0.006 55);
+    /* One role, one pair. Every colour below is written as light-dark(light,
+       dark), so a role cannot have a value in one scheme and a hole in the
+       other, and the browser picks the pair from `color-scheme` before any
+       script runs. A page asks for the role and never for a scheme. */
+
+    /* Warm paper, not screen grey: the canvas is a place, not a void. In the
+       dark it is the same paper at night, so the hue stays and only the
+       lightness moves; a neutral black would read as a system panel beside the
+       accent. */
+    --color-canvas: light-dark(oklch(0.985 0.004 80), oklch(0.185 0.006 60));
+    --color-surface: light-dark(oklch(1 0 0), oklch(0.235 0.007 60));
+    --color-line: light-dark(oklch(0.918 0.005 70), oklch(0.325 0.008 60));
+    --color-line-soft: light-dark(oklch(0.948 0.004 70), oklch(0.285 0.007 60));
+    --color-ink: light-dark(oklch(0.24 0.008 55), oklch(0.935 0.005 75));
+    /* Secondary text. The faint value below had to darken to stay readable, and
+       this one darkens with it: the two sat 0.045 apart in lightness, which is
+       no step at all. They now stand 0.085 apart in the light scheme, so a
+       reader sees three sizes of voice instead of two. */
+    --color-ink-soft: light-dark(oklch(0.46 0.008 55), oklch(0.735 0.006 70));
+    /* The quietest readable ink: a 12px label, not a paragraph. A faint ink is
+       the one role that can fall under 4.5:1 without anyone noticing, because
+       a small grey word looks quiet rather than broken. Both values clear it on
+       the canvas as well as on a card, and the canvas is the tighter of the two:
+       the light one reads 4.75:1 there and 4.96:1 on a card. */
+    --color-ink-faint: light-dark(oklch(0.545 0.006 55), oklch(0.68 0.006 68));
+
+    /* A quiet surface that is neither paper nor a line: a track, a hover, a
+       closed chip. It was `stone-*` typed into a page, which cannot follow a
+       scheme at all. */
+    --color-muted: light-dark(oklch(0.958 0.004 70), oklch(0.3 0.007 60));
+    --color-muted-line: light-dark(oklch(0.87 0.005 70), oklch(0.4 0.008 60));
+    --color-muted-dot: light-dark(oklch(0.79 0.005 65), oklch(0.5 0.007 60));
 
     /* Meaning, not decoration. A component asks for the role and never for a
-       hue, so one change reaches every chip, banner and button that carries it. */
-    --color-accent: oklch(0.55 0.2 295);
-    --color-accent-soft: oklch(0.97 0.02 295);
-    --color-accent-ink: oklch(0.42 0.17 295);
-    --color-success: oklch(0.55 0.13 155);
-    --color-success-soft: oklch(0.96 0.03 155);
-    --color-success-ink: oklch(0.42 0.11 155);
-    --color-danger: oklch(0.55 0.19 25);
-    --color-danger-soft: oklch(0.96 0.025 25);
-    --color-danger-ink: oklch(0.44 0.16 25);
-    --color-warn-soft: oklch(0.97 0.04 85);
-    --color-warn-ink: oklch(0.45 0.09 70);
+       hue, so one change reaches every chip, banner and button that carries it.
+       The dark values are lighter and less saturated: the same violet at the
+       same lightness vibrates on a dark ground. */
+    --color-accent: light-dark(oklch(0.55 0.2 295), oklch(0.73 0.16 295));
+    --color-accent-soft: light-dark(oklch(0.97 0.02 295), oklch(0.3 0.055 295));
+    --color-accent-ink: light-dark(oklch(0.42 0.17 295), oklch(0.83 0.11 295));
+    --color-success: light-dark(oklch(0.55 0.13 155), oklch(0.72 0.13 155));
+    --color-success-soft: light-dark(oklch(0.96 0.03 155), oklch(0.29 0.05 155));
+    --color-success-ink: light-dark(oklch(0.42 0.11 155), oklch(0.82 0.1 155));
+    --color-danger: light-dark(oklch(0.55 0.19 25), oklch(0.7 0.17 25));
+    --color-danger-soft: light-dark(oklch(0.96 0.025 25), oklch(0.3 0.07 25));
+    --color-danger-ink: light-dark(oklch(0.44 0.16 25), oklch(0.81 0.11 25));
+    --color-warn-soft: light-dark(oklch(0.97 0.04 85), oklch(0.3 0.06 85));
+    --color-warn-ink: light-dark(oklch(0.45 0.09 70), oklch(0.83 0.1 85));
+
+    /* What sits on a filled role. `ink` is the dark button in the light scheme
+       and the light one in the dark, so the text on it has to swap with it. */
+    --color-on-ink: light-dark(oklch(1 0 0), oklch(0.21 0.006 60));
+    --color-on-accent: light-dark(oklch(1 0 0), oklch(0.21 0.006 60));
+
+    /* The dim behind a dialog or a drawer, and the ring that marks focus. Both
+       are an amount of ink over whatever is beneath, so both follow the pair. */
+    --color-scrim: light-dark(rgb(28 25 23 / 0.28), rgb(8 7 6 / 0.62));
 
     /* Entrances accelerate hard, then settle. */
     --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
 
-    /* Two shadows only: a card sitting on paper, and a popup above it. */
-    --shadow-card: 0 1px 2px rgb(28 25 23 / 0.04), 0 4px 12px -6px rgb(28 25 23 / 0.08);
-    --shadow-pop: 0 2px 4px rgb(28 25 23 / 0.05), 0 12px 32px -8px rgb(28 25 23 / 0.14);
+    /* Two shadows only: a card sitting on paper, and a popup above it. A shadow
+       is light falling on a surface, so in the dark it is the absence of light
+       and has to be stronger to read at all. */
+    --shadow-card:
+        light-dark(0 1px 2px rgb(28 25 23 / 0.04), 0 1px 2px rgb(0 0 0 / 0.3)),
+        light-dark(0 4px 12px -6px rgb(28 25 23 / 0.08), 0 6px 16px -6px rgb(0 0 0 / 0.45));
+    --shadow-pop:
+        light-dark(0 2px 4px rgb(28 25 23 / 0.05), 0 2px 6px rgb(0 0 0 / 0.35)),
+        light-dark(0 12px 32px -8px rgb(28 25 23 / 0.14), 0 16px 40px -10px rgb(0 0 0 / 0.55));
+
+    /* The select draws its own chevron, so the mark is a role like any other
+       and each scheme carries its own copy of it. */
+    --chevron-select: light-dark(
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6660' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a8a29a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+    );
+}
+
+/* ---------------------------------------------------------------------------
+   Three choices, one attribute. `system` follows the device, so its pair is
+   `light dark` and the browser decides; a picked scheme states its own. The
+   attribute is on <html>, written by the server from the cookie on the first
+   byte, so the page has the right scheme before any script runs.
+   ------------------------------------------------------------------------- */
+
+:root {
+    color-scheme: light dark;
+}
+
+[data-color-scheme='light'] {
+    color-scheme: light;
+}
+
+[data-color-scheme='dark'] {
+    color-scheme: dark;
+}
+
+[data-color-scheme='system'] {
+    color-scheme: light dark;
 }
 
 @layer base {
-    :root {
-        color-scheme: light;
-    }
-
     body {
         background: var(--color-canvas);
         color: var(--color-ink);
@@ -98,7 +163,7 @@
 
     /* Keyboard focus stays visible; the paper needs a ring, not a glow. */
     :focus-visible {
-        outline: 2px solid oklch(0.55 0.2 295 / 0.55);
+        outline: 2px solid color-mix(in oklab, var(--color-accent) 62%, transparent);
         outline-offset: 2px;
     }
 
@@ -113,7 +178,7 @@
     }
 
     ::selection {
-        background: oklch(0.55 0.2 295 / 0.18);
+        background: color-mix(in oklab, var(--color-accent) 22%, transparent);
     }
 
     /* One scrollbar for the whole app: a thin thumb on paper, no track and no
@@ -206,11 +271,11 @@ textarea[aria-invalid='true'] {
     border-radius: 0.5rem;
     padding: 0 2rem 0 0.75rem;
     background-color: var(--color-surface);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6660' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-image: var(--chevron-select);
     background-repeat: no-repeat;
     background-position: right 0.65rem center;
     background-size: 0.875rem;
-    box-shadow: 0 1px 1px rgb(28 25 23 / 0.03);
+    box-shadow: 0 1px 1px light-dark(rgb(28 25 23 / 0.03), rgb(0 0 0 / 0.25));
     font-size: 0.875rem;
     color: var(--color-ink);
     text-align: left;
@@ -328,7 +393,7 @@ textarea[aria-invalid='true'] {
     position: fixed;
     inset: 0;
     z-index: 50;
-    background: rgb(28 25 23 / 0.28);
+    background: var(--color-scrim);
     backdrop-filter: blur(2px);
 }
 
@@ -406,7 +471,7 @@ textarea[aria-invalid='true'] {
 [data-slot='alert-dialog-content'] > div > [data-slot='alert-dialog-close']:last-child {
     border-color: transparent;
     background: var(--color-ink);
-    color: white;
+    color: var(--color-on-ink);
 }
 
 /* Toast */
@@ -472,11 +537,11 @@ textarea[aria-invalid='true'] {
 }
 
 [data-slot='toast'][data-type='error'] {
-    border-left: 3px solid oklch(0.58 0.2 25);
+    border-left: 3px solid var(--color-danger);
 }
 
 [data-slot='toast'][data-type='success'] {
-    border-left: 3px solid oklch(0.6 0.14 160);
+    border-left: 3px solid var(--color-success);
 }
 
 /* Someone who asks for less motion gets the state at once. A popup still fades,
@@ -498,7 +563,7 @@ textarea[aria-invalid='true'] {
     position: fixed;
     inset: 0;
     z-index: 40;
-    background: rgb(28 25 23 / 0.35);
+    background: var(--color-scrim);
     backdrop-filter: blur(1px);
 }
 
@@ -522,8 +587,8 @@ textarea[aria-invalid='true'] {
     text-align: center;
 
     &[data-dragging] {
-        border-color: oklch(0.55 0.2 295 / 0.6);
-        background: oklch(0.55 0.2 295 / 0.06);
+        border-color: color-mix(in oklab, var(--color-accent) 60%, transparent);
+        background: color-mix(in oklab, var(--color-accent) 8%, transparent);
         color: var(--color-ink);
     }
 }

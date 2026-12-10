@@ -160,7 +160,13 @@ export default function Games({ games: initial, settings: initialSettings }: Pro
                             <p className="flex items-center gap-2 px-6 py-6 text-sm text-ink-soft">
                                 <Icon name="games" className="size-4 shrink-0 text-ink-faint" />
                                 <span>
-                                    {t('games.nonePriority', { mode: t(priorityModeKey(settings.priority_mode)) })}
+                                    {t('games.nonePriority', {
+                                        mode: t(
+                                            settings.priority_only
+                                                ? 'settings.priorityOnly'
+                                                : priorityModeKey(settings.priority_mode),
+                                        ),
+                                    })}
                                 </span>
                             </p>
                         ) : (

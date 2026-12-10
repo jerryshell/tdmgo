@@ -47,7 +47,7 @@ func TestChooseCampaignPriorityOnlySkipsOtherGames(t *testing.T) {
 	t.Parallel()
 
 	engine := NewEngine(EngineOptions{Settings: Settings{
-		PriorityMode: PriorityOnly,
+		PriorityOnly: true,
 		Priority:     []string{"Preferred Game"},
 	}})
 
@@ -549,5 +549,50 @@ func TestTheRankingReadsTheDropWithTheMostMinutes(t *testing.T) {
 
 	if campaign == nil || campaign.ID != "many" {
 		t.Fatalf("campaign = %v, want the campaign that needs ten hours", campaign)
+	}
+}
+
+// TestThePriorityOnlyScopeKeepsTheStrategy guards the two facts the scope and
+// the strategy are. The scope filters the inventory to the priority list; the
+// strategy still orders what the list leaves tied, which is every campaign of
+// one game. With the scope standing in for the mode, a person who turned it on
+// kept the interface's default and lost the strategy they had picked.
+func TestThePriorityOnlyScopeKeepsTheStrategy(t *testing.T) {
+	t.Parallel()
+
+	engine := NewEngine(EngineOptions{Settings: Settings{
+		PriorityMode: PriorityLowAvailability,
+		PriorityOnly: true,
+		Priority:     []string{"Shared Game"},
+	}})
+
+	// The same game twice. The one that ends first is the loose one: 2 hours
+	// for 10 minutes is 12.0. The other ends later and is tight: 4 hours for
+	// 240 minutes is 1.0. A scope that stood in for the mode would order them by
+	// the deadline and pick the loose one.
+	relaxed := testCampaign("relaxed", "Shared Game", 2*time.Hour, 10, 0)
+	tight := testCampaign("tight", "Shared Game", 4*time.Hour, 240, 0)
+
+	campaign, _ := engine.chooseCampaign([]Campaign{relaxed, tight})
+
+	if campaign == nil || campaign.ID != "tight" {
+		t.Fatalf("campaign = %v, want the tightest schedule of the two campaigns of one game", campaign)
+	}
+}
+
+// TestAnOlderPriorityOnlySettingsValueKeepsItsScope checks the read side of the
+// value older versions stored: the scope it meant, and the strategy the
+// interface showed beside it.
+func TestAnOlderPriorityOnlySettingsValueKeepsItsScope(t *testing.T) {
+	t.Parallel()
+
+	settings := Settings{PriorityMode: LegacyPriorityOnly, Priority: []string{"Overwatch"}}.Normalize()
+
+	if !settings.PriorityOnly {
+		t.Fatalf("settings.PriorityOnly = false, want the scope the stored value meant")
+	}
+
+	if settings.PriorityMode != PriorityLowAvailability {
+		t.Fatalf("settings.PriorityMode = %q, want %q", settings.PriorityMode, PriorityLowAvailability)
 	}
 }

@@ -532,7 +532,7 @@ func TestUpdatingSettingsAppliesOnTheNextStep(t *testing.T) {
 		t.Fatal("needsRefresh() = true right after a refresh")
 	}
 
-	engine.UpdateSettings(Settings{PriorityMode: PriorityOnly, Priority: []string{"Overwatch"}})
+	engine.UpdateSettings(Settings{PriorityOnly: true, Priority: []string{"Overwatch"}})
 
 	if !engine.needsRefresh() {
 		t.Fatal("a settings change must re-rank on the next step")

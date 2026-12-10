@@ -252,7 +252,7 @@ export const en = {
     'settings.sectionRanking': 'Ranking',
     'settings.priorityOnly': 'Only priority games',
     'settings.priorityOnlyHint':
-        'Mine nothing outside the priority list; the mode below still orders the games inside it.',
+        'Mine nothing outside the priority list. The list decides the order between games; the mode above only orders the campaigns of one game.',
     'settings.refreshInterval': 'Refresh interval (seconds)',
     'settings.refreshHint': 'How often the inventory is fetched again. 60 seconds is a safe value.',
     'settings.connectionQuality': 'Connection quality',
@@ -525,7 +525,8 @@ export const zhCN: Dictionary = {
         '优先挂机时间最紧的活动：剩下的时间越短、还需要的分钟越多，排得越前。适合尽量多领。',
     'settings.sectionRanking': '排序方式',
     'settings.priorityOnly': '只挂机优先列表',
-    'settings.priorityOnlyHint': '只挂机优先列表中的游戏，其余活动跳过；列表内部仍按下面的模式排序。',
+    'settings.priorityOnlyHint':
+        '只挂机优先列表中的游戏，其余活动跳过。游戏之间的顺序由列表决定，上面的模式只决定同一个游戏内多个活动的先后。',
     'settings.refreshInterval': '刷新间隔（秒）',
     'settings.refreshHint': '多久重新拉取一次库存。60 秒是稳妥值。',
     'settings.connectionQuality': '连接质量',
@@ -566,11 +567,10 @@ export const defaultLanguage = 'en';
 
 export const languageCodes = languages.map((language) => language.code);
 
-// priorityModeKeys maps the priority mode values to message keys. The
-// interface splits priority_only into its own toggle, but the value still
-// travels with settings and reads in the dashboard strip.
+// priorityModeKeys maps the priority mode values to message keys. The scope
+// beside them is a switch of its own, so a mode names a strategy and nothing
+// else.
 const priorityModeKeys: Record<string, MessageKey> = {
-    priority_only: 'settings.priorityOnly',
     ending_soonest: 'settings.modeEndingSoonest',
     low_availability: 'settings.modeLowAvailability',
 };

@@ -500,6 +500,10 @@ func UpdateSettings(r *web.Request) *web.Response {
 			settings.PriorityMode = *value
 		}
 
+		if value, ok := form.PriorityOnly.Get(); ok {
+			settings.PriorityOnly = value
+		}
+
 		if value, ok := form.Priority.Get(); ok {
 			settings.Priority = clean(value)
 		}
@@ -862,6 +866,7 @@ func pastedToken(r *web.Request) (string, error) {
 // Sometimes, so a request may name one setting and leave the rest alone.
 type settingsInput struct {
 	PriorityMode      validation.Sometimes[*string]  `json:"priority_mode"`
+	PriorityOnly      validation.Sometimes[bool]     `json:"priority_only"`
 	Priority          validation.Sometimes[[]string] `json:"priority"`
 	Exclude           validation.Sometimes[[]string] `json:"exclude"`
 	BadgesEmotes      validation.Sometimes[bool]     `json:"enable_badges_emotes"`

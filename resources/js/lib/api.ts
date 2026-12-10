@@ -69,7 +69,9 @@ export interface CampaignView extends Campaign {
 }
 
 export interface Settings {
-    priority_mode: 'ending_soonest' | 'low_availability' | 'priority_only';
+    priority_mode: 'ending_soonest' | 'low_availability';
+    /** Mine only the games in the priority list. A scope, not a ranking. */
+    priority_only: boolean;
     priority: string[];
     exclude: string[];
     enable_badges_emotes: boolean;

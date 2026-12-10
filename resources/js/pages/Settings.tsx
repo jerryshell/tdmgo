@@ -220,15 +220,17 @@ export default function Settings({ settings: initial, login, signIn, state }: Pr
     const t = useT();
     const { canWrite } = useAccess();
 
-    const priorityOnly = settings.priority_mode === 'priority_only';
-    const ranking: Mode = priorityOnly ? 'low_availability' : settings.priority_mode;
+    // The scope and the strategy are two facts, so one switch never overwrites
+    // the other: turning the scope on keeps the strategy a person picked.
+    const priorityOnly = settings.priority_only;
+    const ranking: Mode = settings.priority_mode;
 
     const setRanking = (next: Mode) => {
-        apply({ ...settings, priority_mode: priorityOnly ? 'priority_only' : next });
+        apply({ ...settings, priority_mode: next });
     };
 
     const setPriorityOnly = (next: boolean) => {
-        apply({ ...settings, priority_mode: next ? 'priority_only' : ranking });
+        apply({ ...settings, priority_only: next });
     };
 
     // Every control applies at once. Discrete choices save immediately; text

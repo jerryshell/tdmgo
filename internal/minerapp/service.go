@@ -23,6 +23,7 @@ import (
 // Keys of the persisted settings rows.
 const (
 	keyPriorityMode = "priority_mode"
+	keyPriorityOnly = "priority_only"
 	keyPriority     = "priority"
 	keyExclude      = "exclude"
 	keyQuality      = "connection_quality"
@@ -422,6 +423,7 @@ func (s *Service) PatchSettings(ctx context.Context, accountID int64, change fun
 func (s *Service) writeSettings(ctx context.Context, accountID int64, settings miner.Settings) error {
 	values := map[string]any{
 		keyPriorityMode: settings.PriorityMode,
+		keyPriorityOnly: settings.PriorityOnly,
 		keyPriority:     settings.Priority,
 		keyExclude:      settings.Exclude,
 		keyQuality:      settings.ConnectionQuality,
@@ -501,6 +503,8 @@ func (s *Service) loadSettings(ctx context.Context, accountID int64) miner.Setti
 		switch row.Key {
 		case keyPriorityMode:
 			settings.PriorityMode = decodeString(row.Value, settings.PriorityMode)
+		case keyPriorityOnly:
+			settings.PriorityOnly = decodeBool(row.Value, settings.PriorityOnly)
 		case keyPriority:
 			settings.Priority = decodeList(row.Value, settings.Priority)
 		case keyExclude:

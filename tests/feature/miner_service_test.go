@@ -26,7 +26,8 @@ func TestTheMinerServicePersistsSettings(t *testing.T) {
 	id := account(t, client)
 
 	want := miner.Settings{
-		PriorityMode:      miner.PriorityOnly,
+		PriorityMode:      miner.PriorityEndingSoonest,
+		PriorityOnly:      true,
 		Priority:          []string{"Overwatch"},
 		Exclude:           []string{"Fortnite"},
 		ConnectionQuality: 3,

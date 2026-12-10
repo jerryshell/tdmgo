@@ -64,15 +64,35 @@ func TestTheSettingsEndpointStoresAValidUpdate(t *testing.T) {
 	client := tests.New(t)
 
 	client.PutJSON("/api/settings", map[string]any{
-		"priority_mode":      "priority_only",
+		"priority_mode":      "ending_soonest",
+		"priority_only":      true,
 		"refresh_interval":   120,
 		"connection_quality": 4,
 		"priority":           []string{"Overwatch"},
 		"exclude":            []string{"Fortnite"},
-	}).AssertOK().AssertJSONPath("priority_mode", "priority_only")
+	}).AssertOK().AssertJSONPath("priority_mode", "ending_soonest").AssertJSONPath("priority_only", true)
 
-	client.GetJSON("/api/settings").AssertOK().AssertJSON(map[string]string{
+	client.GetJSON("/api/settings").AssertOK().AssertJSON(map[string]any{
+		"priority_mode": "ending_soonest",
+		"priority_only": true,
+	})
+}
+
+// TestAnOlderPriorityOnlyValueKeepsItsScope checks the value an older version
+// stored. It named the scope and the strategy in one field, so it is read as
+// the scope it meant, with the strategy the interface showed beside it: a
+// person who upgraded keeps mining only their priority games.
+func TestAnOlderPriorityOnlyValueKeepsItsScope(t *testing.T) {
+	client := tests.New(t)
+
+	client.PutJSON("/api/settings", map[string]any{
 		"priority_mode": "priority_only",
+		"priority":      []string{"Overwatch"},
+	}).AssertOK()
+
+	client.GetJSON("/api/settings").AssertOK().AssertJSON(map[string]any{
+		"priority_only": true,
+		"priority_mode": "low_availability",
 	})
 }
 

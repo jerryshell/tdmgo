@@ -33,16 +33,21 @@ func KnownLanguage(code string) bool {
 }
 
 // Priority modes decide which campaign the miner works on first. They match the
-// upstream Python miner.
+// upstream Python miner. The scope is not one of them: mining only the priority
+// list is Settings.PriorityOnly, so a person keeps the strategy they picked while
+// the scope is on.
 const (
 	// PriorityEndingSoonest works on the campaign that ends first.
 	PriorityEndingSoonest = "ending_soonest"
 	// PriorityLowAvailability works on the campaign with the least time left
 	// for the minutes it still needs.
 	PriorityLowAvailability = "low_availability"
-	// PriorityOnly works only on games the user marked as priority.
-	PriorityOnly = "priority_only"
 )
+
+// LegacyPriorityOnly is the value older versions stored as a priority mode to
+// mean "only the priority list". It named a scope and a strategy at once, so it
+// is read as both and never written again.
+const LegacyPriorityOnly = "priority_only"
 
 // campaignSwitchMargin is how much tighter another campaign's schedule must be
 // before a refresh replaces the campaign already being mined. Availability is
@@ -83,6 +88,10 @@ type Settings struct {
 	AvailableDropsCheck bool     `json:"available_drops_check"`
 	ConnectionQuality   int      `json:"connection_quality"`
 	RefreshInterval     int      `json:"refresh_interval"`
+	// PriorityOnly mines only the games in the priority list. It is a scope and
+	// not a ranking: PriorityMode still orders the campaigns the list leaves
+	// tied, which is every campaign of one game.
+	PriorityOnly bool `json:"priority_only"`
 	// Stopped is stored beside the settings, so an account that was stopped
 	// stays stopped across a restart.
 	Stopped bool `json:"stopped"`
@@ -99,6 +108,7 @@ func DefaultSettings() Settings {
 		EnableBadgesEmotes: false,
 		ConnectionQuality:  1,
 		RefreshInterval:    60,
+		PriorityOnly:       false,
 	}
 }
 
@@ -106,8 +116,16 @@ func DefaultSettings() Settings {
 func (s Settings) Normalize() Settings {
 	out := s
 
+	// A value an older version stored named a scope and a strategy at once:
+	// read it as the scope it named, with the strategy the interface showed
+	// beside it.
+	if out.PriorityMode == LegacyPriorityOnly {
+		out.PriorityOnly = true
+		out.PriorityMode = PriorityLowAvailability
+	}
+
 	switch out.PriorityMode {
-	case PriorityEndingSoonest, PriorityLowAvailability, PriorityOnly:
+	case PriorityEndingSoonest, PriorityLowAvailability:
 	default:
 		out.PriorityMode = PriorityLowAvailability
 	}
@@ -2279,7 +2297,7 @@ func (e *Engine) rankedCampaigns(campaigns []Campaign) []Campaign {
 			continue
 		}
 
-		if settings.PriorityMode == PriorityOnly && !contains(settings.Priority, campaign.Game.Name) {
+		if settings.PriorityOnly && !contains(settings.Priority, campaign.Game.Name) {
 			continue
 		}
 

@@ -19,6 +19,7 @@
         "check": "vp check",
         "check:fix": "vp check --fix",
         "test": "vp test",
+        "test:tear": "tear test --host 'go run ./scripts/tearhost' --runs 100",
         "quality": "fallow dead-code && fallow architecture && fallow dupes",
         "audit": "fallow audit --base HEAD",
         "screenshots": "node scripts/screenshots.mjs"
@@ -38,6 +39,7 @@
         "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000"
     },
     "devDependencies": {
+        "@anomaly/tear": "^0.3.0",
         "@types/node": "^26.6.11",
         "concurrently": "^10.0.6",
         "fallow": "^3.55.0",

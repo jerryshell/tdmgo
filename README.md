@@ -180,6 +180,7 @@ Before a commit, in this order:
 | --- | --- |
 | `npm run check` | Oxlint with the React and accessibility rules, Oxfmt, and the TypeScript check; `npm run check:fix` applies what it can |
 | `npm test` | The interface's unit tests: the message catalog, the time and duration helpers |
+| `npm run test:tear` | Model tests: seeded runs of real calls against the app's JSON API, two at a time, for the state and concurrency bugs a single call cannot show |
 | `npm run quality` | Dead code, unused dependencies, import cycles and duplicated blocks, across the whole project |
 | `npm run audit` | The same checks on the files this branch touches, against `HEAD` |
 | `go vet ./...` | Go vet across every package |

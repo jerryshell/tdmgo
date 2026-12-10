@@ -257,6 +257,15 @@ export const segmentedItem =
 export const bodyText = 'text-[13px]';
 /** The application's name, wherever the chrome writes it. */
 export const wordmark = 'text-[15px] font-semibold tracking-[-0.01em]';
+
+/* The chrome's own measurements: the panel an account opens, the mark it wears,
+   and the tab bar a phone reaches the pages with. Declared here like every
+   other measurement, so the shell asks for a role and never for a number. */
+export const drawerPanel = 'w-[19rem] max-w-[86vw]';
+export const avatarMark = 'text-[11px] font-semibold leading-none';
+export const tabLabel = 'text-[10px] font-medium';
+/** The room a phone's own gesture bar needs under the tab bar. */
+export const tabBarInset = 'pb-[env(safe-area-inset-bottom)]';
 /** A card's own title, one step above `bodyText`. */
 export const cardTitle = 'text-[15px] font-medium leading-snug text-ink';
 /** What a section says beside its title: a count, a deadline, a total. */

@@ -6,6 +6,7 @@
 export const en = {
     'app.license': 'MIT License',
     'nav.menu': 'Menu',
+    'nav.pages': 'Pages',
     'common.close': 'Close',
     'common.clear': 'Clear',
     'common.copied': 'Copied',
@@ -286,6 +287,7 @@ export type Dictionary = Record<MessageKey, string>;
 export const zhCN: Dictionary = {
     'app.license': 'MIT 协议',
     'nav.menu': '菜单',
+    'nav.pages': '页面',
     'common.close': '关闭',
     'common.clear': '清除',
     'common.copied': '已复制',

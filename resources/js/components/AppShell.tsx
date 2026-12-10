@@ -10,9 +10,14 @@ import {
     Icon,
     LanguageSwitch,
     SiteFooter,
+    avatarMark,
     bodyText,
+    drawerPanel,
+    tabBarInset,
+    tabLabel,
     useSectionLabel,
     wordmark,
+    type IconName,
 } from './ui';
 import { currentAccount } from '../lib/account';
 import type { AccountSummary } from '../lib/api';
@@ -29,12 +34,57 @@ function sections(accounts: AccountSummary[], links: Record<Page['name'], string
     return accounts.length === 0 ? all.filter((page) => page.name === 'accounts') : all;
 }
 
+/** A destination of the chrome, in the two shapes it takes: a row in the header
+ *  and a tab under the thumb. One component, so the active page cannot look
+ *  like one thing on a desk and another on a phone. */
+function NavItem({
+    href,
+    icon,
+    label,
+    active,
+    stacked,
+}: {
+    href: string;
+    icon: IconName;
+    label: string;
+    active: boolean;
+    /** A tab: mark over name, no pill. */
+    stacked: boolean;
+}) {
+    return (
+        <Link
+            href={href}
+            // The label below xl is drawn, not written, so the name of the
+            // destination has to reach a screen reader on its own.
+            aria-label={label}
+            title={stacked ? undefined : label}
+            aria-current={active ? 'page' : undefined}
+            className={
+                stacked
+                    ? `flex min-w-0 flex-1 flex-col items-center gap-1 px-0.5 py-2 no-underline transition-colors ${
+                          active ? 'text-ink' : 'text-ink-faint'
+                      }`
+                    : `flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 ${bodyText} whitespace-nowrap no-underline transition-colors ${
+                          active
+                              ? 'bg-surface font-medium text-ink shadow-xs'
+                              : 'text-ink-soft hover:bg-muted hover:text-ink'
+                      }`
+            }
+        >
+            <Icon
+                name={icon}
+                className={`${stacked ? 'size-5' : 'size-4'} ${active ? 'text-accent' : 'text-ink-faint'}`}
+            />
+            <span className={stacked ? `max-w-full truncate ${tabLabel}` : 'hidden lg:inline'}>{label}</span>
+        </Link>
+    );
+}
+
 interface Props {
     children: ReactNode;
     /** Names the page for screen readers and the document title; the nav
      *  already shows where you are, so it is not drawn again. */
     title: string;
-    /** One line of live context, shown only when it carries information. */
 }
 
 /** Shared props the account switcher reads on every page. */
@@ -56,24 +106,22 @@ export function accountId(accounts: AccountSummary[]): string {
     return fallback ? String(fallback.id) : '';
 }
 
-/** The account switcher. It stands in the header and again in the drawer, so
- *  the list of accounts has one place to change. */
+/** The account switcher. It stands in the drawer, so the list of accounts has
+ *  one place to change. */
 function AccountSelect({
     accounts,
     selected,
     onSelect,
-    triggerClassName,
 }: {
     accounts: AccountSummary[];
     selected: string;
     onSelect: (id: string) => void;
-    triggerClassName: string;
 }) {
     const t = useT();
 
     return (
         <Select value={selected} onValueChange={(value) => value && onSelect(value)}>
-            <SelectTrigger aria-label={t('nav.accounts')} className={triggerClassName}>
+            <SelectTrigger aria-label={t('nav.accounts')} className="w-full">
                 <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -87,18 +135,120 @@ function AccountSelect({
     );
 }
 
-/** Page frame: one header row - mark, menu, account - then the page column. */
+/** The one letter an account wears while its name has no room: the first
+ *  character of its own name, so the mark is the account it switches. */
+function initial(accounts: AccountSummary[], selected: string): string {
+    const account = accounts.find((item) => String(item.id) === selected) ?? accounts[0];
+
+    return account ? account.name.trim().slice(0, 1) : '';
+}
+
+/** The panel the mark in the row opens: which account, the reader's language
+ *  and colour scheme, the way out, and the search. Keeping it here means the
+ *  row carries one control instead of five, and a phone gets the same panel
+ *  under the same mark. */
+function AccountMenu({
+    accounts,
+    selected,
+    onSelect,
+    onSearch,
+}: {
+    accounts: AccountSummary[];
+    selected: string;
+    onSelect: (id: string) => void;
+    onSearch: () => void;
+}) {
+    const t = useT();
+    const sectionLabel = useSectionLabel();
+    const [open, setOpen] = useState(false);
+    const account = accounts.find((item) => String(item.id) === selected) ?? accounts[0];
+    const label = account ? account.name : t('nav.accounts');
+
+    return (
+        <Drawer open={open} onOpenChange={setOpen} side="end">
+            <DrawerTrigger
+                // The name is not written beside the mark below lg, so it
+                // travels in the label instead.
+                aria-label={account ? `${t('nav.menu')}: ${label}` : t('nav.menu')}
+                title={t('nav.menu')}
+                className="flex items-center gap-2 rounded-lg py-1 pr-2 pl-1 text-ink-soft transition-colors hover:bg-muted hover:text-ink"
+            >
+                <span
+                    aria-hidden
+                    className={`grid size-6 place-items-center rounded-full bg-accent-soft ${avatarMark} text-accent-ink`}
+                >
+                    {initial(accounts, selected) || <Icon name="accounts" className="size-3.5" />}
+                </span>
+                <span className={`hidden max-w-32 truncate ${bodyText} font-medium lg:inline`}>{label}</span>
+                <Icon name="chevronDown" className="hidden size-3.5 text-ink-faint lg:block" />
+            </DrawerTrigger>
+            <DrawerBackdrop />
+            <DrawerContent className={`${drawerPanel} border-l border-line bg-surface p-5`}>
+                <div className="mb-5 flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                        <p className={`mb-1 ${sectionLabel}`}>{t('nav.accounts')}</p>
+                        <DrawerTitle className={`${wordmark} truncate text-ink`}>{label}</DrawerTitle>
+                    </div>
+                    <DrawerClose
+                        aria-label={t('common.close')}
+                        className="-mt-1 grid size-8 shrink-0 place-items-center rounded-lg text-ink-faint hover:bg-canvas hover:text-ink"
+                    >
+                        <Icon name="close" className="size-4" />
+                    </DrawerClose>
+                </div>
+
+                {accounts.length > 1 ? (
+                    <AccountSelect
+                        accounts={accounts}
+                        selected={selected}
+                        onSelect={(id) => {
+                            setOpen(false);
+                            onSelect(id);
+                        }}
+                    />
+                ) : null}
+
+                <div className="mt-5 space-y-4 border-t border-line-soft pt-4">
+                    <div>
+                        <p className={`mb-1.5 ${sectionLabel}`}>{t('common.language')}</p>
+                        <LanguageSwitch className="w-fit" />
+                    </div>
+                    <div>
+                        <p className={`mb-1.5 ${sectionLabel}`}>{t('common.colorScheme')}</p>
+                        <ColorSchemeSwitch className="w-fit" />
+                    </div>
+                    <AccessBadge className="w-fit" />
+                </div>
+
+                <div className="mt-4 border-t border-line-soft pt-4">
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setOpen(false);
+                            onSearch();
+                        }}
+                        className="flex w-full items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink-soft"
+                    >
+                        <Icon name="search" className="size-4 text-ink-faint" />
+                        {t('command.search')}
+                    </button>
+                </div>
+            </DrawerContent>
+        </Drawer>
+    );
+}
+
+/** Page frame: one row of chrome - mark, destinations, the two controls that
+ *  are not a destination - then the page column. On a phone the destinations
+ *  move under the thumb and the row keeps only the mark and the two controls. */
 export default function AppShell({ children, title }: Props) {
     const { url } = usePage();
     const { accounts, name } = usePage().props as unknown as SharedProps;
     const t = useT();
-    const sectionLabel = useSectionLabel();
     const links = useLinks();
     const current = url.split('?')[0];
     const selected = accountId(accounts);
-    const [menuOpen, setMenuOpen] = useState(false);
     const destinations = sections(accounts, links);
-    const section = destinations.find((page) => page.href === current) ?? destinations[0];
     const [paletteOpen, setPaletteOpen] = useState(false);
 
     // ⌘K, or Control+K on a keyboard that has no command key.
@@ -131,177 +281,63 @@ export default function AppShell({ children, title }: Props) {
                 two cannot disagree and a language switch changes both. */}
             <Head title={name ? `${title} · ${name}` : title} />
             <header className="sticky top-0 z-30 border-b border-line bg-canvas/85 backdrop-blur-md">
-                <div className="mx-auto flex h-14 max-w-6xl items-center gap-1 px-4 sm:gap-2 sm:px-5">
+                <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 sm:px-5">
                     <Link
                         href={withAccount(links.dashboard)}
-                        className="mr-1 flex shrink-0 items-center gap-2 no-underline"
+                        className="flex shrink-0 items-center gap-2 no-underline"
                         aria-label="TDM Go"
                     >
                         <img src="/pickaxe.png" alt="" className="size-7 rounded-lg" />
                         <span className={`${wordmark} text-ink`}>TDM Go</span>
                     </Link>
 
-                    <nav className="hidden flex-1 items-center gap-0.5 xl:flex" aria-label={t('nav.menu')}>
-                        {destinations.map((link) => {
-                            const active = current === link.href;
-
-                            return (
-                                <Link
-                                    key={link.href}
-                                    href={withAccount(link.href)}
-                                    aria-current={active ? 'page' : undefined}
-                                    className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 ${bodyText} whitespace-nowrap no-underline transition-colors lg:px-2.5 ${
-                                        active
-                                            ? 'bg-surface font-medium text-ink shadow-xs'
-                                            : 'text-ink-soft hover:bg-muted hover:text-ink'
-                                    }`}
-                                >
-                                    {/* The icon returns once the header has room
-                                        for it: below lg the labels alone fit. */}
-                                    <Icon
-                                        name={link.icon}
-                                        className={`hidden size-4 lg:block ${active ? 'text-accent' : 'text-ink-faint'}`}
-                                    />
-                                    {t(link.key)}
-                                </Link>
-                            );
-                        })}
+                    {/* From md up the destinations stand in the row: their mark
+                        alone between md and lg, where six labels do not fit,
+                        and their name from lg, where they do. */}
+                    <nav
+                        className="ml-1 hidden min-w-0 flex-1 items-center gap-0.5 md:flex"
+                        aria-label={t('nav.pages')}
+                    >
+                        {destinations.map((link) => (
+                            <NavItem
+                                key={link.href}
+                                href={withAccount(link.href)}
+                                icon={link.icon}
+                                label={t(link.key)}
+                                active={current === link.href}
+                                stacked={false}
+                            />
+                        ))}
                     </nav>
 
-                    {/* Below xl: brand on the left, the section you are in and
-                        the drawer trigger on the right. */}
-                    <div className="ml-auto flex items-center gap-1 xl:hidden">
-                        <span className={`max-w-[9rem] truncate ${bodyText} font-medium text-ink-soft`}>
-                            {t(section.key)}
-                        </span>
-                        <Drawer open={menuOpen} onOpenChange={setMenuOpen} side="end">
-                            <DrawerTrigger
-                                aria-label={t('nav.menu')}
-                                className="grid size-9 place-items-center rounded-lg text-ink-soft hover:bg-muted hover:text-ink"
-                            >
-                                <Icon name="menu" className="size-5" />
-                            </DrawerTrigger>
-                            <DrawerBackdrop />
-                            <DrawerContent className="w-[17rem] max-w-[82vw] border-l border-line bg-surface p-4">
-                                <div className="mb-4 flex items-center justify-between">
-                                    <DrawerTitle className={`flex items-center gap-2 ${wordmark} text-ink`}>
-                                        <img src="/pickaxe.png" alt="" className="size-6 rounded-md" />
-                                        TDM Go
-                                    </DrawerTitle>
-                                    <DrawerClose
-                                        aria-label={t('common.close')}
-                                        className="grid size-8 place-items-center rounded-lg text-ink-faint hover:bg-canvas hover:text-ink"
-                                    >
-                                        <Icon name="close" className="size-4" />
-                                    </DrawerClose>
-                                </div>
+                    <div className="ml-auto flex shrink-0 items-center gap-1 md:ml-2">
+                        <button
+                            type="button"
+                            onClick={() => setPaletteOpen(true)}
+                            title={t('command.open')}
+                            aria-label={t('command.open')}
+                            className="flex items-center gap-2 rounded-lg border border-line bg-surface px-2 py-1.5 text-xs whitespace-nowrap text-ink-faint transition-colors hover:bg-canvas hover:text-ink lg:px-2.5"
+                        >
+                            <Icon name="search" className="size-3.5" />
+                            <span className="hidden lg:inline">{t('command.searchShort')}</span>
+                            <kbd className="hidden rounded border border-line bg-canvas px-1 font-sans text-[10px] 2xl:inline">
+                                ⌘K
+                            </kbd>
+                        </button>
 
-                                <ul className="space-y-0.5">
-                                    {destinations.map((link) => {
-                                        const active = current === link.href;
-
-                                        return (
-                                            <li key={link.href}>
-                                                <Link
-                                                    href={withAccount(link.href)}
-                                                    aria-current={active ? 'page' : undefined}
-                                                    onClick={() => setMenuOpen(false)}
-                                                    className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm no-underline transition-colors ${
-                                                        active
-                                                            ? 'bg-accent-soft font-medium text-accent-ink'
-                                                            : 'text-ink-soft hover:bg-canvas hover:text-ink'
-                                                    }`}
-                                                >
-                                                    <Icon
-                                                        name={link.icon}
-                                                        className={`size-4 ${active ? 'text-accent' : 'text-ink-faint'}`}
-                                                    />
-                                                    {t(link.key)}
-                                                </Link>
-                                            </li>
-                                        );
-                                    })}
-                                </ul>
-
-                                {accounts.length > 1 ? (
-                                    <div className="mt-4 border-t border-line-soft pt-4">
-                                        <p className={`mb-1.5 ${sectionLabel}`}>{t('nav.accounts')}</p>
-                                        <AccountSelect
-                                            accounts={accounts}
-                                            selected={selected}
-                                            onSelect={switchTo}
-                                            triggerClassName="w-full"
-                                        />
-                                    </div>
-                                ) : null}
-
-                                <div className="mt-4 space-y-4 border-t border-line-soft pt-4">
-                                    <div>
-                                        <p className={`mb-1.5 ${sectionLabel}`}>{t('common.language')}</p>
-                                        <LanguageSwitch className="w-fit" />
-                                    </div>
-                                    <div>
-                                        <p className={`mb-1.5 ${sectionLabel}`}>{t('common.colorScheme')}</p>
-                                        <ColorSchemeSwitch className="w-fit" />
-                                    </div>
-                                    <AccessBadge className="w-fit" />
-                                </div>
-
-                                <div className="mt-4 border-t border-line-soft pt-4">
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setMenuOpen(false);
-                                            setPaletteOpen(true);
-                                        }}
-                                        className="flex w-full items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink-soft"
-                                    >
-                                        <Icon name="search" className="size-4 text-ink-faint" />
-                                        {t('command.search')}
-                                    </button>
-                                </div>
-                            </DrawerContent>
-                        </Drawer>
+                        <AccountMenu
+                            accounts={accounts}
+                            selected={selected}
+                            onSelect={switchTo}
+                            onSearch={() => setPaletteOpen(true)}
+                        />
                     </div>
-
-                    <button
-                        type="button"
-                        onClick={() => setPaletteOpen(true)}
-                        title={t('command.open')}
-                        aria-label={t('command.open')}
-                        className="ml-auto hidden shrink-0 items-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs whitespace-nowrap text-ink-faint transition-colors hover:bg-canvas hover:text-ink xl:flex"
-                    >
-                        <Icon name="search" className="size-3.5 shrink-0" />
-                        <span className="hidden 2xl:inline">{t('command.searchShort')}</span>
-                        {/* The shortcut is a hint, not a control: it comes back
-                            once the header has room for the whole row. */}
-                        <kbd className="hidden rounded border border-line bg-canvas px-1 font-sans text-[10px] text-ink-faint 2xl:inline">
-                            ⌘K
-                        </kbd>
-                    </button>
-
-                    <AccessBadge className="hidden xl:flex" />
-
-                    <ColorSchemeSwitch className="hidden xl:flex" />
-
-                    <LanguageSwitch className="hidden xl:flex" />
-
-                    {accounts.length > 1 ? (
-                        <div className="hidden w-28 min-w-0 shrink-0 xl:block 2xl:w-40">
-                            <AccountSelect
-                                accounts={accounts}
-                                selected={selected}
-                                onSelect={switchTo}
-                                triggerClassName="w-full min-w-0 py-1.5 [&_[data-slot='select-value']]:truncate"
-                            />
-                        </div>
-                    ) : null}
                 </div>
             </header>
 
             {/* The page column matches the header, so the brand and the cards
-                share one left edge. */}
-            <main className="mx-auto max-w-6xl px-5 pt-5 pb-16">
+                share one left edge. The room under it on a phone is the bar's. */}
+            <main className="mx-auto max-w-6xl px-5 pt-5 pb-28 md:pb-16">
                 <h1 className="sr-only">{title}</h1>
 
                 {children}
@@ -310,6 +346,27 @@ export default function AppShell({ children, title }: Props) {
 
                 <SiteFooter className="mt-16" />
             </main>
+
+            {/* Below md the destinations move under the thumb, where a phone can
+                reach them without a menu. The header keeps the mark and the two
+                controls that are not places. */}
+            <nav
+                aria-label={t('nav.pages')}
+                className={`fixed inset-x-0 bottom-0 z-30 border-t border-line bg-canvas/85 ${tabBarInset} backdrop-blur-md md:hidden`}
+            >
+                <div className="mx-auto flex max-w-md items-stretch px-1">
+                    {destinations.map((link) => (
+                        <NavItem
+                            key={link.href}
+                            href={withAccount(link.href)}
+                            icon={link.icon}
+                            label={t(link.key)}
+                            active={current === link.href}
+                            stacked
+                        />
+                    ))}
+                </div>
+            </nav>
         </div>
     );
 }

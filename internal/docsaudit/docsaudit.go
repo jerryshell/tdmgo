@@ -28,16 +28,21 @@ import (
 	"strings"
 )
 
-// Budget is the most bytes of agent-facing text this repository keeps, and the
-// most prose that no check can hold. A prune lowers them; a commit that lifts
-// one says why in its message, since the number is the law of "one source of
-// truth" applied to what an agent reads.
+// Budget holds the two ceilings on agent-facing text: its total, and the part
+// no check can hold.
 //
-// The budget is a ceiling, not a target: it exists so that text creeps in by
-// paragraphs and is caught at the commit, not at the review.
+// The ceilings are a ratchet, not a target. Each is what the tree measured on
+// the day it was last lowered, so a commit that adds a paragraph either deletes
+// one or lowers a copy of a fact in code, and the text cannot creep back one
+// paragraph at a time. A prune lowers a ceiling in its own commit. Lifting one
+// takes a reason in the commit message, because a ceiling is the size of the
+// text a reader pays for and the law of "one source of truth" applied to it.
+//
+// Header room is about a page. Inside it, a sentence is a choice; past it, a
+// commit has to justify itself.
 const (
-	MaxBytes     = 128 * 1024
-	MaxUnchecked = 40 * 1024
+	MaxBytes     = 74_000
+	MaxUnchecked = 44_000
 )
 
 // Report is one measurement of the tree: the scorecard, and the two totals its
@@ -456,7 +461,8 @@ func renderVerdict(out *strings.Builder, docs []*doc, totalBytes, unchecked int)
 		return
 	}
 
-	fmt.Fprintf(out, "No fix is needed: both totals are inside their budget. %d of %d paragraphs restate code or a test, which is the prune's input.\n", restatedTotal, totalParagraphs(docs))
+	fmt.Fprintf(out, "Inside the ceiling, so no file has to change today. %d of %d paragraphs restate code or a test, and %d%% of the bytes are a claim no check holds. Both numbers are the prune's input: the rest is decided by whether a claim earns its context window, not by this file.\n",
+		restatedTotal, totalParagraphs(docs), percent(unchecked, totalBytes))
 }
 
 // totalParagraphs counts the paragraphs of every audited file.

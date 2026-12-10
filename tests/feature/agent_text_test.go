@@ -54,6 +54,21 @@ func TestTheAgentTextReportIsTheTextOnDisk(t *testing.T) {
 	}
 }
 
+// TestTheAgentTextStaysInsideItsCeiling makes the ratchet in `docsaudit` bite.
+// The ceilings are the size a reader pays for, so text that grows past them is a
+// commit that has to delete a paragraph, lower a copy of a fact in code, or say
+// in its message why the text is worth more than it was.
+func TestTheAgentTextStaysInsideItsCeiling(t *testing.T) {
+	report, err := docsaudit.Measure(filepath.Join("..", ".."))
+	if err != nil {
+		t.Fatalf("measure the agent text: %v", err)
+	}
+
+	for _, line := range report.Overshoots() {
+		t.Error(line)
+	}
+}
+
 // TestEveryRuleInTheMinerSectionHasAGuard is the law of "How the miner works"
 // checked against the list under it: a rule whose behavior no guard bullet names
 // is a rule nothing enforces, and it reads as enforced. The bullet is the only

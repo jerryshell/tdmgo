@@ -6,7 +6,7 @@ Text has two destinations. A paragraph whose facts code, a test or another file 
 
 | File | Bytes | Paragraphs | Restated | Pointer | Claim |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `AGENTS.md` | 41879 | 244 | 107 | 25 | 112 |
+| `AGENTS.md` | 39572 | 238 | 107 | 25 | 106 |
 | `README.md` | 14490 | 126 | 2 | 33 | 91 |
 | `.agents/skills/writing-laravel-go-apps/SKILL.md` | 2871 | 27 | 1 | 11 | 15 |
 | `.agents/skills/inertia-frontend/SKILL.md` | 2703 | 21 | 0 | 9 | 12 |
@@ -17,13 +17,11 @@ Text has two destinations. A paragraph whose facts code, a test or another file 
 | `.agents/skills/upgrading-laravel-go/SKILL.md` | 1927 | 12 | 0 | 5 | 7 |
 | `.agents/skills/auth-and-authorization/SKILL.md` | 1764 | 8 | 0 | 0 | 8 |
 
-**74692 bytes of agent-facing text, 45024 of them a claim no check holds (60%).**
+**72385 bytes of agent-facing text, 42930 of them a claim no check holds (59%).**
 
 ## What to fix
 
-A fix is needed. 110 of 501 paragraphs restate code or a test, which is the prune's input.
-
-- 45024 bytes of agent text no check can hold, over the 40 KiB budget: make the fact a test, a type, or a lint, or delete it
+Inside the ceiling, so no file has to change today. 110 of 495 paragraphs restate code or a test, and 59% of the bytes are a claim no check holds. Both numbers are the prune's input: the rest is decided by whether a claim earns its context window, not by this file.
 
 ## Where the claim bytes sit
 
@@ -32,9 +30,8 @@ A section is a heading and the paragraphs under it. The number is what a prune o
 | File | Section | Claim bytes |
 | --- | --- | ---: |
 | `AGENTS.md` | How the miner works | 3870 |
-| `AGENTS.md` | External references | 2636 |
 | `AGENTS.md` | The iron law: one source of truth (SSOT) | 1687 |
-| `AGENTS.md` | Commands | 1483 |
+| `AGENTS.md` | External references | 1514 |
 | `AGENTS.md` | Layout | 1448 |
 | `AGENTS.md` | Conventions | 1411 |
 | `AGENTS.md` | What you start, you stop | 1158 |
@@ -45,6 +42,7 @@ A section is a heading and the paragraphs under it. The number is what a prune o
 | `AGENTS.md` | Releasing | 793 |
 | `AGENTS.md` | Screenshots | 660 |
 | `AGENTS.md` | Skills | 640 |
+| `AGENTS.md` | Commands | 511 |
 | `AGENTS.md` | Secrets | 252 |
 | `AGENTS.md` | Contributor and agent guide | 153 |
 | `README.md` | Run it | 1707 |

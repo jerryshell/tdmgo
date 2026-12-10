@@ -102,15 +102,7 @@ The script writes into `docs/`, which is the only home for screenshots, and `REA
 
 ## Commands
 
-The install, run and pm2 steps and the commands to run before a commit live in `README.md` under "Develop it", so this file states neither. What this file adds: a release has no deploy step of its own, because the binary applies its migrations when it starts.
-
-Three checks answer to this file's law, and a commit runs them.
-
-- `npm run check` is Oxlint, Oxfmt and the TypeScript check in one pass. The linter runs with the React hooks, React, accessibility and import plugins turned on, and with type information, so a hook dependency or a missing label is a build failure rather than a review comment. `vite.config.ts` holds its settings, not a second config file.
-- `npm test` is Vitest through `vp test`, over the pure helpers the interface leans on: the message catalog and the time, duration and relative-time formatters. A component that only draws is not what it covers; a wrong minute or a missing translation is. It also holds the interface to "One look for one thing": `consistency.test.ts` reads the pages and fails one that writes a measurement a token already declares.
-- `npm run quality` is fallow, and it is the check this file cannot state for itself: dead exports, unused dependencies, import cycles and duplicated blocks. A finding is a second copy of a fact or code nothing reaches, which is this file's first law. `npm run audit` runs the same checks on the files a branch touches, so an agent can run it before a commit.
-- `.fallowrc.json` names the entry points the bundler does not declare (the Vite entry, the Inertia pages loaded by name, the scripts) and nothing else. Every rule stays at its default: a config that lowers a rule turns a finding into silence.
-- `go run ./scripts/docsaudit` measures the agent text and prints it; `docs/agent-text.md` is that output, so the file is written with `-write` and never by hand.
+The commands a commit runs live in `README.md` under "Develop it", so this file names none of them. Two facts are this file's own. A release has no deploy step of its own, because the binary applies its migrations when it starts. And a finding from the linter or from fallow is a second copy of a fact or code nothing reaches, which is this file's first law: `.fallowrc.json` names the entry points the bundler does not declare and nothing else, because a config that lowers a rule turns a finding into silence.
 
 ## What you start, you stop
 
@@ -244,7 +236,7 @@ Each rule in "How the miner works" has a test. This list maps a rule to the test
 - A build writes the manifest the page asks for, so a rebuild is never left waiting for a restart: `TestTheBuildOnDiskIsTheBuildThePageAsksFor`.
 - `./tdmgo llmstxt` prints this install's facts, the README's words, and the live routes: `TestTheLLMsTxtCommandTeachesTheProject`.
 - A version section in `CHANGELOG.md` names a tag that exists: `TestTheChangelogNamesOnlyReleasedVersions`.
-- Every rule under "How the miner works" is named by a bullet here, and `docs/agent-text.md` is what `go run ./scripts/docsaudit` prints today: `TestEveryRuleInTheMinerSectionHasAGuard`, `TestTheAgentTextReportIsTheTextOnDisk`, `TestEverySkillTheGuideNamesExists`.
+- Every rule under "How the miner works" is named by a bullet here, and `docs/agent-text.md` is what `go run ./scripts/docsaudit` prints today: `TestEveryRuleInTheMinerSectionHasAGuard`, `TestTheAgentTextReportIsTheTextOnDisk`, `TestEverySkillTheGuideNamesExists`, `TestTheAgentTextStaysInsideItsCeiling`.
 
 - Account CRUD and the default promotion log into the system stream: `TestAccountLifecycleLogsTheSystemStream`.
 - Rule 10, the miner is open until a token exists: `TestAccessIsOpenUntilATokenExists`.
@@ -299,19 +291,19 @@ The HTTP failure middleware lives in `internal/httplog`. The guard tests live in
 
 ## External references
 
-The syntax and the behaviour of every dependency belong to its own documentation. Before changing a call, read the page that covers it. Each index below is one file an assistant can read whole, and the page each fact came from is named in the comment beside it.
+The syntax and behaviour of a dependency belong to its own documentation. Before changing a call, read the page that covers it. Each entry below is an index an assistant can read whole; the page a fact came from is named in the comment beside it.
 
-The installed versions decide which docs apply. `go.mod` names the framework and `package.json` names the frontend libraries; read the docs for those versions, never for another language's port of them.
+The installed versions decide which docs apply: `go.mod` names the framework and `package.json` names the frontend libraries. Read the docs for those versions, never another language's port of them.
 
-- Twitch: https://dev.twitch.tv/docs/llms.txt. The device-code flow, for example, is documented at https://dev.twitch.tv/docs/authentication/getting-tokens-oauth, and it explains why only a registered client can ask for a code.
-- Laravel for Go: https://laravel.com/go/docs. The install, config, routing, validation, database, Inertia and testing guides. The same pages ship in the installed module, and `go list -m -f '{{.Dir}}/docs' go.laravel.com` prints where. That is the copy that matches this version, and the `writing-laravel-go-apps` skill reads it.
-- React: https://react.dev/llms.txt. The hooks, the Rules of React, and the Compiler. Read the page for the hook in hand before reaching for a ref or an effect.
-- ui-sdk: `node_modules/@ui-sdk/react/docs/llms.txt` in this checkout, which is the release `package.json` installs. It holds the parts, props, state and styling hooks of every component, and `core.md` next to it covers building one. The website is https://ui-sdk.dev/llms.txt, and https://ui-sdk.dev/docs/react/llms.txt is the React half. A primitive is styled in `resources/css/app.css` by its `data-slot` and its state attributes, never by a generated class.
-- shadcn/ui: https://ui.shadcn.com/llms.txt. Not a dependency, and it is not installed: ui-sdk renders every primitive. Read it only for what a component means to be, its states and its accessibility rules, which ui-sdk follows too. Never copy its code, which is React components built on Radix.
-- Vite: https://vite.dev/llms.txt. The build, the dev server and the plugin API. Every option this project sets lives in `vite.config.ts`, next to the plugin it belongs to.
+- Twitch: https://dev.twitch.tv/docs/llms.txt
+- Laravel for Go: https://laravel.com/go/docs, and the same pages ship in the installed module, which `go list -m -f '{{.Dir}}/docs' go.laravel.com` prints. That is the copy that matches this version.
+- React: https://react.dev/llms.txt. Read the page for the hook in hand before reaching for a ref or an effect.
+- ui-sdk: `node_modules/@ui-sdk/react/docs/llms.txt` in this checkout, which is the release `package.json` installs; `core.md` beside it covers building one. A primitive is styled in `resources/css/app.css` by its `data-slot` and its state attributes, never by a generated class.
+- shadcn/ui: https://ui.shadcn.com/llms.txt. Not installed and not a dependency: read it only for what a component means to be. Never copy its code.
+- Vite: https://vite.dev/llms.txt. Every option this project sets lives in `vite.config.ts`, next to the plugin it belongs to.
 - Vite+: https://viteplus.dev/llms.txt. The `vp` commands the scripts wrap: `vp check` lints and formats, `vp test` runs Vitest, `vp build` bundles.
-- Oxc: https://oxc.rs/llms.txt. Every Oxlint rule with its category and whether it can fix itself, one page per rule at the path the index gives, and Oxfmt's options. The linter and the formatter this project runs are this toolchain's, so a rule's own page is where its meaning lives.
-- Fallow: https://fallow.tools/llms.txt. Dead code, dependency hygiene, duplication, import cycles, and the changed-code audit. `fallow explain <issue-type>` prints what one finding means and how to fix it.
+- Oxc: https://oxc.rs/llms.txt. Every Oxlint rule with its category and whether it fixes itself, and Oxfmt's options.
+- Fallow: https://fallow.tools/llms.txt. `fallow explain <issue-type>` prints what one finding means and how to fix it.
 
 A page wins over a memory, and the installed module wins over the website when the two disagree.
 

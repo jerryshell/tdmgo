@@ -4,6 +4,7 @@ import { toast } from '@ui-sdk/react/toast';
 import { cloneElement, isValidElement, useState, type ReactElement, type ReactNode } from 'react';
 
 import { useLanguage, useT, type Translate } from '../i18n';
+import { coverUrl } from '../lib/cover';
 import {
     colorSchemes,
     defaultColorScheme,
@@ -277,6 +278,36 @@ export const rowTitle = 'text-[13px] font-medium text-ink';
  *  the two columns line up down the page. */
 export const rowName = 'truncate text-[13px] leading-[19px] font-medium text-ink';
 export const rowMeta = 'mt-0.5 truncate text-[11px] leading-4 text-ink-faint';
+
+/* Box art: one box wherever a cover appears, and the pixels it asks Twitch's
+   CDN for. The request is twice the box, so a phone with a 2x screen gets its
+   own pixels and never the 600x800 original. */
+const coverBox = 'h-16 w-12';
+const coverPixels = { width: 96, height: 128 };
+
+/** GameCover draws the art of the game a card or a row belongs to. It is
+ *  decorative: the name beside it is the fact, so a screen reader reads that
+ *  and not the picture. A game with no art, or one the CDN cannot answer for,
+ *  keeps the box as an empty mark, so no row loses its shape. */
+export function GameCover({ url }: { url?: string }) {
+    const [broken, setBroken] = useState(false);
+    const source = broken ? '' : coverUrl(url ?? '', coverPixels.width, coverPixels.height);
+
+    if (source === '') {
+        return <span aria-hidden className={`${coverBox} shrink-0 rounded-md bg-canvas`} />;
+    }
+
+    return (
+        <img
+            src={source}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            onError={() => setBroken(true)}
+            className={`${coverBox} shrink-0 rounded-md object-cover`}
+        />
+    );
+}
 
 /** Who you are, when the miner asks for a token: the role, and the way out of
  * this browser. Hidden while access control is off, because there is nothing to

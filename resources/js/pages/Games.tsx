@@ -17,6 +17,7 @@ import {
     cardRow,
     controlLabel,
     Empty,
+    GameCover,
     field,
     iconButton,
     secondaryButton,
@@ -279,20 +280,29 @@ export default function Games({ games: initial, settings: initialSettings }: Pro
                                 return (
                                     <li
                                         key={game.id || game.name}
-                                        className={`flex min-w-0 items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 transition-colors ${
+                                        className={`flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-xl border px-3.5 py-2.5 transition-colors ${
                                             wanted ? 'border-accent/30 bg-accent-soft/50' : 'border-line bg-surface'
                                         }`}
                                     >
-                                        <div className="min-w-0">
-                                            <p className="truncate text-sm font-medium">
-                                                {game.name}
-                                                {rank > 0 ? (
-                                                    <span className="ml-2 text-xs font-normal text-accent-ink tabular-nums">
-                                                        #{rank}
-                                                    </span>
-                                                ) : null}
-                                            </p>
-                                            <p className="truncate font-mono text-xs text-ink-faint">{game.slug}</p>
+                                        {/* A basis the two controls cannot squeeze:
+                                            with the cover beside it the name read
+                                            `C.` on a 320 pixel phone, and the
+                                            controls move to the line under it
+                                            instead. */}
+                                        <div className="flex min-w-0 flex-1 basis-52 items-center gap-3">
+                                            <GameCover url={game.box_art_url} />
+
+                                            <div className="min-w-0">
+                                                <p className="truncate text-sm font-medium">
+                                                    {game.name}
+                                                    {rank > 0 ? (
+                                                        <span className="ml-2 text-xs font-normal text-accent-ink tabular-nums">
+                                                            #{rank}
+                                                        </span>
+                                                    ) : null}
+                                                </p>
+                                                <p className="truncate font-mono text-xs text-ink-faint">{game.slug}</p>
+                                            </div>
                                         </div>
 
                                         <div className="flex shrink-0 items-center gap-3 text-xs text-ink-soft">

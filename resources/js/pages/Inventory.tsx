@@ -6,6 +6,7 @@ import DropProgress from '../components/DropProgress';
 import {
     Badge,
     Empty,
+    GameCover,
     Icon,
     SearchField,
     bodyText,
@@ -158,15 +159,7 @@ function CampaignCard({ campaign }: { campaign: CampaignView }) {
         <Card className="flex h-full flex-col">
             <div className={`flex flex-1 flex-col ${cardBody}`}>
                 <div className="flex items-start gap-3">
-                    {campaign.game?.box_art_url ? (
-                        <img
-                            src={campaign.game.box_art_url}
-                            alt=""
-                            className="h-16 w-12 shrink-0 rounded-md object-cover"
-                        />
-                    ) : (
-                        <div className="h-16 w-12 shrink-0 rounded-md bg-canvas" />
-                    )}
+                    <GameCover url={campaign.game?.box_art_url} />
 
                     <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-2">

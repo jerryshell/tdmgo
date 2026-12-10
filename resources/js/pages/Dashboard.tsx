@@ -13,6 +13,7 @@ import {
     Section,
     SkeletonRows,
     StateChip,
+    GameCover,
     asideText,
     bodyText,
     cardBody,
@@ -347,13 +348,7 @@ export default function Dashboard({ status: initial }: Props) {
                         {campaign ? (
                             <>
                                 <div className={`flex items-start gap-4 ${cardHead}`}>
-                                    {campaign.game?.box_art_url ? (
-                                        <img
-                                            src={campaign.game.box_art_url}
-                                            alt=""
-                                            className="h-16 w-12 shrink-0 rounded-md object-cover"
-                                        />
-                                    ) : null}
+                                    <GameCover url={campaign.game?.box_art_url} />
                                     <div className="min-w-0 flex-1">
                                         <p className={`truncate ${cardTitle}`}>{campaign.name}</p>
                                         <p className={`truncate ${bodyText} text-ink-soft`}>{campaign.game?.name}</p>

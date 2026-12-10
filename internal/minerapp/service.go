@@ -238,6 +238,12 @@ func (s *Service) Snapshot(ctx context.Context, accountID int64) miner.Snapshot 
 	return s.Engine(ctx, accountID).Snapshot()
 }
 
+// StatusSnapshot returns the account's engine state without the inventory, for
+// the call the dashboard makes every five seconds.
+func (s *Service) StatusSnapshot(ctx context.Context, accountID int64) miner.Snapshot {
+	return s.Engine(ctx, accountID).StatusSnapshot()
+}
+
 // Channels returns the channels the account's engine tracks for live events.
 func (s *Service) Channels(ctx context.Context, accountID int64) []miner.Channel {
 	return s.Engine(ctx, accountID).Channels()

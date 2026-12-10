@@ -4,6 +4,7 @@
 package api
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -96,7 +97,7 @@ func CurrentStatus(r *web.Request) StatusResponse {
 func statusFor(r *web.Request, accountID int64) StatusResponse {
 	service := services.From(r).Miner
 
-	snapshot := service.Snapshot(r, accountID)
+	snapshot := service.StatusSnapshot(r, accountID)
 	total, today, _ := service.ClaimCounts(r, accountID)
 
 	return StatusResponse{
@@ -267,15 +268,23 @@ func CurrentChannels(r *web.Request) []ChannelView {
 // channelsFor builds the channel list of one account.
 func channelsFor(r *web.Request, accountID int64) []ChannelView {
 	service := services.From(r).Miner
-	snapshot := service.Snapshot(r, accountID)
+	// The watching channel is all this view reads, and the status snapshot is
+	// the one that does not copy the inventory to answer it.
+	snapshot := service.StatusSnapshot(r, accountID)
 
 	return channelViews(service.Channels(r, accountID), snapshot.Channel)
 }
 
 // channelViews marks the channel the engine is watching.
+//
+// Each channel carries the game's name and slug and no more: the row prints the
+// name and the hint links to the slug, while the game's id and box art would be
+// two more fields on every one of two hundred channels, sent every five seconds.
 func channelViews(channels []miner.Channel, watching *miner.Channel) []ChannelView {
 	views := make([]ChannelView, 0, len(channels))
 	for _, channel := range channels {
+		channel.Game = miner.Game{Name: channel.Game.Name, Slug: channel.Game.Slug}
+
 		views = append(views, ChannelView{
 			Channel:  channel,
 			Watching: watching != nil && watching.ID == channel.ID,
@@ -305,8 +314,14 @@ func WatchChannel(r *web.Request) *web.Response {
 }
 
 // CampaignView is one campaign in the inventory list.
+//
+// The allow list travels as names: a campaign can name hundreds of channels, and
+// the page prints them as one line. The channel objects it replaces are left
+// out of the answer, so an inventory poll carries a few hundred bytes instead of
+// a few hundred channel objects with a game each.
 type CampaignView struct {
 	miner.Campaign
+	AllowedChannels  []string    `json:"allowed_channels"`
 	ClaimedDrops     int         `json:"claimed_drops"`
 	TotalDrops       int         `json:"total_drops"`
 	RemainingMinutes int         `json:"remaining_minutes"`
@@ -348,29 +363,57 @@ func campaignsFor(r *web.Request, accountID int64) []CampaignView {
 
 	views := make([]CampaignView, 0, len(snapshot.Campaigns))
 	for _, campaign := range snapshot.Campaigns {
-		view := CampaignView{
-			Campaign:         campaign,
-			ClaimedDrops:     campaign.ClaimedDrops(),
-			TotalDrops:       len(campaign.Drops),
-			RemainingMinutes: campaign.RemainingMinutes(),
-			Progress:         campaign.Progress(),
-			Active:           campaign.Active(now),
-			Upcoming:         campaign.Upcoming(now),
-			Excluded:         contains(settings.Exclude, campaign.Game.Name),
-		}
-
-		if drop, ok := campaign.EarnableDrop(now); ok {
-			view.ActiveDrop = &drop
-		} else if drop := campaign.NextDrop(now); drop != nil {
-			// Nothing left to earn, so the next line shows where the campaign
-			// stands instead of drawing an empty bar at zero minutes.
-			view.NextDrop = drop
-		}
-
-		views = append(views, view)
+		views = append(views, campaignView(campaign, settings, now))
 	}
 
 	return views
+}
+
+// campaignView shapes one campaign for the inventory list. The caller hands it
+// the engine's copy, which this view is free to empty.
+func campaignView(campaign miner.Campaign, settings miner.Settings, now time.Time) CampaignView {
+	names := allowedChannelNames(campaign.AllowChannels)
+
+	// The allow list travels as names, so the channel objects it carried leave
+	// the answer here.
+	campaign.AllowChannels = nil
+
+	view := CampaignView{
+		Campaign:         campaign,
+		AllowedChannels:  names,
+		ClaimedDrops:     campaign.ClaimedDrops(),
+		TotalDrops:       len(campaign.Drops),
+		RemainingMinutes: campaign.RemainingMinutes(),
+		Progress:         campaign.Progress(),
+		Active:           campaign.Active(now),
+		Upcoming:         campaign.Upcoming(now),
+		Excluded:         contains(settings.Exclude, campaign.Game.Name),
+	}
+
+	if drop, ok := campaign.EarnableDrop(now); ok {
+		view.ActiveDrop = &drop
+	} else if drop := campaign.NextDrop(now); drop != nil {
+		// Nothing left to earn, so the next line shows where the campaign
+		// stands instead of drawing an empty bar at zero minutes.
+		view.NextDrop = drop
+	}
+
+	return view
+}
+
+// allowedChannelNames names a campaign's allow list, which the page prints as
+// one line. A channel with no name at all is left out instead of becoming an
+// empty entry in that line.
+func allowedChannelNames(channels []miner.Channel) []string {
+	names := make([]string, 0, len(channels))
+
+	for _, channel := range channels {
+		if name := cmp.Or(channel.DisplayName, channel.Login); name != "" {
+			names = append(names, name)
+		}
+	}
+
+	return names
 }
 
 // GameView is a game with its priority and exclusion flags.

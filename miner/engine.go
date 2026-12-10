@@ -480,8 +480,25 @@ func (e *Engine) Kick() {
 	}
 }
 
-// Snapshot returns a copy of the current state.
+// Snapshot returns a copy of the current state, the inventory included.
 func (e *Engine) Snapshot() Snapshot {
+	return e.snapshot(true)
+}
+
+// StatusSnapshot returns the state the status call reads: the same fields, with
+// no inventory.
+//
+// The dashboard asks for the status every five seconds, and copying every
+// campaign and drop for a field it never reads grew with the inventory while
+// the answer stayed the same. The inventory has its own call, and its own
+// moment.
+func (e *Engine) StatusSnapshot() Snapshot {
+	return e.snapshot(false)
+}
+
+// snapshot builds the state. withInventory copies the campaigns and collects
+// the games, which are the two parts that grow with the inventory.
+func (e *Engine) snapshot(withInventory bool) Snapshot {
 	e.mu.RLock()
 	defer e.mu.RUnlock()
 
@@ -490,7 +507,6 @@ func (e *Engine) Snapshot() Snapshot {
 		Detail:        e.detail,
 		Login:         e.identity.Login,
 		UserID:        e.identity.UserID,
-		Campaigns:     cloneCampaigns(e.campaigns),
 		ClaimedTotal:  e.claimedTotal,
 		ClaimedToday:  e.claimedToday,
 		LastHeartbeat: e.lastHeartbeat,
@@ -517,7 +533,10 @@ func (e *Engine) Snapshot() Snapshot {
 		snapshot.Drop = &drop
 	}
 
-	snapshot.Games = collectGames(e.campaigns)
+	if withInventory {
+		snapshot.Campaigns = cloneCampaigns(e.campaigns)
+		snapshot.Games = collectGames(e.campaigns)
+	}
 
 	return snapshot
 }

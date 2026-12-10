@@ -19,7 +19,7 @@ const campaign = (
     linked: true,
     link_url: '',
     has_badge_or_emote: false,
-    allow_channels: [],
+    allowed_channels: [],
     drops: [],
     claimed_drops: claimed,
     total_drops: total,

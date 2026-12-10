@@ -149,11 +149,9 @@ function CampaignCard({ campaign }: { campaign: CampaignView }) {
     const drops = open ? campaign.drops : campaign.drops.slice(0, 3);
     const finished = campaign.total_drops > 0 && campaign.claimed_drops >= campaign.total_drops;
 
-    // A channel with no name at all has nothing to show, so it is left out
-    // instead of becoming an empty entry in the list.
-    const allowed = (campaign.allow_channels ?? [])
-        .map((channel) => channel.display_name || channel.login)
-        .filter((name) => name !== '');
+    // The payload names the channels already: the card prints them as one line,
+    // so the server sends names and no channel objects.
+    const allowed = campaign.allowed_channels ?? [];
 
     return (
         <Card className="flex h-full flex-col">

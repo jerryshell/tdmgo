@@ -3,6 +3,7 @@ package miner
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -807,5 +808,103 @@ func TestAClaimOnAStoppedEngineSendsNoBeat(t *testing.T) {
 
 	if got := atomic.LoadInt32(heads); got != 0 {
 		t.Fatalf("watch payloads = %d after a claim on a stopped engine, want 0", got)
+	}
+}
+
+// benchmarkInventory fills an engine with the shape a busy account sees: 126
+// campaigns, ten drops each, which is what the captured dashboard response in
+// testdata holds.
+func benchmarkInventory(engine *Engine, campaigns int) {
+	now := time.Now()
+
+	engine.campaigns = make([]Campaign, 0, campaigns)
+
+	for index := range campaigns {
+		campaign := Campaign{
+			ID:       fmt.Sprintf("campaign-%d", index),
+			Name:     fmt.Sprintf("Campaign %d", index),
+			Game:     Game{Name: fmt.Sprintf("Game %d", index), Slug: fmt.Sprintf("game-%d", index)},
+			Status:   "ACTIVE",
+			Linked:   true,
+			StartsAt: now.Add(-time.Hour),
+			EndsAt:   now.Add(24 * time.Hour),
+		}
+
+		for drop := range 10 {
+			campaign.Drops = append(campaign.Drops, Drop{
+				ID:              fmt.Sprintf("drop-%d-%d", index, drop),
+				CampaignID:      campaign.ID,
+				StartsAt:        now.Add(-time.Hour),
+				EndsAt:          now.Add(24 * time.Hour),
+				RequiredMinutes: 60,
+				CurrentMinutes:  drop * 5,
+				Benefits:        []Benefit{{ID: "benefit", Name: "Reward"}},
+			})
+		}
+
+		engine.campaigns = append(engine.campaigns, campaign)
+	}
+}
+
+// BenchmarkStatusSnapshot measures the state the dashboard asks for every five
+// seconds, which must not grow with the inventory.
+func BenchmarkStatusSnapshot(b *testing.B) {
+	engine := NewEngine(EngineOptions{})
+	benchmarkInventory(engine, 126)
+
+	b.ReportAllocs()
+	b.ResetTimer()
+
+	for range b.N {
+		engine.StatusSnapshot()
+	}
+}
+
+// BenchmarkSnapshot measures the same state with the inventory copied, which is
+// what every status call used to pay.
+func BenchmarkSnapshot(b *testing.B) {
+	engine := NewEngine(EngineOptions{})
+	benchmarkInventory(engine, 126)
+
+	b.ReportAllocs()
+	b.ResetTimer()
+
+	for range b.N {
+		engine.Snapshot()
+	}
+}
+
+// TestTheStatusSnapshotLeavesTheInventoryOut guards the call the dashboard makes
+// every five seconds. The inventory has its own call, so copying it here was
+// work nobody read: 126 campaigns of ten drops cost a third of a millisecond and
+// a copy of every drop, twelve times a minute, for an answer that never used
+// them.
+func TestTheStatusSnapshotLeavesTheInventoryOut(t *testing.T) {
+	t.Parallel()
+
+	engine := NewEngine(EngineOptions{})
+	benchmarkInventory(engine, 2)
+	engine.UpdateSettings(Settings{PriorityMode: PriorityEndingSoonest})
+
+	status := engine.StatusSnapshot()
+	full := engine.Snapshot()
+
+	if len(status.Campaigns) != 0 || len(status.Games) != 0 {
+		t.Fatalf("the status snapshot carries %d campaign(s) and %d game(s), want none",
+			len(status.Campaigns), len(status.Games))
+	}
+
+	if len(full.Campaigns) != 2 || len(full.Games) != 2 {
+		t.Fatalf("the full snapshot carries %d campaign(s) and %d game(s), want 2 of each",
+			len(full.Campaigns), len(full.Games))
+	}
+
+	// Everything else the dashboard reads is there.
+	if status.State != full.State || status.Stopped != full.Stopped {
+		t.Fatalf("status = %+v, full = %+v: the state differs", status, full)
+	}
+
+	if status.Settings.PriorityMode != PriorityEndingSoonest {
+		t.Fatalf("settings = %+v, want the running settings", status.Settings)
 	}
 }

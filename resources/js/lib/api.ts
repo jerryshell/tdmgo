@@ -38,7 +38,16 @@ export interface Channel {
     acl: boolean;
 }
 
-export interface ChannelView extends Channel {
+/** The game a tracked channel carries: the name its row prints and the slug its
+ *  hint links to. The payload sends no more, because two hundred channels travel
+ *  every five seconds. */
+export interface ChannelGame {
+    name: string;
+    slug: string;
+}
+
+export interface ChannelView extends Omit<Channel, 'game'> {
+    game: ChannelGame;
     watching: boolean;
 }
 
@@ -56,7 +65,10 @@ export interface Campaign {
     drops: Drop[];
 }
 
-export interface CampaignView extends Campaign {
+export interface CampaignView extends Omit<Campaign, 'allow_channels'> {
+    /** The allow list as names: the card prints one truncated line, and a
+     *  campaign can name hundreds of channels. */
+    allowed_channels: string[];
     claimed_drops: number;
     total_drops: number;
     remaining_minutes: number;

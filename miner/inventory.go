@@ -73,9 +73,14 @@ func parseInventory(
 		campaigns = append(campaigns, campaign)
 	}
 
+	// One clock reading for the whole sort: a comparator that reads the clock
+	// asks it three times per comparison, and two campaigns can be called active
+	// and not active by the same sort when a start time passes under it.
+	now := time.Now()
+
 	sort.Slice(campaigns, func(i, j int) bool {
-		if campaigns[i].Active(time.Now()) != campaigns[j].Active(time.Now()) {
-			return campaigns[i].Active(time.Now())
+		if campaigns[i].Active(now) != campaigns[j].Active(now) {
+			return campaigns[i].Active(now)
 		}
 
 		return campaigns[i].EndsAt.Before(campaigns[j].EndsAt)

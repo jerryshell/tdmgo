@@ -73,11 +73,22 @@ function Root({ initial, children }: { initial: string; children: ReactNode }) {
     );
 }
 
+/** The progress bar's colour, read from the accent role the stylesheet declares
+ * for the scheme this page loaded in. */
+function accentColour(): string {
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim();
+
+    return accent === '' ? 'currentColor' : accent;
+}
+
 void createInertiaApp({
     serverHead: true,
     progress: {
-        // The app's accent, not the framework's red.
-        color: '#8b5cf6',
+        // The bar takes a colour, not a class, so it reads the accent role from
+        // the stylesheet. A hex typed here could not follow the reader's scheme:
+        // it kept the light accent in the dark one. The scheme switch is a
+        // reload away, and a bar that is one second late is not worth a listener.
+        color: accentColour(),
     },
     setup({ el, App, props }) {
         if (!el) {

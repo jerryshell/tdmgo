@@ -4,6 +4,10 @@ What changed in each release, in the words a person reads before upgrading. The 
 
 ## Unreleased
 
+- The account list keeps the name it is named by. On a phone the row gave its three actions their width first and the name took what was left, so a list of accounts read `Second a…` and `d…`; the name keeps a column of its own now, and the actions move to the line under it.
+- The priority rows and the log header keep their words at 320 pixels. Three move buttons squeezed a game name to `Counter-Strik…`, and the four controls of the log header left its state a few pixels, so both put the controls on a second line when the first cannot hold them.
+- The phone tab bar spells every destination at 320 pixels. Two pixels of side padding on each item left `Dashboard` three pixels short, and the name ended in an ellipsis.
+- The progress bar reads the accent role from the stylesheet instead of a hex typed into `app.tsx`, which was the light accent at every scheme and could not follow the reader's choice.
 - The claim tally under the current campaign no longer paints over the card's rounded corners. A row or a footer that carries a background to the card's edge is square, so a card now clips its own children and every card gets the same corner, instead of each page adding the clip to its own card.
 - The header keeps the pages in the row at every width. Six labels beside the mark, the search, the access badge, the colour scheme, the language and the account did not fit, so the whole navigation disappeared below 1280 pixels and a laptop opened a drawer to change the page. The pages now stand in the row from 768 pixels, with their mark alone until 1024 and their name from there, and the rest moved into one panel behind the account mark: which account, the language, the colour scheme, the way out and the search. Nine controls became four.
 - On a phone the pages move under the thumb. Below 768 pixels the destinations are a tab bar at the bottom edge, each with its mark and its name, carrying the room a gesture bar needs and marking the page you are on, so a phone reaches any page in one tap instead of a menu, two.

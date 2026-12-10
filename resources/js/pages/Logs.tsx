@@ -157,7 +157,11 @@ export default function Logs({ entries: initial, account }: Props) {
                     search. Wrapped into one block they took half the screen
                     before the first line of output. */}
                 <div className={`space-y-3 ${cardHead}`}>
-                    <div className="flex items-center gap-3">
+                    {/* The state and the controls share a line only when the line
+                        holds both: at the narrowest phone the state read `live ·
+                        4/4` squeezed to a few pixels, so the controls drop under
+                        it instead. */}
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                         <p className="flex min-w-0 items-center gap-2 text-xs text-ink-soft tabular-nums">
                             <span
                                 className={`size-1.5 shrink-0 rounded-full ${connected ? 'bg-success' : 'bg-muted-dot'}`}

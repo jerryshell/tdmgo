@@ -223,7 +223,12 @@ export default function Accounts({ accounts: initial }: Props) {
                                 >
                                     <StateChip state={account.state} />
 
-                                    <div className="min-w-0 flex-1">
+                                    {/* A basis the three controls cannot squeeze:
+                                        on a phone the name took what was left and
+                                        a row read `Second a…` beside its own
+                                        actions. It now keeps room and the actions
+                                        move to the line under it. */}
+                                    <div className="min-w-0 flex-1 basis-32">
                                         <div className="flex items-center gap-2">
                                             <p className={`truncate ${cardTitle}`}>{account.name}</p>
                                             {account.default ? (
@@ -250,7 +255,7 @@ export default function Accounts({ accounts: initial }: Props) {
                                         </div>
                                     </dl>
 
-                                    <div className="flex shrink-0 items-center gap-0.5">
+                                    <div className="ml-auto flex shrink-0 items-center gap-0.5">
                                         <Button
                                             aria-label={t('accounts.manage')}
                                             title={t('accounts.manage')}

@@ -165,39 +165,45 @@ export default function Games({ games: initial, settings: initialSettings }: Pro
                         ) : (
                             <ol className="divide-y divide-line-soft">
                                 {priority.map((name, index) => (
-                                    <li key={name} className={`flex items-center gap-3 ${cardRow}`}>
+                                    <li key={name} className={`flex flex-wrap items-center gap-x-3 gap-y-2 ${cardRow}`}>
                                         <span className="w-5 shrink-0 text-right text-xs tabular-nums text-ink-faint">
                                             {index + 1}
                                         </span>
-                                        <span className="min-w-0 flex-1 truncate text-sm">{name}</span>
+                                        {/* The name keeps a line of its own on a
+                                            narrow phone: three move buttons took
+                                            the room it needs, and the row read
+                                            `Counter-Strik…`. */}
+                                        <span className="min-w-0 flex-1 basis-32 truncate text-sm">{name}</span>
 
-                                        <button
-                                            type="button"
-                                            onClick={() => movePriority(index, -1)}
-                                            aria-label={t('games.moveUp', { name })}
-                                            disabled={!canWrite || index === 0}
-                                            className={`${iconButton} text-ink-faint hover:bg-canvas hover:text-ink`}
-                                        >
-                                            <Icon name="arrowUp" className="size-3.5" />
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => movePriority(index, 1)}
-                                            aria-label={t('games.moveDown', { name })}
-                                            disabled={!canWrite || index === priority.length - 1}
-                                            className={`${iconButton} text-ink-faint hover:bg-canvas hover:text-ink`}
-                                        >
-                                            <Icon name="arrowDown" className="size-3.5" />
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => togglePriority(name)}
-                                            aria-label={t('games.removePriority', { name })}
-                                            disabled={!canWrite}
-                                            className={`${iconButton} text-ink-faint hover:bg-danger-soft hover:text-danger`}
-                                        >
-                                            <Icon name="x" className="size-3.5" />
-                                        </button>
+                                        <div className="ml-auto flex shrink-0 items-center gap-0.5">
+                                            <button
+                                                type="button"
+                                                onClick={() => movePriority(index, -1)}
+                                                aria-label={t('games.moveUp', { name })}
+                                                disabled={!canWrite || index === 0}
+                                                className={`${iconButton} text-ink-faint hover:bg-canvas hover:text-ink`}
+                                            >
+                                                <Icon name="arrowUp" className="size-3.5" />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => movePriority(index, 1)}
+                                                aria-label={t('games.moveDown', { name })}
+                                                disabled={!canWrite || index === priority.length - 1}
+                                                className={`${iconButton} text-ink-faint hover:bg-canvas hover:text-ink`}
+                                            >
+                                                <Icon name="arrowDown" className="size-3.5" />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => togglePriority(name)}
+                                                aria-label={t('games.removePriority', { name })}
+                                                disabled={!canWrite}
+                                                className={`${iconButton} text-ink-faint hover:bg-danger-soft hover:text-danger`}
+                                            >
+                                                <Icon name="x" className="size-3.5" />
+                                            </button>
+                                        </div>
                                     </li>
                                 ))}
                             </ol>

@@ -61,7 +61,7 @@ function NavItem({
             aria-current={active ? 'page' : undefined}
             className={
                 stacked
-                    ? `flex min-w-0 flex-1 flex-col items-center gap-1 px-0.5 py-2 no-underline transition-colors ${
+                    ? `flex min-w-0 flex-1 flex-col items-center gap-1 py-2 no-underline transition-colors ${
                           active ? 'text-ink' : 'text-ink-faint'
                       }`
                     : `flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 ${bodyText} whitespace-nowrap no-underline transition-colors ${

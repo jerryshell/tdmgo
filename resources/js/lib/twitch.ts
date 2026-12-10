@@ -5,3 +5,9 @@
 export function twitchChannelURL(login: string): string {
     return `https://www.twitch.tv/${encodeURIComponent(login)}`;
 }
+
+/** The directory of a game, by its slug. A channel names the game it plays, and
+ *  the slug is how Twitch addresses that game's own page. */
+export function twitchGameURL(slug: string): string {
+    return `https://www.twitch.tv/directory/category/${encodeURIComponent(slug)}`;
+}

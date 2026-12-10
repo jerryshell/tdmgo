@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import AppShell, { Card } from '../components/AppShell';
 import DropProgress from '../components/DropProgress';
+import GameHint from '../components/GameHint';
 import {
     ActionButton,
     Badge,
@@ -33,9 +34,10 @@ import {
 } from '../components/ui';
 import { useT } from '../i18n';
 import { useAccess } from '../lib/access';
+import { campaignsForGame } from '../lib/campaigns';
 import { useLinks } from '../lib/links';
 import { twitchChannelURL } from '../lib/twitch';
-import { api, type AccountSummary, type Claim, type Status } from '../lib/api';
+import { api, type AccountSummary, type CampaignView, type Claim, type Status } from '../lib/api';
 
 interface Props {
     status: Status;
@@ -62,6 +64,10 @@ export default function Dashboard({ status: initial }: Props) {
     const { accounts } = usePage().props as unknown as SharedProps;
     const [status, setStatus] = useState<Status>(initial);
     const [claims, setClaims] = useState<Claim[]>([]);
+    // Every campaign of the account, so a channel row can say what its game is
+    // still worth. The status carries the one campaign being mined; the rest
+    // live here, and the inventory page reads the same list.
+    const [campaigns, setCampaigns] = useState<CampaignView[]>([]);
     const [claimsOpen, setClaimsOpen] = useState(false);
     const [channelsOpen, setChannelsOpen] = useState(false);
     const [claimsLoaded, setClaimsLoaded] = useState(false);
@@ -99,6 +105,33 @@ export default function Dashboard({ status: initial }: Props) {
             alive = false;
         };
     }, [status.claimed_total]);
+
+    // The campaign list follows the screen on its own schedule: a claim adds a
+    // drop to the count, and a refresh can bring a campaign that was not there
+    // when the page loaded. Five seconds is the status poll, and the hint must
+    // not be older than the row it hangs on.
+    useEffect(() => {
+        let alive = true;
+
+        const load = async () => {
+            try {
+                const next = await api.campaigns();
+                if (alive) {
+                    setCampaigns(next.campaigns);
+                }
+            } catch {
+                /* the hints keep the last good list */
+            }
+        };
+
+        void load();
+        const timer = window.setInterval(load, 30000);
+
+        return () => {
+            alive = false;
+            window.clearInterval(timer);
+        };
+    }, []);
 
     useEffect(() => {
         let alive = true;
@@ -406,7 +439,11 @@ export default function Dashboard({ status: initial }: Props) {
                                                 <div
                                                     className={`flex items-center justify-between gap-3 ${cardRowTight}`}
                                                 >
-                                                    <ChannelName channel={channel} link={channel.watching} />
+                                                    <ChannelName
+                                                        channel={channel}
+                                                        link={channel.watching}
+                                                        campaigns={campaigns}
+                                                    />
                                                     {channel.watching ? (
                                                         <Badge tone="success">{t('dashboard.watchingBadge')}</Badge>
                                                     ) : (
@@ -540,8 +577,18 @@ function ClaimMetrics({ today, total }: { today: number; total: number }) {
  *  The name of the channel being watched is a link to its stream; the name in a
  *  row that switches to it stays text, because that row is the button and a link
  *  cannot live inside one. */
-function ChannelName({ channel, link = false }: { channel: Status['channels'][number]; link?: boolean }) {
+function ChannelName({
+    channel,
+    link = false,
+    campaigns,
+}: {
+    channel: Status['channels'][number];
+    link?: boolean;
+    campaigns: CampaignView[];
+}) {
     const t = useT();
+    const game = channel.game?.name || t('dashboard.unknownGame');
+    const hint = campaignsForGame(campaigns, game);
 
     return (
         <div className="min-w-0">
@@ -565,9 +612,12 @@ function ChannelName({ channel, link = false }: { channel: Status['channels'][nu
                 )}
                 {channel.acl ? <Badge tone="accent">{t('dashboard.acl')}</Badge> : null}
             </div>
-            <p className={`mt-0.5 truncate ${asideText} tabular-nums`}>
-                {channel.game?.name || t('dashboard.unknownGame')} ·{' '}
-                {t('dashboard.viewers', { count: channel.viewers })}
+            <p className={`mt-0.5 flex min-w-0 items-baseline gap-1.5 ${asideText} tabular-nums`}>
+                <GameHint name={game} slug={channel.game?.slug ?? ''} campaigns={hint} className="truncate" />
+                <span aria-hidden className="shrink-0">
+                    ·
+                </span>
+                <span className="shrink-0">{t('dashboard.viewers', { count: channel.viewers })}</span>
             </p>
         </div>
     );

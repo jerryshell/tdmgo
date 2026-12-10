@@ -1160,3 +1160,67 @@ func TestTheInventoryAsksForDetailsSeveralAtATime(t *testing.T) {
 		t.Fatalf("inventory holds %d campaigns, want %d", got, want)
 	}
 }
+
+// TestAZeroMinuteDropIsDoneEverywhere checks the one definition of a finished
+// drop. Twitch lists a granted zero-minute reward with no minutes to watch, and
+// the count of a campaign's drops already read that as done while the minutes
+// left still counted it as work in progress. The inventory showed a campaign
+// with "1/2 drops" beside "0m to watch", and every other sum of what is left
+// read that drop as owed.
+func TestAZeroMinuteDropIsDoneEverywhere(t *testing.T) {
+	t.Parallel()
+
+	now := time.Now()
+
+	campaign := Campaign{
+		Status:   "ACTIVE",
+		StartsAt: now.Add(-time.Hour),
+		EndsAt:   now.Add(time.Hour),
+		Drops: []Drop{
+			{ID: "granted", Name: "Granted", RequiredMinutes: 0, StartsAt: now.Add(-time.Hour), EndsAt: now.Add(time.Hour)},
+			{ID: "owed", Name: "Owed", RequiredMinutes: 30, CurrentMinutes: 0, StartsAt: now.Add(-time.Hour), EndsAt: now.Add(time.Hour)},
+		},
+	}
+
+	if got := campaign.ClaimedDrops(); got != 1 {
+		t.Fatalf("ClaimedDrops() = %d, want the granted zero-minute drop counted", got)
+	}
+
+	if got := campaign.RemainingMinutes(); got != 30 {
+		t.Fatalf("RemainingMinutes() = %d, want the 30 minutes of the drop still owed", got)
+	}
+
+	// A campaign that holds only done drops owes nothing.
+	done := campaign
+	done.Drops = campaign.Drops[:1]
+
+	if got := done.RemainingMinutes(); got != 0 {
+		t.Fatalf("RemainingMinutes() = %d for a campaign with only done drops, want 0", got)
+	}
+
+	if drop := done.NextDrop(now); drop == nil || drop.ID != "granted" {
+		t.Fatalf("NextDrop() = %v, want the drop the campaign finished on", drop)
+	}
+}
+
+// TestNextDropNamesWhatACampaignStandsOn checks the line a page draws for a
+// campaign with nothing left to earn: the drop it finished on, or nothing at
+// all for a campaign that carries no drops.
+func TestNextDropNamesWhatACampaignStandsOn(t *testing.T) {
+	t.Parallel()
+
+	now := time.Now()
+
+	early := Drop{ID: "early", Claimed: true, EndsAt: now.Add(-2 * time.Hour)}
+	late := Drop{ID: "late", Claimed: true, EndsAt: now.Add(-time.Hour)}
+
+	campaign := Campaign{Drops: []Drop{early, late}}
+
+	if drop := campaign.NextDrop(now); drop == nil || drop.ID != "late" {
+		t.Fatalf("NextDrop() = %v, want the drop that finished last", drop)
+	}
+
+	if drop := (Campaign{}).NextDrop(now); drop != nil {
+		t.Fatalf("NextDrop() = %v for a campaign with no drops, want nil", drop)
+	}
+}

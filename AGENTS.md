@@ -205,6 +205,8 @@ Each rule in "How the miner works" has a test. This list maps a rule to the test
 - Rule 5, a grant is counted once: `TestGrantedDropsAreCountedOnceAfterTheBaseline`, `TestGrantedDropsDoNotRepeatADropTheEngineClaimed`.
 - Rule 5, a claim that finishes a campaign keeps mining: `TestAClaimOnTheLastDropKeepsMining`, `TestAClaimOnACampaignWithDropsLeftKeepsIt`.
 - Rule 5, a claim that landed while an inventory was in flight is not ranked again: `TestAClaimDuringARefreshIsNotRankedAgain`, `TestARefreshWithoutAClaimRanksTheInventoryAsItIs`.
+- Rule 5, a drop with no minutes to watch and an id is done everywhere, not only in the count: `TestAZeroMinuteDropIsDoneEverywhere`.
+- Rule 5, a campaign with nothing left to earn names the drop it finished on: `TestNextDropNamesWhatACampaignStandsOn`.
 - Rule 7, the two request rates and the client's ceilings: `TestTheClientKeepsTwitchUnderItsTwoRates`, `TestLimiterSpacesOneCallPerInterval`.
 - Rule 8, backoff growth and early exit on stop: `TestFailureBackoffGrowsAndStopsAtFiveMinutes`, `TestABackoffWaitEndsWhenTheMinerStops`.
 - Rule 9, `Start` covers every account and one account stops alone: `TestStartCoversEveryAccount`.

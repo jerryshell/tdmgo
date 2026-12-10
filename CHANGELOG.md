@@ -2,6 +2,11 @@
 
 What changed in each release, in the words a person reads before upgrading. The release workflow prints the section for a tag as that release's notes, so a tag without a section here fails its build.
 
+## Unreleased
+
+- The minutes left of a campaign no longer count a drop Twitch already granted. A zero-minute reward arrives with no minutes to watch, and the drop count read it as done while the sum of what is left read it as owed, so the inventory showed a campaign at "1/2 drops" beside "0m to watch" and the miner could rank it as work still to do. One question now decides when a drop is done, and the count, the minutes and the page all ask it.
+- The channel list on the dashboard answers what its game is worth: hovering a game name shows the campaigns that game can still pay out, with drops, minutes left and a progress bar. The name opens Twitch's game page, and a game without a slug stays plain text, so a phone that cannot hover loses nothing.
+
 ## v0.7.1
 
 - A claim that finishes a campaign no longer stops the miner for the rest of the interval. The claim arrives on the websocket's goroutine and cleared the campaign along with the drop, so the mining loop saw no campaign at all, idled thirty seconds at a time, and did not reach the next campaign of the ranking until a refresh ran. The engine now moves to the best campaign the ranking still offers, and reads the campaign it is mining from the inventory the claim just rewrote.

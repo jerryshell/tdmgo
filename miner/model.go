@@ -154,11 +154,20 @@ func (c Campaign) Upcoming(now time.Time) bool {
 	return c.Status != "EXPIRED" && now.Before(c.StartsAt)
 }
 
+// Done reports whether nothing is left to earn on the drop: Twitch granted it,
+// or Twitch listed it with no minutes to watch and an id, which is how a grant
+// of a zero-minute reward arrives. Every count and every sum of what is left
+// asks this one question, so the drop list and the numbers beside it cannot
+// disagree about a zero-minute reward.
+func (d Drop) Done() bool {
+	return d.Claimed || (d.RequiredMinutes <= 0 && d.ID != "")
+}
+
 // ClaimedDrops counts the claimed drops.
 func (c Campaign) ClaimedDrops() int {
 	count := 0
 	for _, drop := range c.Drops {
-		if drop.Claimed || (drop.RequiredMinutes <= 0 && drop.ID != "") {
+		if drop.Done() {
 			count++
 		}
 	}
@@ -166,12 +175,14 @@ func (c Campaign) ClaimedDrops() int {
 	return count
 }
 
-// RemainingMinutes returns the remaining minutes of the drop that is closest
-// to completion, including its preconditions.
+// RemainingMinutes returns the minutes still needed to finish the campaign: the
+// drop that is closest to done, plus the drops it waits behind. A drop that is
+// already done costs nothing here, which is what makes a campaign whose only
+// drops are done answer zero.
 func (c Campaign) RemainingMinutes() int {
 	best := math.MaxInt
 	for _, drop := range c.Drops {
-		if drop.Claimed {
+		if drop.Done() {
 			continue
 		}
 
@@ -190,7 +201,7 @@ func (c Campaign) RemainingMinutes() int {
 func (c Campaign) totalRemaining(drop Drop) int {
 	total := drop.RemainingMinutes()
 	for _, id := range drop.PreconditionIDs {
-		if pre, ok := c.Drop(id); ok && !pre.Claimed {
+		if pre, ok := c.Drop(id); ok && !pre.Done() {
 			total += c.totalRemaining(pre)
 		}
 	}
@@ -258,6 +269,32 @@ func (c Campaign) Drop(id string) (Drop, bool) {
 	}
 
 	return Drop{}, false
+}
+
+// NextDrop returns the drop a page should show for a campaign that has nothing
+// left to earn: the most recently finished one, or failing that the first the
+// campaign carries. It answers nil for a campaign with no drops at all, so a
+// caller draws nothing rather than an empty bar.
+func (c Campaign) NextDrop(now time.Time) *Drop {
+	var best *Drop
+
+	for index := range c.Drops {
+		drop := &c.Drops[index]
+
+		if drop.Done() && (best == nil || drop.EndsAt.After(best.EndsAt)) {
+			best = drop
+		}
+	}
+
+	if best != nil {
+		return best
+	}
+
+	if len(c.Drops) == 0 {
+		return nil
+	}
+
+	return &c.Drops[0]
 }
 
 // EarnableDrop returns the unclaimed drop with the fewest remaining minutes

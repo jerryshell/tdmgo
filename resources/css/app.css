@@ -296,6 +296,33 @@ textarea[aria-invalid='true'] {
     font-weight: 500;
 }
 
+/* Hover card: a preview beside a link, so it takes the paper surface and the
+   popup shadow and nothing else. ui-sdk renders it in the top layer, so a card
+   inside a list is never clipped by the row it points at. */
+[data-slot='hover-card-content'] {
+    z-index: 50;
+    width: min(20rem, calc(100vw - 2rem));
+    border: 1px solid var(--color-line);
+    border-radius: 0.75rem;
+    background: var(--color-surface);
+    box-shadow: var(--shadow-pop);
+    padding: 0.875rem 1rem;
+    font-size: 0.8125rem;
+    color: var(--color-ink);
+
+    transform-origin: var(--transform-origin);
+
+    transition:
+        opacity 0.1s var(--ease-out-strong),
+        scale 0.14s var(--ease-out-strong);
+
+    &[data-starting-style],
+    &[data-ending-style] {
+        opacity: 0;
+        scale: 0.97;
+    }
+}
+
 /* Alert dialog: the confirm for anything destructive. */
 [data-slot='alert-dialog-backdrop'] {
     position: fixed;
@@ -456,6 +483,7 @@ textarea[aria-invalid='true'] {
    so it does not blink, but it never slides or scales into place. */
 @media (prefers-reduced-motion: reduce) {
     [data-slot='select-content'],
+    [data-slot='hover-card-content'],
     [data-slot='alert-dialog-content'] {
         transition: none;
     }

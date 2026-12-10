@@ -65,6 +65,7 @@ export interface CampaignView extends Campaign {
     upcoming: boolean;
     excluded: boolean;
     active_drop: Drop | null;
+    next_drop: Drop | null;
 }
 
 export interface Settings {

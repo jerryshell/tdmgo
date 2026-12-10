@@ -315,6 +315,9 @@ type CampaignView struct {
 	Upcoming         bool        `json:"upcoming"`
 	Excluded         bool        `json:"excluded"`
 	ActiveDrop       *miner.Drop `json:"active_drop"`
+	// NextDrop stands in for ActiveDrop when nothing is left to earn, so a page
+	// can show the last drop instead of an empty bar.
+	NextDrop *miner.Drop `json:"next_drop"`
 }
 
 // Campaigns lists every known campaign with its progress.
@@ -358,6 +361,10 @@ func campaignsFor(r *web.Request, accountID int64) []CampaignView {
 
 		if drop, ok := campaign.EarnableDrop(now); ok {
 			view.ActiveDrop = &drop
+		} else if drop := campaign.NextDrop(now); drop != nil {
+			// Nothing left to earn, so the next line shows where the campaign
+			// stands instead of drawing an empty bar at zero minutes.
+			view.NextDrop = drop
 		}
 
 		views = append(views, view)

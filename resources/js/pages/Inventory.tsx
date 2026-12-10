@@ -46,52 +46,46 @@ export default function Inventory({ campaigns: initial }: Props) {
         return () => window.clearInterval(timer);
     }, []);
 
+    // The list keeps the order the server gives it: a campaign that runs now
+    // first, then the one that ends first, and the campaign's ID when two end
+    // together. Filtering keeps that order, so the page does not sort again: a
+    // second copy of the rule is a second place for it to change.
     const visible = useMemo(() => {
         const needle = query.trim().toLowerCase();
 
-        return campaigns
-            .filter((campaign) => {
-                if (filter === 'active' && !campaign.active) {
-                    return false;
-                }
+        return campaigns.filter((campaign) => {
+            if (filter === 'active' && !campaign.active) {
+                return false;
+            }
 
-                if (filter === 'upcoming' && !campaign.upcoming) {
-                    return false;
-                }
+            if (filter === 'upcoming' && !campaign.upcoming) {
+                return false;
+            }
 
-                if (filter === 'unlinked' && (campaign.linked || campaign.has_badge_or_emote)) {
-                    return false;
-                }
+            if (filter === 'unlinked' && (campaign.linked || campaign.has_badge_or_emote)) {
+                return false;
+            }
 
-                if (filter === 'excluded' && !campaign.excluded) {
-                    return false;
-                }
+            if (filter === 'excluded' && !campaign.excluded) {
+                return false;
+            }
 
-                if (filter === 'ended' && (campaign.active || campaign.upcoming)) {
-                    return false;
-                }
+            if (filter === 'ended' && (campaign.active || campaign.upcoming)) {
+                return false;
+            }
 
-                const finished = campaign.total_drops > 0 && campaign.claimed_drops >= campaign.total_drops;
+            const finished = campaign.total_drops > 0 && campaign.claimed_drops >= campaign.total_drops;
 
-                if (filter === 'finished' && !finished) {
-                    return false;
-                }
+            if (filter === 'finished' && !finished) {
+                return false;
+            }
 
-                if (needle === '') {
-                    return true;
-                }
+            if (needle === '') {
+                return true;
+            }
 
-                return (
-                    campaign.name.toLowerCase().includes(needle) || campaign.game?.name?.toLowerCase().includes(needle)
-                );
-            })
-            .sort((a, b) => {
-                if (a.active !== b.active) {
-                    return a.active ? -1 : 1;
-                }
-
-                return new Date(a.ends_at).getTime() - new Date(b.ends_at).getTime();
-            });
+            return campaign.name.toLowerCase().includes(needle) || campaign.game?.name?.toLowerCase().includes(needle);
+        });
     }, [campaigns, filter, query]);
 
     return (

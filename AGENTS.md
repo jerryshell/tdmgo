@@ -180,6 +180,7 @@ Each rule in "How the miner works" has a test. This list maps a rule to the test
 - Rule 3, a takeover needs a channel that can play it now: `TestACampaignWithoutAChannelDoesNotTakeOver`, `TestARefreshKeepsTheChannelThatStillEarns`.
 - Rule 3, exact ranking ties stay in one order: `TestTheRankingIsDeterministicWhenCampaignsTie`.
 - Rule 3, the priority-only scope filters the inventory and the strategy still orders the campaigns of one game: `TestThePriorityOnlyScopeKeepsTheStrategy`.
+- Rule 3, the inventory list keeps one order when two campaigns end at the same minute: `TestTheInventoryOrderIsDeterministicWhenCampaignsEndTogether`, `TestTheInventoryOrderPutsARunningCampaignFirst`.
 - Rule 3, the tightest schedule reads a drop's own deadline and the drop with the most minutes left: `TestTheRankingReadsEachDropDeadline`, `TestTheRankingReadsTheDropWithTheMostMinutes`.
 - Rule 6b, a manual switch needs a live channel that earns a campaign: `TestWatchChannelSwitchesToATrackedChannel`, `TestWatchChannelRejectsAChannelThatCannotBeWatched`.
 - Rule 6b, a channel pick follows the campaign being mined: `TestTheChannelPickFollowsTheCurrentCampaign`.

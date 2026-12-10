@@ -64,3 +64,120 @@ func TestACampaignInProgressSurvivesItsExpiredStatus(t *testing.T) {
 		t.Fatalf("campaigns = %+v, want the expired dashboard campaign dropped", campaigns)
 	}
 }
+
+// inventoryCampaign builds the campaign shell the inventory and dashboard
+// responses carry, with one drop.
+func inventoryCampaign(id, status string, startsAt, endsAt time.Time) map[string]any {
+	drop := map[string]any{
+		"id": "drop-" + id, "name": "Drop", "requiredMinutesWatched": 30,
+		"startAt": startsAt.Format(time.RFC3339),
+		"endAt":   endsAt.Format(time.RFC3339),
+	}
+
+	return map[string]any{
+		"id": id, "name": "Campaign " + id, "status": status,
+		"startAt":        startsAt.Format(time.RFC3339),
+		"endAt":          endsAt.Format(time.RFC3339),
+		"game":           map[string]any{"id": "game-" + id, "name": "Game " + id},
+		"timeBasedDrops": []any{drop},
+	}
+}
+
+// dashboardOf wraps campaigns in the dashboard response the parse reads.
+func dashboardOf(campaigns ...map[string]any) map[string]any {
+	list := make([]any, 0, len(campaigns))
+	for _, campaign := range campaigns {
+		list = append(list, campaign)
+	}
+
+	return map[string]any{"currentUser": map[string]any{"dropCampaigns": list}}
+}
+
+// TestTheInventoryOrderPutsARunningCampaignFirst checks the rule the pages read:
+// the campaigns that run now first, then the one that ends first.
+func TestTheInventoryOrderPutsARunningCampaignFirst(t *testing.T) {
+	t.Parallel()
+
+	now := time.Now()
+
+	later := inventoryCampaign("later", "ACTIVE", now.Add(-time.Hour), now.Add(6*time.Hour))
+	sooner := inventoryCampaign("sooner", "ACTIVE", now.Add(-time.Hour), now.Add(2*time.Hour))
+	upcoming := inventoryCampaign("upcoming", "UPCOMING", now.Add(24*time.Hour), now.Add(48*time.Hour))
+
+	campaigns, err := ParseInventoryResponses(nil, dashboardOf(upcoming, later, sooner), nil)
+	if err != nil {
+		t.Fatalf("ParseInventoryResponses() error = %v", err)
+	}
+
+	want := []string{"sooner", "later", "upcoming"}
+
+	if len(campaigns) != len(want) {
+		t.Fatalf("campaigns = %d, want %d", len(campaigns), len(want))
+	}
+
+	for index, id := range want {
+		if campaigns[index].ID != id {
+			t.Fatalf("campaigns = %v, want %v", idsOf(campaigns), want)
+		}
+	}
+}
+
+// TestTheInventoryOrderIsDeterministicWhenCampaignsEndTogether guards the tie.
+// Twitch ends many campaigns at the same minute, and the merged list comes from
+// a map, so an unordered tie moved the rows between two polls: the inventory
+// list jumped and the dashboard's preview named a different three.
+func TestTheInventoryOrderIsDeterministicWhenCampaignsEndTogether(t *testing.T) {
+	t.Parallel()
+
+	now := time.Now()
+	ends := now.Add(3 * time.Hour)
+
+	first := inventoryCampaign("a", "ACTIVE", now.Add(-time.Hour), ends)
+	second := inventoryCampaign("b", "ACTIVE", now.Add(-time.Hour), ends)
+	third := inventoryCampaign("c", "ACTIVE", now.Add(-time.Hour), ends)
+
+	var got []string
+
+	// The map the parse merges into iterates in no order, and the phone polls
+	// this list twice a minute, so the same inventory is parsed many times.
+	for attempt := range 20 {
+		input := []map[string]any{first, second, third}
+
+		if attempt%2 == 1 {
+			input = []map[string]any{third, second, first}
+		}
+
+		campaigns, err := ParseInventoryResponses(nil, dashboardOf(input...), nil)
+		if err != nil {
+			t.Fatalf("ParseInventoryResponses() error = %v", err)
+		}
+
+		order := idsOf(campaigns)
+
+		if got == nil {
+			got = order
+			continue
+		}
+
+		for index, id := range got {
+			if order[index] != id {
+				t.Fatalf("attempt %d: campaigns = %v, want %v", attempt, order, got)
+			}
+		}
+	}
+
+	// The tie is broken by the campaign ID, which is a total order.
+	if got[0] != "a" || got[1] != "b" || got[2] != "c" {
+		t.Fatalf("campaigns = %v, want a, b, c", got)
+	}
+}
+
+// idsOf names the campaigns of a list, for a failure that fits on one line.
+func idsOf(campaigns []Campaign) []string {
+	ids := make([]string, 0, len(campaigns))
+	for _, campaign := range campaigns {
+		ids = append(ids, campaign.ID)
+	}
+
+	return ids
+}

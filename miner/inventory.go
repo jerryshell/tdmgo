@@ -73,20 +73,34 @@ func parseInventory(
 		campaigns = append(campaigns, campaign)
 	}
 
-	// One clock reading for the whole sort: a comparator that reads the clock
-	// asks it three times per comparison, and two campaigns can be called active
-	// and not active by the same sort when a start time passes under it.
-	now := time.Now()
+	return orderCampaigns(campaigns, time.Now()), nil
+}
 
+// orderCampaigns puts the inventory in the order the pages and the previews
+// read: the campaigns that run now first, then the one that ends first.
+//
+// Ties are real, not theoretical: Twitch ends many campaigns at the same minute,
+// and this list is built from a map, whose iteration order is the runtime's. A
+// tie broken by nothing would move those rows between two polls, and the
+// dashboard's preview of three would name a different three. The campaign ID
+// breaks it, as it does in the ranking, which makes the order total and the
+// answer the same for the same inventory.
+func orderCampaigns(campaigns []Campaign, now time.Time) []Campaign {
 	sort.Slice(campaigns, func(i, j int) bool {
-		if campaigns[i].Active(now) != campaigns[j].Active(now) {
-			return campaigns[i].Active(now)
+		left, right := campaigns[i], campaigns[j]
+
+		if left.Active(now) != right.Active(now) {
+			return left.Active(now)
 		}
 
-		return campaigns[i].EndsAt.Before(campaigns[j].EndsAt)
+		if !left.EndsAt.Equal(right.EndsAt) {
+			return left.EndsAt.Before(right.EndsAt)
+		}
+
+		return left.ID < right.ID
 	})
 
-	return campaigns, nil
+	return campaigns
 }
 
 // claimedBenefits maps benefit IDs to the time they were awarded.

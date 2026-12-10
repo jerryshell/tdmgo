@@ -179,6 +179,7 @@ Each rule in "How the miner works" has a test. This list maps a rule to the test
 - Rule 3, a refresh holds the campaign it is mining: `TestLowAvailabilityHoldsTheCurrentCampaign`, `TestACampaignSwitchesOnlyWhenClearlyTighter`, `TestThePriorityListStillPreemptsTheHeldCampaign`, `TestAnEarlierDeadlineStillTakesOver`, `TestAManualPickHoldsAgainstTheRanking`.
 - Rule 3, a takeover needs a channel that can play it now: `TestACampaignWithoutAChannelDoesNotTakeOver`, `TestARefreshKeepsTheChannelThatStillEarns`.
 - Rule 3, exact ranking ties stay in one order: `TestTheRankingIsDeterministicWhenCampaignsTie`.
+- Rule 3, the tightest schedule reads a drop's own deadline and the drop with the most minutes left: `TestTheRankingReadsEachDropDeadline`, `TestTheRankingReadsTheDropWithTheMostMinutes`.
 - Rule 6b, a manual switch needs a live channel that earns a campaign: `TestWatchChannelSwitchesToATrackedChannel`, `TestWatchChannelRejectsAChannelThatCannotBeWatched`.
 - Rule 6b, a channel pick follows the campaign being mined: `TestTheChannelPickFollowsTheCurrentCampaign`.
 - Rule 6b, a stream-up in an unprioritized game does not switch: `TestAStreamUpFromAnUnprioritizedGameDoesNotSwitch`.

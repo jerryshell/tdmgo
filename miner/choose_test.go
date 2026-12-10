@@ -476,3 +476,78 @@ func TestTheRankingIsDeterministicWhenCampaignsTie(t *testing.T) {
 		t.Fatalf("ranked = %v, want the ID tie-break to order alpha then beta", ranked)
 	}
 }
+
+// TestTheRankingReadsEachDropDeadline guards the schedule a drop is on. Twitch
+// closes a drop's own window, and a campaign can outlast it by days: read from
+// the campaign's end, a drop that closes in half an hour looked ten days loose,
+// so the miner kept working on another campaign and came back to find it gone.
+func TestTheRankingReadsEachDropDeadline(t *testing.T) {
+	t.Parallel()
+
+	now := time.Now()
+
+	weekly := Campaign{
+		ID:       "weekly",
+		Name:     "Weekly",
+		Game:     Game{Name: "Weekly Game", Slug: "weekly"},
+		Status:   "ACTIVE",
+		Linked:   true,
+		StartsAt: now.Add(-time.Hour),
+		EndsAt:   now.Add(240 * time.Hour),
+		Drops: []Drop{{
+			ID:              "weekly-drop",
+			Name:            "Drop",
+			StartsAt:        now.Add(-time.Hour),
+			EndsAt:          now.Add(30 * time.Minute),
+			RequiredMinutes: 20,
+		}},
+	}
+
+	// The campaign's own schedule: two hours left for sixty minutes, so 2.0.
+	// The weekly campaign's drop: half an hour for twenty minutes, so 1.5.
+	soon := testCampaign("soon", "Soon Game", 2*time.Hour, 60, 0)
+
+	engine := NewEngine(EngineOptions{Settings: Settings{PriorityMode: PriorityLowAvailability}})
+
+	campaign, _ := engine.chooseCampaign([]Campaign{soon, weekly})
+
+	if campaign == nil || campaign.ID != "weekly" {
+		t.Fatalf("campaign = %v, want the campaign whose drop closes in half an hour", campaign)
+	}
+}
+
+// TestTheRankingReadsTheDropWithTheMostMinutes guards the minutes a campaign is
+// measured by. Taking the drop closest to done divided the time left by ten
+// minutes for a campaign that still needed ten hours, so it ranked as the
+// loosest schedule in the inventory.
+func TestTheRankingReadsTheDropWithTheMostMinutes(t *testing.T) {
+	t.Parallel()
+
+	now := time.Now()
+
+	many := Campaign{
+		ID:       "many",
+		Name:     "Many",
+		Game:     Game{Name: "Many Game", Slug: "many"},
+		Status:   "ACTIVE",
+		Linked:   true,
+		StartsAt: now.Add(-time.Hour),
+		EndsAt:   now.Add(2 * time.Hour),
+		Drops: []Drop{
+			{ID: "many-1", StartsAt: now.Add(-time.Hour), EndsAt: now.Add(2 * time.Hour), RequiredMinutes: 10},
+			{ID: "many-2", StartsAt: now.Add(-time.Hour), EndsAt: now.Add(2 * time.Hour), RequiredMinutes: 600},
+		},
+	}
+
+	// One drop, sixty minutes, two hours: 2.0. The campaign above needs six
+	// hundred minutes in the same time, so 0.2.
+	single := testCampaign("single", "Single Game", 2*time.Hour, 60, 0)
+
+	engine := NewEngine(EngineOptions{Settings: Settings{PriorityMode: PriorityLowAvailability}})
+
+	campaign, _ := engine.chooseCampaign([]Campaign{single, many})
+
+	if campaign == nil || campaign.ID != "many" {
+		t.Fatalf("campaign = %v, want the campaign that needs ten hours", campaign)
+	}
+}

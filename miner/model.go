@@ -223,15 +223,40 @@ func (c Campaign) Progress() float64 {
 	return sum / float64(len(c.Drops))
 }
 
-// Availability returns the minutes of campaign left per minute still needed.
-// A small number means the campaign is hard to finish in time.
+// Availability returns the tightest schedule among the campaign's drops: for
+// each drop still to earn, the minutes until its own window closes against the
+// minutes it needs, preconditions included, and the smallest of those. A small
+// number means a drop is hard to finish in time.
+//
+// Two facts make it read drop by drop instead of once for the campaign. Twitch
+// closes a drop's own window, so a campaign that runs for a week can still lose
+// a drop to a half-hour window; read from the campaign's end, that drop looked
+// ten days loose and the miner worked somewhere else until it was gone. And a
+// campaign with a short drop and a long one needs the long one's minutes:
+// dividing the time left by the cheapest drop ranked ten hours of watching as
+// if it were ten minutes.
 func (c Campaign) Availability(now time.Time) float64 {
-	remaining := c.RemainingMinutes()
-	if remaining <= 0 || !now.Before(c.EndsAt) {
-		return math.Inf(1)
+	tightest := math.Inf(1)
+
+	for _, drop := range c.Drops {
+		// A drop that is done needs nothing, and one whose window has closed can
+		// no longer be earned: neither says anything about the campaign's
+		// schedule.
+		if drop.Done() || !now.Before(drop.EndsAt) {
+			continue
+		}
+
+		remaining := c.totalRemaining(drop)
+		if remaining <= 0 {
+			continue
+		}
+
+		if availability := drop.EndsAt.Sub(now).Minutes() / float64(remaining); availability < tightest {
+			tightest = availability
+		}
 	}
 
-	return c.EndsAt.Sub(now).Minutes() / float64(remaining)
+	return tightest
 }
 
 // Eligible reports whether the campaign can pay out for this account.

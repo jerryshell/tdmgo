@@ -371,10 +371,15 @@ export default function AppShell({ children, title }: Props) {
     );
 }
 
-/** A white surface on paper. */
+/** A white surface on paper. The card clips its own children, because a row or
+ * a footer that paints a background to the edge is square and would cover the
+ * corner the card draws. The logs page carried the clip on its own card before
+ * it lived here. */
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
     return (
-        <section className={`rounded-2xl border border-line bg-surface shadow-(--shadow-card) ${className}`}>
+        <section
+            className={`overflow-hidden rounded-2xl border border-line bg-surface shadow-(--shadow-card) ${className}`}
+        >
             {children}
         </section>
     );

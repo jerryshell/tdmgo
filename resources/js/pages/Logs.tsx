@@ -151,7 +151,7 @@ export default function Logs({ entries: initial, account }: Props) {
 
     return (
         <AppShell title={t('logs.title')}>
-            <Card className="overflow-hidden">
+            <Card>
                 {/* Two rows on a phone: the state and the two controls that
                     change nothing about the filter, then the filter and the
                     search. Wrapped into one block they took half the screen

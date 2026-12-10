@@ -1293,18 +1293,9 @@ func (e *Engine) filterPaying(campaign Campaign, channels []Channel, scan *scanC
 // refresh fetches the inventory, claims finished drops, and selects the
 // campaign to work on.
 func (e *Engine) refresh(ctx context.Context, client *Client) error {
-	e.setState(StateFetching, "fetching campaigns")
-	e.log.Info("fetching inventory")
-
-	inventory, err := client.FetchInventory(ctx)
+	inventory, err := e.fetchInventory(ctx, client)
 	if err != nil {
 		return err
-	}
-
-	e.log.Info("inventory: %d campaign(s)", len(inventory.Campaigns))
-
-	if inventory.SkippedDetails > 0 {
-		e.log.Warn("%d campaign detail(s) were unavailable and were skipped", inventory.SkippedDetails)
 	}
 
 	claimed := e.claimFinished(ctx, client, inventory.Campaigns)
@@ -1326,6 +1317,12 @@ func (e *Engine) refresh(ctx context.Context, client *Client) error {
 			inventory.Campaigns[index].Drops[dropIndex].OverrunMinutes = 0
 		}
 	}
+
+	// A claim may have landed while the inventory was in flight, on the
+	// websocket's goroutine, and the copy fetched before it still says the drop
+	// is earnable. Ranking that copy would work the interval on a drop Twitch
+	// has already granted.
+	reconcile(inventory.Campaigns, e.claimedSnapshot())
 
 	ranked := e.rankedCampaigns(inventory.Campaigns)
 
@@ -1372,6 +1369,25 @@ func (e *Engine) refresh(ctx context.Context, client *Client) error {
 	}
 
 	return nil
+}
+
+// fetchInventory asks Twitch for the inventory and announces it.
+func (e *Engine) fetchInventory(ctx context.Context, client *Client) (Inventory, error) {
+	e.setState(StateFetching, "fetching campaigns")
+	e.log.Info("fetching inventory")
+
+	inventory, err := client.FetchInventory(ctx)
+	if err != nil {
+		return Inventory{}, err
+	}
+
+	e.log.Info("inventory: %d campaign(s)", len(inventory.Campaigns))
+
+	if inventory.SkippedDetails > 0 {
+		e.log.Warn("%d campaign detail(s) were unavailable and were skipped", inventory.SkippedDetails)
+	}
+
+	return inventory, nil
 }
 
 // campaignsWithin returns the campaigns of a ranking that can pass a minute of
@@ -2082,6 +2098,42 @@ func (e *Engine) inventoryCampaignLocked(id string) (Campaign, bool) {
 	}
 
 	return Campaign{}, false
+}
+
+// reconcile writes the claims the engine recorded while an inventory was in
+// flight back onto it. The inventory was fetched before the claim, so its copy
+// still says the drop is earnable: ranking it as it stands offers a drop Twitch
+// has already granted, and the miner would spend the interval on a drop it
+// cannot earn. The claims to apply are a snapshot, because the ranking runs
+// outside the engine's lock.
+func reconcile(campaigns []Campaign, claimed map[string]bool) {
+	for index := range campaigns {
+		for dropIndex := range campaigns[index].Drops {
+			drop := &campaigns[index].Drops[dropIndex]
+
+			if !claimed[drop.ID] {
+				continue
+			}
+
+			drop.Claimed = true
+			drop.CurrentMinutes = drop.RequiredMinutes
+			drop.OverrunMinutes = 0
+		}
+	}
+}
+
+// claimedSnapshot returns the drop IDs the engine has claimed, as a copy, so a
+// caller outside the lock reads one consistent set.
+func (e *Engine) claimedSnapshot() map[string]bool {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+
+	out := make(map[string]bool, len(e.claimedIDs))
+	for id := range e.claimedIDs {
+		out[id] = true
+	}
+
+	return out
 }
 
 // markClaimedLocked reserves a drop ID while e.mu is held.

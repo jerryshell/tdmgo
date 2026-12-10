@@ -123,3 +123,67 @@ func TestAManualSwitchAndTheMiningLoopDoNotRaceTheStreak(t *testing.T) {
 
 	<-done
 }
+
+// TestAClaimDuringARefreshIsNotRankedAgain checks the inventory a refresh
+// fetched before a claim landed. Its copy of the granted drop still says the
+// drop is earnable, so ranking it as it stands picks a campaign the miner
+// cannot earn from until the next interval.
+func TestAClaimDuringARefreshIsNotRankedAgain(t *testing.T) {
+	t.Parallel()
+
+	engine := NewEngine(EngineOptions{Settings: Settings{PriorityMode: PriorityEndingSoonest}})
+
+	granted := testCampaign("campaign-1", "First", time.Hour, 60, 60)
+	granted.Drops[0].ClaimID = "instance-1"
+
+	// The stale copy a refresh fetched before the claim: unclaimed, unfinished.
+	stale := granted
+	stale.Drops = append([]Drop(nil), granted.Drops...)
+	stale.Drops[0].Claimed = false
+	stale.Drops[0].ClaimID = ""
+	stale.Drops[0].CurrentMinutes = 0
+
+	other := testCampaign("campaign-2", "Second", 2*time.Hour, 60, 0)
+
+	// The claim landed while the inventory was in flight.
+	engine.claimedIDs[granted.Drops[0].ID] = true
+
+	reconcile([]Campaign{stale, other}, engine.claimedSnapshot())
+
+	ranked := engine.rankedCampaigns([]Campaign{stale, other})
+
+	for _, campaign := range ranked {
+		if _, ok := campaign.EarnableDrop(time.Now()); ok && campaign.ID == granted.ID {
+			t.Fatalf("the ranking still offers %s, whose only drop Twitch already granted", campaign.ID)
+		}
+	}
+
+	campaign, drop := engine.chooseCampaign([]Campaign{stale, other})
+	if campaign == nil || campaign.ID != other.ID {
+		t.Fatalf("campaign selected = %v, want the earnable %s", campaign, other.ID)
+	}
+
+	if drop == nil || drop.ID != other.Drops[0].ID {
+		t.Fatalf("drop selected = %v, want %s", drop, other.Drops[0].ID)
+	}
+}
+
+// TestARefreshWithoutAClaimRanksTheInventoryAsItIs keeps the other half honest:
+// the reconcile step must not invent claims.
+func TestARefreshWithoutAClaimRanksTheInventoryAsItIs(t *testing.T) {
+	t.Parallel()
+
+	engine := NewEngine(EngineOptions{Settings: Settings{PriorityMode: PriorityEndingSoonest}})
+
+	campaign := testCampaign("campaign-1", "First", time.Hour, 60, 30)
+
+	reconcile([]Campaign{campaign}, engine.claimedSnapshot())
+
+	if campaign.Drops[0].Claimed {
+		t.Fatal("a drop nobody claimed was marked claimed")
+	}
+
+	if campaign.Drops[0].CurrentMinutes != 30 {
+		t.Fatalf("CurrentMinutes = %d, want the fetched 30", campaign.Drops[0].CurrentMinutes)
+	}
+}

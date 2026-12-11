@@ -1302,78 +1302,138 @@ func TestADirectoryChannelIsNotJudgedByTheAnswers(t *testing.T) {
 }
 
 // TestACampaignWithNoChannelIsNamedInAWarning guards the line that was missing
-// when an event campaign was filtered out of every scan: the miner worked on
-// another game and nothing named the drop that was not moving.
+// when an event campaign was filtered out of every scan. One empty scan is a
+// moment and says nothing; a campaign still stranded after the next one is news,
+// and the warning names the campaign, the reason, and the streak.
 func TestACampaignWithNoChannelIsNamedInAWarning(t *testing.T) {
 	t.Parallel()
 
-	engine := NewEngine(EngineOptions{})
 	campaign := testCampaign("campaign-1", "Event Game", 60*time.Minute, 60, 0)
+	entry := []campaignScan{{campaign: campaign}}
+	nothing := map[string]Channel{}
 
-	engine.logUnwatchableCampaigns(
-		[]Campaign{campaign},
-		[]campaignScan{{campaign: campaign}},
-		map[string]Channel{},
-	)
+	count := func(engine *Engine, reason string) int {
+		total := 0
 
-	named := false
-
-	for _, entry := range engine.log.Entries(0, 0) {
-		if entry.Level == LevelWarn && strings.Contains(entry.Message, "Event Game") &&
-			strings.Contains(entry.Message, "no channel to watch") {
-			named = true
+		for _, line := range engine.log.Entries(0, 0) {
+			if line.Level == LevelWarn && strings.Contains(line.Message, reason) {
+				total++
+			}
 		}
+
+		return total
 	}
 
-	if !named {
-		t.Fatal("a campaign with no channel left no warning")
+	engine := NewEngine(EngineOptions{})
+
+	engine.logUnwatchableCampaigns([]Campaign{campaign}, entry, nothing)
+
+	if got := count(engine, "the directory named none"); got != 0 {
+		t.Fatalf("one empty scan wrote %d warning(s), want none: a moment is not news", got)
 	}
 
-	// The reason says which knob to turn: a directory with no live channel is
-	// Twitch's answer, and channels that were found and then dropped are the
-	// available drops check's.
-	found := false
+	engine.logUnwatchableCampaigns([]Campaign{campaign}, entry, nothing)
 
-	for _, entry := range engine.log.Entries(0, 0) {
-		if strings.Contains(entry.Message, "the directory named none") {
-			found = true
-		}
+	if got := count(engine, "the directory named none"); got != 1 {
+		t.Fatalf("two empty scans wrote %d warning(s), want one", got)
 	}
 
-	if !found {
-		t.Fatal("the warning does not say the directory named no channel")
-	}
-
-	engine = NewEngine(EngineOptions{})
-	engine.logUnwatchableCampaigns(
-		[]Campaign{campaign},
-		[]campaignScan{{campaign: campaign, channels: []Channel{{ID: "1"}, {ID: "2"}}}},
-		map[string]Channel{},
-	)
-
-	removed := false
-
-	for _, entry := range engine.log.Entries(0, 0) {
-		if strings.Contains(entry.Message, "the available drops check removed them") {
-			removed = true
-		}
-	}
-
-	if !removed {
-		t.Fatal("the warning does not say the available drops check removed the channels")
-	}
-
-	// A campaign that a channel can watch says nothing.
-	engine = NewEngine(EngineOptions{})
+	// A channel ends the streak, so the next empty scan is a moment again.
 	engine.logUnwatchableCampaigns(
 		[]Campaign{campaign},
 		[]campaignScan{{campaign: campaign, channels: []Channel{{ID: "1"}}}},
 		map[string]Channel{"1": {ID: "1"}},
 	)
+	engine.logUnwatchableCampaigns([]Campaign{campaign}, entry, nothing)
 
-	for _, entry := range engine.log.Entries(0, 0) {
-		if entry.Level == LevelWarn && strings.Contains(entry.Message, "no channel to watch") {
-			t.Fatalf("a watchable campaign warned: %s", entry.Message)
+	if got := count(engine, "the directory named none"); got != 1 {
+		t.Fatalf("warnings = %d, want the streak to start over", got)
+	}
+
+	// The reason names the stage that failed. A white-listed campaign asks about
+	// its own channels and never asks the directory; one whose channels were
+	// found and then dropped lost them to the check.
+	whiteListed := testCampaign("campaign-2", "Allow List Game", 60*time.Minute, 60, 0)
+	whiteListed.AllowChannels = []Channel{{ID: "1", Login: "one"}}
+
+	engine = NewEngine(EngineOptions{})
+	engine.logUnwatchableCampaigns([]Campaign{whiteListed}, []campaignScan{{campaign: whiteListed}}, nothing)
+	engine.logUnwatchableCampaigns([]Campaign{whiteListed}, []campaignScan{{campaign: whiteListed}}, nothing)
+
+	if got := count(engine, "white-listed channel(s) were live"); got != 1 {
+		t.Fatalf("white-list warning = %d, want one naming the white list", got)
+	}
+
+	engine = NewEngine(EngineOptions{})
+	dropped := []campaignScan{{campaign: whiteListed, channels: []Channel{{ID: "1"}}}}
+
+	engine.logUnwatchableCampaigns([]Campaign{whiteListed}, dropped, nothing)
+	engine.logUnwatchableCampaigns([]Campaign{whiteListed}, dropped, nothing)
+
+	if got := count(engine, "the available drops check removed them"); got != 1 {
+		t.Fatalf("check warning = %d, want one naming the available drops check", got)
+	}
+}
+
+// TestAnAllowListCampaignIsWatchedOnlyOnItsOwnChannels guards the other half of
+// the white list. The directory is a wider net than the allow-list request, so
+// it can find a channel the list names that the request did not reach; a channel
+// the list does not name earns nothing, and watching it would leave the
+// dashboard claiming a campaign that cannot progress.
+func TestAnAllowListCampaignIsWatchedOnlyOnItsOwnChannels(t *testing.T) {
+	t.Parallel()
+
+	newServer := func(stranger bool) *httptest.Server {
+		return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			body, _ := io.ReadAll(r.Body)
+
+			if strings.Contains(string(body), "VideoPlayerStreamInfoOverlayChannel") {
+				// None of the white-listed channels is live.
+				_, _ = w.Write([]byte(`[{"data": {"user": null}}]`))
+
+				return
+			}
+
+			id, login := "1", "allowed"
+			if stranger {
+				id, login = "99", "stranger"
+			}
+
+			_, _ = w.Write([]byte(`[{"data": {"game": {"streams": {"edges": [
+				{"node": {"broadcaster": {"id": "` + id + `", "login": "` + login + `", "displayName": "` + login + `"},
+				 "viewersCount": 50, "game": {"id": "9", "name": "Game", "slug": "game"}}}
+			]}}}}]`))
+		}))
+	}
+
+	pick := func(stranger bool) *Channel {
+		server := newServer(stranger)
+		t.Cleanup(server.Close)
+
+		client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
+		client.gqlURL = server.URL
+		client.limiter = NewLimiter(1000)
+
+		engine := NewEngine(EngineOptions{})
+		engine.client = client
+
+		campaign := testCampaign("campaign-1", "Game", 60*time.Minute, 60, 0)
+		campaign.AllowChannels = []Channel{{ID: "1", Login: "allowed", DisplayName: "allowed", ACL: true}}
+
+		channel, err := engine.pickChannel(context.Background(), client, campaign, newScanCache())
+		if err != nil {
+			t.Fatalf("pickChannel() error = %v", err)
 		}
+
+		return channel
+	}
+
+	if channel := pick(true); channel != nil {
+		t.Fatalf("channel = %s, want none: the white list does not name it", channel.Login)
+	}
+
+	channel := pick(false)
+	if channel == nil || channel.Login != "allowed" || !channel.ACL {
+		t.Fatalf("channel = %+v, want the white-listed one marked as such", channel)
 	}
 }

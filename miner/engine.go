@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/url"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -252,6 +253,10 @@ type Engine struct {
 	log *LogBuffer
 
 	wake chan struct{}
+
+	// stranded counts the scans in a row that left each campaign with no
+	// channel, so a warning is news and not the state of every refresh.
+	stranded map[string]int
 }
 
 // EngineOptions configures an Engine.
@@ -309,6 +314,7 @@ func NewEngine(opts EngineOptions) *Engine {
 		previousClaimed: map[string]bool{},
 		silentUntil:     map[string]time.Time{},
 		pendingOnline:   map[string]*time.Timer{},
+		stranded:        map[string]int{},
 		onlineDelay:     onlineDelay,
 		claimBeatDelay:  defaultClaimBeatDelay,
 		stagger:         opts.Stagger,
@@ -1060,27 +1066,41 @@ func (e *Engine) gatherChannels(ctx context.Context, client *Client, campaignsTo
 	e.logUnwatchableCampaigns(campaignsToScan, candidates, fresh)
 }
 
-// unwatchableWarningLimit caps the lines this scan writes about campaigns it
+// unwatchableWarningLimit caps the lines one scan writes about campaigns it
 // could not find a channel for: a person reads the top of the ranking, and a
 // large inventory must not fill the log.
 const unwatchableWarningLimit = 3
 
-// logUnwatchableCampaigns names the campaigns of the ranking that this scan
-// left with no channel to watch.
+// strandedWarningAfter is how many scans in a row a campaign may end with no
+// channel before the log says so. One scan is often a moment: a directory
+// answers empty, a white-listed channel restarts its stream, and the channel
+// pick finds one seconds later. A campaign that is still stranded after the
+// next refresh is news, and a warning that fires on every transient is one a
+// person learns to ignore.
+const strandedWarningAfter = 2
+
+// logUnwatchableCampaigns names the campaigns of the ranking that a scan left
+// with no channel to watch.
 //
 // It is the line that was missing when an event campaign was filtered out of
 // every scan: the miner worked on another game, the reward never arrived, and
-// nothing said why. A campaign of the ranking that cannot be watched is now a
-// warning naming the campaign, its game, and how many channels the scan found
-// for it, so a missed drop is a line in the log and not a surprise later.
+// nothing said why. It names the campaign, its game, how many channels the scan
+// saw, and which of the three reasons left nothing, at the level a person reads
+// by default.
 func (e *Engine) logUnwatchableCampaigns(scanned []Campaign, candidates []campaignScan, kept map[string]Channel) {
-	warned := 0
+	stranded := make(map[string]int, len(scanned))
+
+	type warning struct {
+		campaign Campaign
+		entry    campaignScan
+		count    int
+	}
+
+	warnings := make([]warning, 0, unwatchableWarningLimit)
+
+	e.mu.Lock()
 
 	for _, campaign := range scanned {
-		if warned == unwatchableWarningLimit {
-			return
-		}
-
 		var entry *campaignScan
 
 		for index := range candidates {
@@ -1110,19 +1130,36 @@ func (e *Engine) logUnwatchableCampaigns(scanned []Campaign, candidates []campai
 			continue
 		}
 
-		warned++
+		count := e.stranded[campaign.ID] + 1
+		stranded[campaign.ID] = count
 
-		// Why the scan left nothing says which knob to turn: a directory with no
-		// live channel is Twitch's answer, and channels that were found and then
-		// dropped are the available drops check's.
-		reason := "the directory named none"
-
-		if len(entry.channels) > 0 {
-			reason = "the available drops check removed them"
+		if count < strandedWarningAfter || len(warnings) == unwatchableWarningLimit {
+			continue
 		}
 
-		e.log.Warn("no channel to watch %s (%s); %d channel(s) found, %s; the drop cannot progress",
-			campaign.Name, campaign.Game.Name, len(entry.channels), reason)
+		warnings = append(warnings, warning{campaign: campaign, entry: *entry, count: count})
+	}
+
+	e.stranded = stranded
+	e.mu.Unlock()
+
+	for _, item := range warnings {
+		// Why a scan leaves nothing says which knob to turn. A white-listed
+		// campaign was asked about its own channels, and the directory was not
+		// consulted at all; a plain campaign was asked through the directory;
+		// and channels that were found and then dropped are the available drops
+		// check's.
+		reason := "the directory named none"
+
+		switch {
+		case len(item.campaign.AllowChannels) > 0 && len(item.entry.channels) > 0:
+			reason = "the available drops check removed them"
+		case len(item.campaign.AllowChannels) > 0:
+			reason = "none of the first " + strconv.Itoa(scanAllowListLimit) + " white-listed channel(s) were live"
+		}
+
+		e.log.Warn("no channel to watch %s (%s); %d scan(s) in a row, %s; the drop cannot progress",
+			item.campaign.Name, item.campaign.Game.Name, item.count, reason)
 	}
 }
 
@@ -2790,11 +2827,44 @@ func (e *Engine) pickChannel(ctx context.Context, client *Client, campaign Campa
 
 	for index := range channels {
 		channels[index].Game = campaign.Game
+		channels[index].ACL = false
+	}
+
+	// An allow-list campaign is earned on its own channels and nowhere else.
+	// The directory is the wider net that finds one the allow-list request did
+	// not reach, so it is filtered to the list instead of trusted: watching a
+	// channel the list does not name would earn nothing while the dashboard said
+	// the campaign was being mined.
+	if len(campaign.AllowChannels) > 0 {
+		channels = allowedOnly(campaign, channels)
+
+		if len(channels) == 0 {
+			return nil, nil
+		}
 	}
 
 	// The directory carried the drops filter already, so no per-channel answer
 	// is needed to trust it.
 	return e.pickNotSilent(e.filterPaying(campaign, channels, scan, e.campaignPickOrder())), nil
+}
+
+// allowedOnly keeps the channels a campaign's allow list names, and marks them
+// as coming from that list.
+func allowedOnly(campaign Campaign, channels []Channel) []Channel {
+	kept := make([]Channel, 0, len(channels))
+
+	for _, channel := range channels {
+		for _, allowed := range campaign.AllowChannels {
+			if allowed.ID != "" && allowed.ID == channel.ID {
+				channel.ACL = true
+				kept = append(kept, channel)
+
+				break
+			}
+		}
+	}
+
+	return kept
 }
 
 // pickNotSilent returns the first channel that was not just left for silence,

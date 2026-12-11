@@ -27,9 +27,9 @@ The memory row matters when you pick a small server: the miner is one Go process
 
 ## Releases
 
-A tag is a release. Pushing `v1.2.3` builds five binaries and attaches them to a GitHub Release: Linux amd64, Linux arm64, macOS Intel, macOS on Apple silicon, and Windows amd64.
+A tag is a release. Pushing `v1.2.3` builds five binaries and attaches them to a GitHub Release.
 
-Each archive holds the binary, the built interface in `public/`, `.env.example`, the README and the licence. Unpack it and start the binary.
+Each archive holds the binary, the built interface in `public/`, `.env.example`, the README and the licence.
 
 ## What it does
 
@@ -60,11 +60,9 @@ Download the archive for your platform from the [latest release](https://github.
 
 The `aarch64` row covers a Raspberry Pi 4 or 5 that runs a 64-bit system. The name states the architecture the binary was built for, and one built for another architecture does not run. A 32-bit Linux, such as `armv7l` or `i686`, has no archive: a dependency does not build with 32-bit integers. Use a 64-bit system.
 
-There is nothing to configure first. The first start creates `storage/database.sqlite`, writes the application key to `storage/app.key`, and applies the schema. A later release applies its own migrations on restart.
+There is nothing to configure first. The first start creates `storage/database.sqlite`, writes the application key to `storage/app.key`, and applies the schema.
 
-The miner listens on every interface, so a phone on the same network reaches it at `http://<the machine's address>:8000`. It answers whatever host you open, until you name one in `APP_URL`. Add an account on the Settings page, under Accounts, and sign in with Twitch.
-
-The miner lets in anyone who reaches it until you create a token, under Access. Do that before the address leaves your network.
+The miner listens on every interface, so a phone on the same network reaches it at `http://<the machine's address>:8000`. Add an account on the Settings page, under Accounts, and sign in with Twitch.
 
 Keep `public/` beside the binary: the interface is served from disk, not from the executable. `.env.example` lists every setting, and you need it only to change one.
 
@@ -101,7 +99,7 @@ Only warnings and errors reach the log file, and a heartbeat line stays in memor
 TDMGO_LOG_LEVEL=call pm2 restart tdmgo --update-env
 ```
 
-`call` is the whole stream: every request, every beat, every decision. The Configuration table lists every level. The file then grows far faster than before, so install `pm2-logrotate` above.
+`call` is the whole stream: every request, every beat, every decision. The Configuration table lists every level.
 
 ### Upgrade
 
@@ -172,7 +170,7 @@ npm run build          # or: npm run dev, which serves assets instead
 go run . serve
 ```
 
-A checkout starts the same way as a release: the database, the key and the schema appear on the first run. Run `go run . migrate` when you want to see the migrations report.
+Run `go run . migrate` when you want to see the migrations report.
 
 Before a commit, in this order:
 
@@ -188,7 +186,7 @@ Before a commit, in this order:
 | `go test -race ./...` | The whole suite |
 | `npm run screenshots` | Rebuilds `docs/` for a change the screenshots show |
 
-`make build`, `make migrate` and `make run` wrap the common steps. The rules the code follows, and why, are in [AGENTS.md](https://github.com/jerryshell/tdmgo/blob/main/AGENTS.md). It stays in the repository, so a release archive does not carry it.
+`make build`, `make migrate` and `make run` wrap the common steps.
 
 ## Access
 

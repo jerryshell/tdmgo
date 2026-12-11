@@ -9,7 +9,7 @@ description: Builds and refactors Laravel for Go application code using the inst
 
 The `go.laravel.com` module in `go.mod` bundles the Markdown documentation of the version this application uses. `AGENTS.md` states how to print its directory, under "External references". `.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh` prints the same directory. `<docs>/documentation.md` is the table of contents.
 
-Read the page for the API you change before you change it. Never guess from Laravel PHP or from another Go framework. A page wins over a memory, and the installed copy wins over the website.
+Read the page for the API you change before you change it. Never guess from Laravel PHP or from another Go framework.
 
 | Area | Page |
 | --- | --- |
@@ -34,8 +34,6 @@ Read the page for the API you change before you change it. Never guess from Lara
 | Migrations | `database/migrations/`, listed in `migrations.All` |
 | Factories | `database/factories/` |
 | Feature tests | `tests/feature/` |
-
-The framework discovers nothing. A job, listener, or command that is not in its `All` list never runs. `queues-and-workflows` covers the lists.
 
 ## Handlers
 

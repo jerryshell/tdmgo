@@ -25,11 +25,6 @@ Keep a type that one page uses in that page's file. Keep a component that two pa
 
 `AGENTS.md` holds them, and it is their only copy: section "One look for one thing" for a measurement, a component, a colour role, and a font; section "Conventions" for the message catalog and the React Compiler. Read both before you write a component.
 
-Two consequences, because they fail the build rather than the review:
-
-- Every word comes from `resources/js/lang/index.ts`, in every language, in the same commit. A missing key fails TypeScript.
-- `npm test` runs `resources/js/consistency.test.ts`, which fails a page that writes one of the measurements `resources/js/components/ui.tsx` already declares. A row, a card, or an empty state drawn by hand is left to a review.
-
 ## Wiring a page
 
 - Render from a `web` route with `inertia.Render`, and run `inertia.Middleware` on that route group.
@@ -39,4 +34,4 @@ Two consequences, because they fail the build rather than the review:
 
 ## Commands
 
-`README.md`, section "Develop it", holds the build, the type check, and the lint. A page that changed is checked by `npm run check`, and a change a screenshot shows is followed by `npm run screenshots`, which `AGENTS.md` covers under "Screenshots".
+`README.md`, section "Develop it", holds the build, the type check, and the lint.

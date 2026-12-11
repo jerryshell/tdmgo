@@ -6,7 +6,7 @@ tdmgo is a Twitch Drops miner written in Go. Users install and run it. This file
 
 This is the project law. Every other rule in this file follows from it, and no rule overrides it.
 
-A fact is a value, a name, a rule, or a reason. One fact has one source. A second copy is a bug: a change reaches one copy and not the other. A comment that restates the code is a second copy. A paragraph that repeats `README.md` is a second copy. A constant repeated in three pages is a second copy.
+A fact is a value, a name, a rule, or a reason. One fact has one source. A second copy is a bug: a change reaches one copy and not the other.
 
 Where a fact lives:
 
@@ -27,20 +27,20 @@ The law, applied:
 - Generated text is a view of a source, not a copy of it. `./tdmgo llmstxt` prints the facts it reads at run time, and the prose of `README.md`, so it cannot drift from either.
 - Review rejects a duplicate fact, a stale copy, and a comment that restates the code. Two checks hold this law as far as a machine can. `TestTheAgentTextStaysInsideItsCeiling` fails when the agent-facing text grows past its ceiling. `resources/js/consistency.test.ts` fails a page that writes a measurement `resources/js/components/ui.tsx` already declares.
 - Delete what is no longer true. An old rule kept "for history" is a trap. Git remembers it.
-- Nothing about the machine this runs on enters the repository. The section below lists what that means.
+- Nothing about the machine this runs on enters the repository.
 
 ## One look for one thing
 
 This file's first law applied to what a person sees: the same kind of thing looks the same wherever it appears. A screen that invents its own row, card, empty state or size is a second copy of a decision, and the copies drift apart one edit at a time.
 
-- One measurement, one declaration, in `resources/js/components/ui.tsx`. The tokens are named for the thing they draw (`cardBody`, `cardRow`, `cardHead`, `cardFoot`, `cardTitle`, `bodyText`, `rowName`, `rowMeta`, `asideText`, `wordmark`), a page imports the token, and the file declares the sizes once beside them.
-- One component per pattern: `Card`, `Section`, `Empty`, `ShowMore`, `Dot`, `Badge`, `ActionButton`, `iconButton`. A local version of one of them is drift, not a variant.
+- One measurement, one declaration, in `resources/js/components/ui.tsx`. The tokens are named for the thing they draw, a page imports the token, and the file declares the sizes once beside them.
+- One component per pattern. A local version of one of them is drift, not a variant.
 - One face per kind of content. `--font-mono` is for a value read as data: a count, a duration, a log line, an identifier, a slug. Names, labels and prose stay in `--font-sans`; a number inside a sentence is prose.
 - A list row is `rowName` over `rowMeta`, with integer line heights, so a badge beside a name cannot make one column a pixel taller than the other.
 - Colour comes from the roles in `resources/css/app.css`, never from a palette value typed into a page. A role is one `light-dark(light, dark)` declaration, so it cannot have a value in one scheme and a hole in the other. `data-color-scheme` on `<html>` is the only mechanism, and the server writes it from the reader's cookie before the first byte.
 - Every word comes from `resources/js/lang/index.ts`, in both languages, in the same commit.
 
-`resources/js/consistency.test.ts` fails a page or shell component that writes one of the measurements a token already declares. It holds the interface to this section as far as a file can. A row, a card, or an empty state drawn by hand is the rest, which a review and a screenshot catch. `npm run screenshots` after a change a screenshot shows.
+`resources/js/consistency.test.ts` fails a page or shell component that writes one of the measurements a token already declares. It holds the interface to this section as far as a file can. A row, a card, or an empty state drawn by hand is the rest, which a review and a screenshot catch.
 
 ## Nothing about the person who runs it
 
@@ -89,14 +89,12 @@ The script writes into `docs/`, the only home for screenshots, and `README.md` e
 - `internal/minerapp/tokens.go`: the `account_tokens` store: read, store, delete, and the facts the interface and diagnostics read.
 - `internal/minerapp/runtime.go`: one account's engine, log buffer, and mining loop.
 - `handlers/`: one package per page, plus `api/` for the JSON endpoints and `gate/` for the page a caller without a token lands on.
-- `commands/llmstxt.go` prints the project for an AI assistant, from the config, `README.md` and `routes/api.go`.
 - `routes/web.go` renders Inertia pages, and every one of them is named. `bootstrap/app.go` sends each name's path to the interface as the shared `links` prop, so a page path lives in the route file alone. `routes/api.go` serves `/api/*`, under the per-client rate limit declared in `bootstrap/app.go`; the log stream asks to be left out of it.
 - `resources/js/pages/`: one component per named web route.
 - `resources/js/lib/api.ts`: typed client for `/api/*`. Components use ui-sdk and Tailwind.
-- `resources/js/lib/links.ts`: the pages the chrome offers, by route name, read from the shared `links` prop. The header and the command palette both read it.
 - `resources/js/lang/index.ts`: the message catalog. `en` holds the keys and every other language is typed as `Record<MessageKey, string>`, so a missing or stale key fails the build. A new language goes in `languages` here, in `miner.KnownLanguage`, and in the `Language` rule in `handlers/api/validate.go`.
 - `resources/js/i18n.tsx`: the provider and the `useT()` hook.
-- `database/migrations/`: the framework's tables, and the miner's `accounts`, `settings`, `claims`, `access_tokens` and `account_tokens`.
+- `database/migrations/`: the framework's tables, and the miner's own.
 - `tests/feature/`: HTTP tests through `tests.New(t)`. Without `DATABASE_URL` the suite uses the app's SQLite database.
 
 ## Commands
@@ -111,7 +109,7 @@ A process this machine did not have before you started it is yours to end, in th
 - **Stop it before you reply, not after.** `pkill` by the port you chose, then confirm with `ps` that nothing is left, and delete anything the run created outside the repository. A process left running is a surprise for the next person and a leak for the next agent.
 - **The deployed process is not yours.** Restart it when the person asks, or when a change cannot take effect otherwise and you say what the restart interrupts. Killing it because a check was convenient is not allowed.
 
-A rebuild while a process is running is the same hazard from the other side: `npm run build` replaces the files in `public/build/` and the running binary still holds the old manifest, so every asset answers 404 until a restart. Rebuild and restart together, or not at all. `TestTheBuildOnDiskIsTheBuildThePageAsksFor` fails when the two drift apart.
+A rebuild while a process is running is the same hazard from the other side: `npm run build` replaces the files in `public/build/` and the running binary still holds the old manifest, so every asset answers 404 until a restart. Rebuild and restart together, or not at all.
 
 ## Finishing work
 
@@ -142,7 +140,7 @@ The rules below are behavior, so their source is code: a constant, the comment b
 
 ## Pushing
 
-A push reports itself and ends the work. After `git push`, name what landed (`git log --oneline origin/main..HEAD` printed the commits that went up) and stop there. The CI run is not part of the turn: waiting for it costs the person minutes they did not ask for, and a red build reaches the agent as a message, so it is found without watching. The linear-history check in Conventions is a pre-push check, not a reason to watch.
+After `git push`, name what landed (`git log --oneline origin/main..HEAD` printed the commits that went up) and stop there. The CI run is not part of the turn: waiting for it costs the person minutes they did not ask for, and a red build reaches the agent as a message, so it is found without watching. The linear-history check in Conventions is a pre-push check, not a reason to watch.
 
 A release is the one exception. The Release workflow builds the archives a stranger downloads, so it is watched: `## Releasing` step 4 says why.
 
@@ -155,7 +153,7 @@ The project owner says "release". That means four steps, in this order:
 3. `git tag -a vX.Y.Z -m "vX.Y.Z"` and `git push origin vX.Y.Z`.
 4. Watch the Release workflow. It builds and attaches every archive.
 
-A version number in `CHANGELOG.md` belongs to a tag that exists. A commit that does work, without a release, appends to `## Unreleased` and names no version: `TestTheChangelogNamesOnlyReleasedVersions` fails a section whose tag is missing.
+A commit that does work, without a release, appends to `## Unreleased` and names no version.
 
 `.github/workflows/release.yml` holds the matrix and the archive layout, so this file does not repeat them. A release build stamps the tag into the binary: `GET /api/diagnostics` reports it, and a binary built from a checkout reports `(devel)`.
 
@@ -163,7 +161,7 @@ The migration history starts at `2026_12_07_000000_init`. A schema change is a n
 
 ## Guards
 
-Each rule in "How the miner works" has a test. This list maps a rule to the test that fails when it breaks, without restating the rule. The name of the test is the fact: `TestEveryGuardNamesATestThatExists` reads this list and fails when a name no longer exists, so a renamed test is renamed here in the same commit.
+Each rule in "How the miner works" has a test. The name of the test is the fact: `TestEveryGuardNamesATestThatExists` reads this list and fails when a name no longer exists, so a renamed test is renamed here in the same commit.
 
 - Rule 1, a rejected token logs out: `TestARejectedTokenLogsTheEngineOut`, `TestARejectedTokenStopsInsteadOfRetrying`.
 - Rule 2, the accounts of one install do not start their refresh in the same second: `TestEachAccountStartsAtItsOwnOffset`, `TestTheFirstRefreshWaitsForTheStagger`.
@@ -274,12 +272,12 @@ A Twitch token is a credential, and so is the SQLite database that holds it. Nev
 
 ## Logging
 
-Every critical path logs one line, so a bug report can be reconstructed from the log stream alone. This is a project rule, not a preference.
+Every critical path logs one line, so a bug report can be reconstructed from the log stream alone.
 
 - Levels: `INFO` for state transitions and lifecycle events, `CALL` for per-beat details, `WARNING` for refused or degraded operations, `ERROR` for failures that need attention.
 - Account events log into the account's own stream. Cross-account events log into the system stream, account `0`, read with `GET /api/logs?account=0`. Those events are account CRUD, failed HTTP requests, and boot facts.
 - The process log keeps `WARNING` and `ERROR` until `TDMGO_LOG_LEVEL` asks for more, and every account's stream writes there too, each line starting `account=<id>`. The system stream writes no prefix.
-- One line per event: what happened, to what, and the numbers. Those numbers are minutes and status. A refused paste explains itself without echoing the body. A token never reaches a log line.
+- One line per event: what happened, to what, and the numbers. Those numbers are minutes and status. A refused paste explains itself without echoing the body.
 - A critical path that fails silently is a bug: validation refusals, token stores and deletes, sign-in outcomes, default promotion, backoff, reconnects, and failed HTTP requests all log.
 
 The HTTP failure middleware lives in `internal/httplog`. The guard tests live in `tests/feature/logging_test.go`.
@@ -317,11 +315,11 @@ A page wins over a memory, and the installed module wins over the website when t
 
 Load the skill under `.agents/skills/` that matches your task:
 
-- `writing-laravel-go-apps`: version-matched framework docs, structure, handlers, Go style.
-- `database-and-models`: models, queries, relationships, migrations, factories.
-- `validation-and-input`: `r.Validate`, `r.Query`, `validation.For`, custom rules.
-- `auth-and-authorization`: sessions, `models.CurrentUser`, `auth.Ability`.
-- `queues-and-workflows`: jobs, workflows, events, listeners, scheduled tasks.
-- `testing-laravel-go-apps`: feature tests, factories, fakes, scheduled code.
-- `inertia-frontend`: Inertia pages, forms, shared props, Vite Plus assets.
-- `upgrading-laravel-go`: upgrading `go.laravel.com` and applying upstream changes.
+- `writing-laravel-go-apps`
+- `database-and-models`
+- `validation-and-input`
+- `auth-and-authorization`
+- `queues-and-workflows`
+- `testing-laravel-go-apps`
+- `inertia-frontend`
+- `upgrading-laravel-go`

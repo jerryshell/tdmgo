@@ -99,7 +99,25 @@ Only warnings and errors reach the log file, and a heartbeat line stays in memor
 TDMGO_LOG_LEVEL=call pm2 restart tdmgo --update-env
 ```
 
-`call` is the whole stream: every request, every beat, every decision. The Configuration table lists every level.
+### Hand it to an AI agent
+
+Copy this into your assistant, with the machine and the repository in reach:
+
+```text
+Install or upgrade TDM Go on this machine.
+
+README.md is the source: "Run it" is a first install, "Upgrade" is a new version,
+"Access" and "Data" name what must not leave the machine. Follow them as written.
+
+Rules for you:
+- Stop the running miner before you replace its binary. Never start a second copy:
+  two processes share one database.
+- Back up storage/ first, and keep .env and storage/ in place.
+- Do not print a token, and do not paste one into this chat.
+
+Report the version now running, the address it answers on, and what you changed,
+backed up or left alone.
+```
 
 ### Upgrade
 

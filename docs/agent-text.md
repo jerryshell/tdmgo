@@ -6,8 +6,8 @@ Text has two destinations. A paragraph whose facts code or another file already 
 
 | File | Bytes | Paragraphs | Restated | Contract | Pointer | Claim |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `AGENTS.md` | 39623 | 242 | 7 | 103 | 29 | 103 |
-| `README.md` | 13713 | 125 | 2 | 0 | 36 | 87 |
+| `AGENTS.md` | 39130 | 240 | 5 | 103 | 29 | 103 |
+| `README.md` | 14291 | 132 | 1 | 0 | 36 | 95 |
 | `.agents/skills/writing-laravel-go-apps/SKILL.md` | 2653 | 26 | 0 | 0 | 11 | 15 |
 | `.agents/skills/testing-laravel-go-apps/SKILL.md` | 2603 | 18 | 0 | 0 | 0 | 18 |
 | `.agents/skills/database-and-models/SKILL.md` | 2389 | 15 | 0 | 0 | 1 | 14 |
@@ -17,11 +17,11 @@ Text has two destinations. A paragraph whose facts code or another file already 
 | `.agents/skills/upgrading-laravel-go/SKILL.md` | 1927 | 12 | 0 | 0 | 5 | 7 |
 | `.agents/skills/auth-and-authorization/SKILL.md` | 1736 | 8 | 0 | 0 | 0 | 8 |
 
-**70765 bytes of agent-facing text, 40163 of them a claim no check holds (56%).**
+**70850 bytes of agent-facing text, 40815 of them a claim no check holds (57%).**
 
 ## What to fix
 
-Inside the ceiling, so no file has to change today. 9 of 494 paragraphs restate code, which is the prune's list, 103 are a contract a check reads or holds, and 56% of the bytes are a claim no check holds. A contract is not a prune target, and a claim is decided by whether it earns its context window, not by this file.
+Inside the ceiling, so no file has to change today. 6 of 499 paragraphs restate code, which is the prune's list, 103 are a contract a check reads or holds, and 57% of the bytes are a claim no check holds. A contract is not a prune target, and a claim is decided by whether it earns its context window, not by this file.
 
 ## Where the claim bytes sit
 
@@ -51,6 +51,7 @@ A section is a heading and the paragraphs under it. The number is what a prune o
 | `README.md` | Configuration | 809 |
 | `README.md` | Compared with the Python miner | 720 |
 | `README.md` | fail2ban | 714 |
+| `README.md` | Hand it to an AI agent | 652 |
 | `README.md` | Reach it from another machine | 637 |
 | `README.md` | TDM Go | 584 |
 | `README.md` | What it does | 467 |

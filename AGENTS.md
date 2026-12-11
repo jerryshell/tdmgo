@@ -36,7 +36,6 @@ This file's first law applied to what a person sees: the same kind of thing look
 - One measurement, one declaration, in `resources/js/components/ui.tsx`. The tokens are named for the thing they draw, a page imports the token, and the file declares the sizes once beside them.
 - One component per pattern. A local version of one of them is drift, not a variant.
 - One face per kind of content. `--font-mono` is for a value read as data: a count, a duration, a log line, an identifier, a slug. Names, labels and prose stay in `--font-sans`; a number inside a sentence is prose.
-- A list row is `rowName` over `rowMeta`, with integer line heights, so a badge beside a name cannot make one column a pixel taller than the other.
 - Colour comes from the roles in `resources/css/app.css`, never from a palette value typed into a page. A role is one `light-dark(light, dark)` declaration, so it cannot have a value in one scheme and a hole in the other. `data-color-scheme` on `<html>` is the only mechanism, and the server writes it from the reader's cookie before the first byte.
 - Every word comes from `resources/js/lang/index.ts`, in both languages, in the same commit.
 
@@ -89,7 +88,6 @@ The script writes into `docs/`, the only home for screenshots, and `README.md` e
 - `internal/minerapp/tokens.go`: the `account_tokens` store: read, store, delete, and the facts the interface and diagnostics read.
 - `internal/minerapp/runtime.go`: one account's engine, log buffer, and mining loop.
 - `handlers/`: one package per page, plus `api/` for the JSON endpoints and `gate/` for the page a caller without a token lands on.
-- `routes/web.go` renders Inertia pages, and every one of them is named. `bootstrap/app.go` sends each name's path to the interface as the shared `links` prop, so a page path lives in the route file alone. `routes/api.go` serves `/api/*`, under the per-client rate limit declared in `bootstrap/app.go`; the log stream asks to be left out of it.
 - `resources/js/pages/`: one component per named web route.
 - `resources/js/lib/api.ts`: typed client for `/api/*`. Components use ui-sdk and Tailwind.
 - `resources/js/lang/index.ts`: the message catalog. `en` holds the keys and every other language is typed as `Record<MessageKey, string>`, so a missing or stale key fails the build. A new language goes in `languages` here, in `miner.KnownLanguage`, and in the `Language` rule in `handlers/api/validate.go`.

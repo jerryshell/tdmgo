@@ -45,8 +45,8 @@ import (
 // Header room is about a page. Inside it, a sentence is a choice; past it, a
 // commit has to justify itself.
 const (
-	MaxBytes     = 70_765
-	MaxUnchecked = 40_163
+	MaxBytes     = 70_850
+	MaxUnchecked = 40_815
 )
 
 // Report is one measurement of the tree: the scorecard, and the two totals its

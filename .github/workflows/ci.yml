@@ -49,16 +49,12 @@ jobs:
         steps:
             - uses: actions/checkout@v7
 
-            # The dev runtime has one declaration, in package.json devEngines.
-            # Reading it here keeps the runner on the Node the pin enforces; a
-            # literal in this file is a second copy, and it drifts.
-            - name: Node version
-              id: node
-              run: echo "version=$(jq -r '.devEngines.runtime.version' package.json)" >> "$GITHUB_OUTPUT"
-
+            # The newest 26, which the supported range in package.json covers.
+            # It is this runner's choice and not a copy of that range; a test
+            # fails when a workflow names a Node the range leaves out.
             - uses: actions/setup-node@v7
               with:
-                  node-version: ${{ steps.node.outputs.version }}
+                  node-version: 26
                   cache: npm
 
             - name: Install

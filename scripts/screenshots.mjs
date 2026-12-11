@@ -6,11 +6,18 @@
 // shows one or that renders Chinese, and compresses each frame to a size a
 // README can carry.
 //
-// An install with access control on answers 401 to everything, so the run needs
-// a token: pass one as ACCESS_TOKEN, and the script signs the browser in with
-// it. The token is read from the environment and never written down here, and
-// the script holds no identifier of a real account either: the account name
-// comes from the application.
+// The frames are captured against the production install with an admin token.
+// A guest token is refused, because a guest sees the read-only interface: the
+// controls are disabled and the frames show a miner nobody can drive. An open
+// install, one with no token at all, is accepted, because then everyone is the
+// admin. The token is read from the environment, never written down here, and
+// the script holds no identifier of a real account: the account name comes from
+// the application.
+//
+// A frame must show something. The script refuses one with fewer than three
+// loaded images or fewer than two hundred characters of text, because a page
+// still loading, a signed-out redirect or a list of empty cover boxes is not a
+// screenshot of the interface.
 //
 //   ACCESS_TOKEN=tdmgo_admin_… npm run screenshots
 
@@ -30,6 +37,11 @@ const OUT = 'docs';
 
 // The token the run signs in with, and the cookie name the guard looks for.
 const TOKEN = (process.env.ACCESS_TOKEN ?? '').trim();
+
+// What a frame has to show. A cover that never loaded and a page that never
+// rendered both pass every other check, so these two numbers refuse them.
+const MIN_IMAGES = 3;
+const MIN_TEXT = 200;
 const COOKIE_NAME = 'tdmgo_access';
 const COOKIE_VALUE = createHash('sha256').update(TOKEN).digest('hex');
 
@@ -154,7 +166,10 @@ function auditScript(pairs) {
         const chrome = copy.textContent;
         const english = chrome.includes('Dashboard') && !/[\\u4e00-\\u9fff]/.test(chrome);
 
-        return JSON.stringify({ leaked, chinese: !english });
+        const images = [...document.images].filter((img) => img.naturalWidth > 0).length;
+        const text = document.body.innerText.replace(/\\s+/g, '').length;
+
+        return JSON.stringify({ leaked, chinese: !english, images, text });
     })()`;
 }
 
@@ -251,6 +266,19 @@ try {
         }
     }
 
+    // The capture is an admin's view of the interface. Ask the install itself:
+    // a guest token answers 403 here, and an open install answers 200 because
+    // it asks for no token at all.
+    const tokens = await fetch(`${BASE}/api/tokens`, {
+        headers: TOKEN === '' ? {} : { Authorization: `Bearer ${TOKEN}`, Accept: 'application/json' },
+    });
+
+    if (tokens.status !== 200) {
+        throw new Error(
+            `the frames are captured with an admin token; ${TOKEN === '' ? 'no token was given' : 'this token is not an admin'} (GET /api/tokens answered ${tokens.status})`,
+        );
+    }
+
     const { pairs, login } = await secretsToHide();
     if (!login) throw new Error('no account is signed in; sign in before capturing');
 
@@ -295,10 +323,16 @@ try {
             expression: auditScript(pairs),
             returnByValue: true,
         });
-        const { leaked, chinese } = JSON.parse(audit.result.value);
+        const { leaked, chinese, images, text } = JSON.parse(audit.result.value);
 
         if (leaked.length > 0) throw new Error(`${shot.name}: the account name is still on screen`);
         if (chinese) throw new Error(`${shot.name}: the interface is not English; set the language first`);
+
+        // An empty frame is not a screenshot. A page that was still loading, a
+        // redirect to the sign-in page and a list whose covers all failed look
+        // the same to every other check.
+        if (images < MIN_IMAGES) throw new Error(`${shot.name}: ${images} image(s) loaded, want ${MIN_IMAGES}`);
+        if (text < MIN_TEXT) throw new Error(`${shot.name}: ${text} character(s) of text, want ${MIN_TEXT}`);
 
         const overflow = await client.send('Runtime.evaluate', {
             expression: 'JSON.stringify(document.documentElement.scrollWidth - window.innerWidth)',
@@ -328,15 +362,30 @@ try {
     // only be removed once the process has exited. A kill is a request, not a
     // wait: without the exit event the remove runs too early, Chrome recreates
     // the directory, and every run leaks one into the temp directory.
-    const gone = new Promise((resolve) => chrome.once('exit', resolve));
+    let gone = new Promise((resolve) => chrome.once('exit', resolve));
     chrome.kill();
 
     await Promise.race([gone, sleep(5000)]);
 
-    try {
-        rmSync(profile, { recursive: true, force: true });
-    } catch {
-        // Nothing to do: the profile lives in the temp directory.
+    // A kill that asked is not a kill that worked: a run that hung before left
+    // its browser and its profile behind, and every later run added one more.
+    if (chrome.exitCode === null) {
+        gone = new Promise((resolve) => chrome.once('exit', resolve));
+        chrome.kill('SIGKILL');
+
+        await Promise.race([gone, sleep(5000)]);
+    }
+
+    // A child Chrome left behind holds the directory for a moment, and a
+    // removal that runs once fails on it. Three tries cover the flush.
+    for (let try_ = 0; try_ < 3; try_++) {
+        try {
+            rmSync(profile, { recursive: true, force: true });
+
+            break;
+        } catch {
+            await sleep(500);
+        }
     }
 }
 

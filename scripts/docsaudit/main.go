@@ -4,9 +4,10 @@ package main
 // scorecard to docs/agent-text.md. The measurement is internal/docsaudit; this
 // file is the command line around it.
 //
-//	go run ./scripts/docsaudit          print the report
-//	go run ./scripts/docsaudit -check   fail when the text grows past its budget
-//	go run ./scripts/docsaudit -write   write the report to its file
+//	go run ./scripts/docsaudit            print the report
+//	go run ./scripts/docsaudit -restated print the paragraphs code or a test already holds
+//	go run ./scripts/docsaudit -check    fail when the text grows past its budget
+//	go run ./scripts/docsaudit -write    write the report to its file
 import (
 	"flag"
 	"fmt"
@@ -19,12 +20,29 @@ import (
 func main() {
 	check := flag.Bool("check", false, "fail when the text grows past its budget")
 	out := flag.String("out", "", "write the report to this file instead of stdout")
+	restated := flag.Bool("restated", false, "print every paragraph code or a test already holds, with the evidence")
 	write := flag.Bool("write", false, "write the report to its own path, docs/agent-text.md")
 	flag.Parse()
 
 	root, err := repoRoot()
 	if err != nil {
 		fatal(err)
+	}
+
+	if *restated {
+		list, err := docsaudit.Restatements(root)
+		if err != nil {
+			fatal(err)
+		}
+
+		for _, r := range list {
+			fmt.Println(r)
+			fmt.Println()
+		}
+
+		fmt.Printf("%d paragraphs whose facts code or a test already holds, %d bytes\n", len(list), restatedBytes(list))
+
+		return
 	}
 
 	report, err := docsaudit.Measure(root)
@@ -79,6 +97,18 @@ func repoRoot() (string, error) {
 
 		dir = parent
 	}
+}
+
+// restatedBytes sums the paragraphs of one list, so the prune knows the size of
+// the diff before it starts.
+func restatedBytes(list []docsaudit.Restatement) int {
+	total := 0
+
+	for _, r := range list {
+		total += r.Bytes
+	}
+
+	return total
 }
 
 func fatal(err error) {

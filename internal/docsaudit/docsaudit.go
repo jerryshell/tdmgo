@@ -229,6 +229,60 @@ func split(source string) []paragraph {
 	return paragraphs
 }
 
+// Restatement is one paragraph whose facts code or a test already holds, and
+// the evidence that decided it.
+//
+// A count says where a copy sits and nothing about which copy to delete, so the
+// prune reads this list: file, heading, evidence and the paragraph itself. The
+// evidence is the reason and never a judgment beside it, because "this looks
+// redundant" is not something a reviewer can check and "code declares `Foo`"
+// is.
+type Restatement struct {
+	Path    string
+	Section string
+	Bytes   int
+	// Reason is the evidence: the identifiers code declares in the paragraph,
+	// or the test it names. It is empty for no paragraph this list holds.
+	Reason string
+	Text   string
+}
+
+// String is one restatement as a line the prune can read and quote: where the
+// paragraph sits, what holds its facts already, then the paragraph.
+func (r Restatement) String() string {
+	return fmt.Sprintf("%s, under %q (%d bytes): %s\n\t%s", r.Path, r.Section, r.Bytes, r.Reason, r.Text)
+}
+
+// Restatements lists every paragraph of the tree whose facts code or a test
+// already holds, in the order the files are audited.
+//
+// It reads the same evidence Measure counts, so a prune that deletes these
+// paragraphs and a report that counts them cannot disagree.
+func Restatements(root string) ([]Restatement, error) {
+	docs, err := collect(root)
+	if err != nil {
+		return nil, err
+	}
+
+	declared := codeIdentifiers(root)
+	tests := declaredTests(root)
+
+	var out []Restatement
+
+	for _, d := range docs {
+		for _, p := range d.Paragraphs {
+			kind, reason := judge(p.Text, declared, tests)
+			if kind != restated {
+				continue
+			}
+
+			out = append(out, Restatement{Path: d.Path, Section: p.Section, Bytes: p.Bytes, Reason: reason, Text: p.Text})
+		}
+	}
+
+	return out, nil
+}
+
 // classify puts every paragraph of one file in a bucket.
 func classify(d *doc, declared map[string]bool, tests map[string]bool) {
 	for i := range d.Paragraphs {
@@ -239,10 +293,21 @@ func classify(d *doc, declared map[string]bool, tests map[string]bool) {
 // bucket decides whether a paragraph's facts already have a home elsewhere, or
 // whether the paragraph is the home.
 func bucket(text string, declared, tests map[string]bool) string {
+	kind, _ := judge(text, declared, tests)
+
+	return kind
+}
+
+// judge buckets one paragraph and returns the evidence for a restated one. The
+// reason is returned beside the kind rather than recomputed, so the report and
+// the prune read one decision.
+func judge(text string, declared, tests map[string]bool) (string, string) {
 	names := 0
 	known := 0
 	paths := 0
 	prose := 0
+
+	var evidence []string
 
 	for _, fact := range backticked.FindAllStringSubmatch(text, -1) {
 		value := strings.TrimSuffix(fact[1], "()")
@@ -253,6 +318,10 @@ func bucket(text string, declared, tests map[string]bool) string {
 		case declared[value] || declared[strings.ToLower(value)]:
 			known++
 			names++
+
+			if !contains(evidence, value) {
+				evidence = append(evidence, value)
+			}
 		case identifier.MatchString(value):
 			names++
 		default:
@@ -262,7 +331,7 @@ func bucket(text string, declared, tests map[string]bool) string {
 
 	for _, match := range testName.FindAllString(text, -1) {
 		if tests[match] {
-			return restated
+			return restated, "the test " + match + " exists"
 		}
 	}
 
@@ -270,14 +339,25 @@ func bucket(text string, declared, tests map[string]bool) string {
 	// already carries. A paragraph with no identifier at all is a judgment
 	// call, which is the text that has to earn its context window.
 	if names == 0 && paths > 0 && prose == 0 {
-		return pointer
+		return pointer, ""
 	}
 
 	if known > 0 && known == names && names > 0 {
-		return restated
+		return restated, "code declares `" + strings.Join(evidence, "`, `") + "`"
 	}
 
-	return claim
+	return claim, ""
+}
+
+// contains reports whether a list holds a value, in the order it was added.
+func contains(list []string, value string) bool {
+	for _, item := range list {
+		if item == value {
+			return true
+		}
+	}
+
+	return false
 }
 
 // codeIdentifiers indexes the identifiers this module declares: a const, a var,

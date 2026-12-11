@@ -69,6 +69,74 @@ func TestTheAgentTextStaysInsideItsCeiling(t *testing.T) {
 	}
 }
 
+// TestTheAuditNamesTheParagraphsItRestates guards the prune's input. A count
+// says where a second copy sits and nothing about which copy to delete, so the
+// tool lists each paragraph with its file, its heading and the evidence that
+// classified it: the identifiers code declares, or the test that exists. The
+// evidence is read back against the paragraph here, so a reason the tool invents
+// fails, and the listed text is the text a reader finds in the file.
+func TestTheAuditNamesTheParagraphsItRestates(t *testing.T) {
+	root := filepath.Join("..", "..")
+
+	list, err := docsaudit.Restatements(root)
+	if err != nil {
+		t.Fatalf("list the restated paragraphs: %v", err)
+	}
+
+	if len(list) == 0 {
+		t.Fatal("no paragraph restates code or a test, and the scorecard counts them: the list a prune reads is empty")
+	}
+
+	sources := map[string]string{}
+
+	for _, r := range list {
+		if r.Bytes != len(r.Text) || strings.TrimSpace(r.Text) == "" {
+			t.Errorf("%s: a paragraph of %d bytes carries no text", r.Path, r.Bytes)
+		}
+
+		if r.Section == "" {
+			t.Errorf("%s: %q sits under no heading", r.Path, r.Text)
+		}
+
+		for _, fact := range backticked.FindAllStringSubmatch(r.Reason, -1) {
+			if !strings.Contains(r.Text, "`"+fact[1]+"`") {
+				t.Errorf("%s: %q is restated because code declares `%s`, which the paragraph does not name", r.Path, r.Text, fact[1])
+			}
+		}
+
+		if test, found := strings.CutPrefix(r.Reason, "the test "); found {
+			if !strings.Contains(r.Text, strings.TrimSuffix(test, " exists")) {
+				t.Errorf("%s: %q is restated because %s, which the paragraph does not name", r.Path, r.Text, r.Reason)
+			}
+		}
+
+		if _, read := sources[r.Path]; !read {
+			source, err := os.ReadFile(filepath.Join(root, r.Path))
+			if err != nil {
+				t.Fatalf("read %s: %v", r.Path, err)
+			}
+
+			sources[r.Path] = squash(string(source))
+		}
+
+		if !strings.Contains(sources[r.Path], squash(r.Text)) {
+			t.Errorf("%s: the tool lists a paragraph the file does not hold: %q", r.Path, r.Text)
+		}
+
+		for _, part := range []string{r.Path, r.Section, r.Reason, r.Text} {
+			if !strings.Contains(r.String(), part) {
+				t.Errorf("%s: the printed line drops %q", r.Path, part)
+			}
+		}
+	}
+}
+
+// squash collapses the whitespace of a text, so a paragraph a file wraps over
+// several lines still matches itself.
+func squash(text string) string {
+	return strings.Join(strings.Fields(text), " ")
+}
+
 // TestEveryRuleInTheMinerSectionHasAGuard is the law of "How the miner works"
 // checked against the list under it: a rule whose behavior no guard bullet names
 // is a rule nothing enforces, and it reads as enforced. The bullet is the only

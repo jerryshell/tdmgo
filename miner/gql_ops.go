@@ -110,16 +110,17 @@ func opCurrentDrop(channelID string) gqlOperation {
 }
 
 func opGameDirectory(slug string, limit int) gqlOperation {
-	// No includeCostreaming: upstream sends none and takes the server's answer,
-	// which is what the directory the person browses shows. A co-stream carries
-	// the same category, and an event like The Game Awards is watched mostly
-	// through co-streams: asking the server to leave them out answered "nobody
-	// streams this" for a category with hundreds of live channels.
+	// Co-streams are part of the answer. The persisted query declares this
+	// variable required, so it is sent on every call, and `false` was the wrong
+	// answer: an event is watched mostly through co-streams, and leaving them out
+	// reported "nobody streams this" for a category with hundreds of live
+	// channels.
 	return persistedQuery("DirectoryPage_Game", shaGameDirectory, map[string]any{
-		"limit":             limit,
-		"slug":              slug,
-		"imageWidth":        50,
-		"sortTypeIsRecency": false,
+		"limit":              limit,
+		"slug":               slug,
+		"imageWidth":         50,
+		"includeCostreaming": true,
+		"sortTypeIsRecency":  false,
 		"options": map[string]any{
 			"broadcasterLanguages": []string{},
 			"freeformTags":         nil,

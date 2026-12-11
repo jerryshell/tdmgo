@@ -5,8 +5,8 @@ import "testing"
 // TestTheDirectoryAsksForEveryChannelTheSiteShows guards the request the scan
 // makes for a game. Twitch's own directory shows an event's category full of
 // co-streams, and a request that asks for them to be left out answers "nobody
-// streams this" for a category with hundreds of live channels. Upstream sends no
-// such option, so this request does not either.
+// streams this" for a category with hundreds of live channels. The persisted
+// query declares the variable required, so it is always sent, and always true.
 func TestTheDirectoryAsksForEveryChannelTheSiteShows(t *testing.T) {
 	t.Parallel()
 
@@ -17,8 +17,11 @@ func TestTheDirectoryAsksForEveryChannelTheSiteShows(t *testing.T) {
 		t.Fatalf("variables = %v, want a map", operation["variables"])
 	}
 
-	if value, sent := variables["includeCostreaming"]; sent {
-		t.Fatalf("the directory request sends includeCostreaming=%v, want the server's own answer", value)
+	// The persisted query declares this required: leaving it out fails every
+	// directory call, which is what a deploy taught once.
+	value, sent := variables["includeCostreaming"]
+	if !sent || value != true {
+		t.Fatalf("includeCostreaming = %v (sent: %v), want true on every call", value, sent)
 	}
 
 	options, ok := variables["options"].(map[string]any)

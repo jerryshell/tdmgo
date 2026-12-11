@@ -5,7 +5,7 @@ package main
 // file is the command line around it.
 //
 //	go run ./scripts/docsaudit            print the report
-//	go run ./scripts/docsaudit -restated print the paragraphs code or a test already holds
+//	go run ./scripts/docsaudit -restated print the prune's list: the paragraphs code already holds
 //	go run ./scripts/docsaudit -check    fail when the text grows past its budget
 //	go run ./scripts/docsaudit -write    write the report to its file
 import (
@@ -20,7 +20,7 @@ import (
 func main() {
 	check := flag.Bool("check", false, "fail when the text grows past its budget")
 	out := flag.String("out", "", "write the report to this file instead of stdout")
-	restated := flag.Bool("restated", false, "print every paragraph code or a test already holds, with the evidence")
+	restated := flag.Bool("restated", false, "print the prune's list: every paragraph code already holds, with the evidence. A contract is not in it")
 	write := flag.Bool("write", false, "write the report to its own path, docs/agent-text.md")
 	flag.Parse()
 
@@ -40,7 +40,7 @@ func main() {
 			fmt.Println()
 		}
 
-		fmt.Printf("%d paragraphs whose facts code or a test already holds, %d bytes\n", len(list), restatedBytes(list))
+		fmt.Printf("%d paragraphs whose facts code already holds, %d bytes\n", len(list), restatedBytes(list))
 
 		return
 	}

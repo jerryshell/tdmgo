@@ -72,9 +72,9 @@ func TestTheAgentTextStaysInsideItsCeiling(t *testing.T) {
 // TestTheAuditNamesTheParagraphsItRestates guards the prune's input. A count
 // says where a second copy sits and nothing about which copy to delete, so the
 // tool lists each paragraph with its file, its heading and the evidence that
-// classified it: the identifiers code declares, or the test that exists. The
-// evidence is read back against the paragraph here, so a reason the tool invents
-// fails, and the listed text is the text a reader finds in the file.
+// classified it: the identifiers code declares. The evidence is read back
+// against the paragraph here, so a reason the tool invents fails, and the listed
+// text is the text a reader finds in the file.
 func TestTheAuditNamesTheParagraphsItRestates(t *testing.T) {
 	root := filepath.Join("..", "..")
 
@@ -101,12 +101,6 @@ func TestTheAuditNamesTheParagraphsItRestates(t *testing.T) {
 		for _, fact := range backticked.FindAllStringSubmatch(r.Reason, -1) {
 			if !strings.Contains(r.Text, "`"+fact[1]+"`") {
 				t.Errorf("%s: %q is restated because code declares `%s`, which the paragraph does not name", r.Path, r.Text, fact[1])
-			}
-		}
-
-		if test, found := strings.CutPrefix(r.Reason, "the test "); found {
-			if !strings.Contains(r.Text, strings.TrimSuffix(test, " exists")) {
-				t.Errorf("%s: %q is restated because %s, which the paragraph does not name", r.Path, r.Text, r.Reason)
 			}
 		}
 

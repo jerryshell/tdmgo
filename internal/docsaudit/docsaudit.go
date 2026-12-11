@@ -3,19 +3,23 @@
 //
 // The project law says a fact has one source, and this package asks the
 // question the law cannot answer by itself: is a paragraph here the source of a
-// fact, or a second copy of one that code, a test, or another file already
-// holds? It reports three numbers per file, so a claim about the text is a
-// number a check reads and not an opinion a reviewer writes:
+// fact, a second copy of one that code or another file already holds, or the
+// input of a check that reads it? It reports four numbers per file, so a claim
+// about the text is a number a check reads and not an opinion a reviewer writes:
 //
 //   - size: bytes, and the paragraphs that carry them.
-//   - restated: a paragraph whose facts are already in code or a test.
+//   - restated: a paragraph whose facts are already in code.
+//   - contract: a paragraph a check reads as its own input, or one that names
+//     the test holding its fact. It is checked and load-bearing, so it is not a
+//     prune target.
 //   - claim: a paragraph no check can hold, so it is text the file must earn.
 //
-// A restated paragraph is found by evidence, never by a list of prose someone
-// maintains: a backticked identifier in it that code declares, or a test name it
-// names that exists, is what a code comment states too. The audit is the input
-// of a prune, and docs/agent-text.md is its output: run the tool, prune, run it
-// again.
+// A bucket is found by evidence, never by a list of prose someone maintains, and
+// the two kinds of evidence point opposite ways: a backticked identifier that
+// code declares is what a code comment states too, so the paragraph is a copy,
+// while a test name is a reader of the paragraph, so the paragraph is a
+// contract. The audit is the input of a prune, and docs/agent-text.md is its
+// output: run the tool, prune, run it again.
 package docsaudit
 
 import (
@@ -116,14 +120,19 @@ type doc struct {
 // paragraph is one unit of prose and the bucket it falls in.
 type paragraph struct {
 	Bytes   int
-	Kind    string // restated, claim, or pointer
+	Kind    string // contract, restated, pointer, or claim
 	Section string // the heading the paragraph sits under
 	Text    string
 }
 
 const (
-	// restated: code or a test already holds every fact in the paragraph.
+	// restated: code already holds every fact in the paragraph, so the paragraph
+	// is a second copy of it.
 	restated = "restated"
+	// contract: a check reads the paragraph as its own input, or the paragraph
+	// names the test that holds its fact. It is checked and load-bearing, so
+	// deleting it breaks a build rather than removing a copy.
+	contract = "contract"
 	// claim: a fact no check holds. It has to earn its place, so it is the
 	// number the budget really governs.
 	claim = "claim"
@@ -229,8 +238,8 @@ func split(source string) []paragraph {
 	return paragraphs
 }
 
-// Restatement is one paragraph whose facts code or a test already holds, and
-// the evidence that decided it.
+// Restatement is one paragraph whose facts code already holds, and the evidence
+// that decided it.
 //
 // A count says where a copy sits and nothing about which copy to delete, so the
 // prune reads this list: file, heading, evidence and the paragraph itself. The
@@ -241,8 +250,8 @@ type Restatement struct {
 	Path    string
 	Section string
 	Bytes   int
-	// Reason is the evidence: the identifiers code declares in the paragraph,
-	// or the test it names. It is empty for no paragraph this list holds.
+	// Reason is the evidence: the identifiers code declares in the paragraph.
+	// It is empty for no paragraph this list holds.
 	Reason string
 	Text   string
 }
@@ -253,8 +262,10 @@ func (r Restatement) String() string {
 	return fmt.Sprintf("%s, under %q (%d bytes): %s\n\t%s", r.Path, r.Section, r.Bytes, r.Reason, r.Text)
 }
 
-// Restatements lists every paragraph of the tree whose facts code or a test
-// already holds, in the order the files are audited.
+// Restatements lists every paragraph of the tree whose facts code already
+// holds, in the order the files are audited. It is the prune's list, so a
+// contract is never in it: a paragraph a test reads is the list that test reads,
+// not a copy of it.
 //
 // It reads the same evidence Measure counts, so a prune that deletes these
 // paragraphs and a report that counts them cannot disagree.
@@ -298,9 +309,16 @@ func bucket(text string, declared, tests map[string]bool) string {
 	return kind
 }
 
-// judge buckets one paragraph and returns the evidence for a restated one. The
+// judge buckets one paragraph and returns the evidence that decided it. The
 // reason is returned beside the kind rather than recomputed, so the report and
 // the prune read one decision.
+//
+// The order is the meaning, and each step is decided by evidence the tool
+// already holds. A test that exists is a reader of the paragraph, so it decides
+// first: when a paragraph names a test and a name code declares, the reader
+// wins, because deleting text a check reads breaks the build and removing a
+// duplicate does not. Then a fact code declares is a copy, a paragraph of paths
+// is a pointer, and what is left is a claim.
 func judge(text string, declared, tests map[string]bool) (string, string) {
 	names := 0
 	known := 0
@@ -308,6 +326,8 @@ func judge(text string, declared, tests map[string]bool) (string, string) {
 	prose := 0
 
 	var evidence []string
+
+	var referenced []string
 
 	for _, fact := range backticked.FindAllStringSubmatch(text, -1) {
 		value := strings.TrimSuffix(fact[1], "()")
@@ -329,24 +349,47 @@ func judge(text string, declared, tests map[string]bool) (string, string) {
 		}
 	}
 
+	// A test name is read wherever it is written, in backticks or in prose: a
+	// name a reader can find is a name a check reads.
 	for _, match := range testName.FindAllString(text, -1) {
-		if tests[match] {
-			return restated, "the test " + match + " exists"
+		if tests[match] && !contains(referenced, match) {
+			referenced = append(referenced, match)
 		}
 	}
 
-	// A paragraph whose facts are all names code declares is a comment code
-	// already carries. A paragraph with no identifier at all is a judgment
-	// call, which is the text that has to earn its context window.
-	if names == 0 && paths > 0 && prose == 0 {
-		return pointer, ""
+	// A paragraph that names a test is a contract. The guards list is the list
+	// two tests read as their own input, so calling a guard bullet a copy of a
+	// fact points a prune at the source of the thing it is checking: deleting it
+	// breaks the build instead of removing a duplicate. It is decided before the
+	// copy rule because a guard bullet can name both, a test and a setting code
+	// declares, and the test is the half that makes the paragraph load-bearing.
+	if len(referenced) > 0 {
+		return contract, existPhrase(referenced)
 	}
 
+	// A paragraph whose facts are all names code declares is a comment code
+	// already carries.
 	if known > 0 && known == names && names > 0 {
 		return restated, "code declares `" + strings.Join(evidence, "`, `") + "`"
 	}
 
+	// A paragraph with no identifier at all is a judgment call, which is the
+	// text that has to earn its context window.
+	if names == 0 && paths > 0 && prose == 0 {
+		return pointer, ""
+	}
+
 	return claim, ""
+}
+
+// existPhrase names the tests a contract paragraph refers to, as the evidence
+// beside the bucket.
+func existPhrase(named []string) string {
+	if len(named) == 1 {
+		return "the test " + named[0] + " exists"
+	}
+
+	return "the tests " + strings.Join(named, ", ") + " exist"
 }
 
 // contains reports whether a list holds a value, in the order it was added.
@@ -455,21 +498,21 @@ func walk(root string, visit func(path, source string)) {
 }
 
 // render prints the scorecard: the size of each file, and what its paragraphs
-// restate, point at, or claim.
+// restate, are checked by, point at, or claim.
 func render(docs []*doc, totalBytes, unchecked int) string {
 	var out strings.Builder
 
 	fmt.Fprintf(&out, "# The agent text, measured\n\n")
 	fmt.Fprintf(&out, "Generated by `go run ./scripts/docsaudit`. Do not edit by hand: the numbers are the point.\n\n")
-	fmt.Fprintf(&out, "Text has two destinations. A paragraph whose facts code, a test or another file already holds is a second copy, and the fix is to delete it. A paragraph no check can hold is a claim: it has to earn its context window. This file counts both, so a prune is a diff in these numbers.\n\n")
-	fmt.Fprintf(&out, "| File | Bytes | Paragraphs | Restated | Pointer | Claim |\n")
-	fmt.Fprintf(&out, "| --- | ---: | ---: | ---: | ---: | ---: |\n")
+	fmt.Fprintf(&out, "Text has two destinations. A paragraph whose facts code or another file already holds is a second copy, and the fix is to delete it. A paragraph no check can hold is a claim: it has to earn its context window. A contract is neither: a check reads it as its own input, or it names the test that holds its fact, so it is checked, load-bearing, and never a prune target. This file counts each, so a prune is a diff in these numbers.\n\n")
+	fmt.Fprintf(&out, "| File | Bytes | Paragraphs | Restated | Contract | Pointer | Claim |\n")
+	fmt.Fprintf(&out, "| --- | ---: | ---: | ---: | ---: | ---: | ---: |\n")
 
 	for _, d := range docs {
 		counts := bucketCounts(d)
 
-		fmt.Fprintf(&out, "| `%s` | %d | %d | %d | %d | %d |\n",
-			d.Path, d.Bytes, len(d.Paragraphs), counts[restated], counts[pointer], counts[claim])
+		fmt.Fprintf(&out, "| `%s` | %d | %d | %d | %d | %d | %d |\n",
+			d.Path, d.Bytes, len(d.Paragraphs), counts[restated], counts[contract], counts[pointer], counts[claim])
 	}
 
 	fmt.Fprintf(&out, "\n**%d bytes of agent-facing text, %d of them a claim no check holds (%d%%).**\n",
@@ -541,7 +584,7 @@ func renderVerdict(out *strings.Builder, docs []*doc, totalBytes, unchecked int)
 	}
 
 	if over := (Report{Bytes: totalBytes, Unchecked: unchecked}).Overshoots(); len(over) > 0 {
-		fmt.Fprintf(out, "A fix is needed. %d of %d paragraphs restate code or a test, which is the prune's input.\n\n", restatedTotal, totalParagraphs(docs))
+		fmt.Fprintf(out, "A fix is needed. %d of %d paragraphs restate code, which is the prune's input.\n\n", restatedTotal, totalParagraphs(docs))
 
 		for _, line := range over {
 			fmt.Fprintf(out, "- %s\n", line)
@@ -550,8 +593,20 @@ func renderVerdict(out *strings.Builder, docs []*doc, totalBytes, unchecked int)
 		return
 	}
 
-	fmt.Fprintf(out, "Inside the ceiling, so no file has to change today. %d of %d paragraphs restate code or a test, and %d%% of the bytes are a claim no check holds. Both numbers are the prune's input: the rest is decided by whether a claim earns its context window, not by this file.\n",
-		restatedTotal, totalParagraphs(docs), percent(unchecked, totalBytes))
+	fmt.Fprintf(out, "Inside the ceiling, so no file has to change today. %d of %d paragraphs restate code, which is the prune's list, %d are a contract a check reads or holds, and %d%% of the bytes are a claim no check holds. A contract is not a prune target, and a claim is decided by whether it earns its context window, not by this file.\n",
+		restatedTotal, totalParagraphs(docs), contractTotal(docs), percent(unchecked, totalBytes))
+}
+
+// contractTotal counts the paragraphs of every audited file that a check
+// reads, which is the size of what a prune must leave alone.
+func contractTotal(docs []*doc) int {
+	total := 0
+
+	for _, d := range docs {
+		total += bucketCounts(d)[contract]
+	}
+
+	return total
 }
 
 // totalParagraphs counts the paragraphs of every audited file.

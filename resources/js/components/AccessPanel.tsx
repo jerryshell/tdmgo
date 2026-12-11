@@ -135,6 +135,31 @@ export default function AccessPanel() {
         }
     };
 
+    const regenerate = async (token: AccessToken) => {
+        const sure = await confirm({
+            title: t('access.regenerateConfirm', { name: token.name }),
+            description: t('access.sectionHint'),
+            confirmLabel: t('access.regenerate'),
+            cancelLabel: t('common.cancel'),
+        });
+
+        if (!sure) {
+            return;
+        }
+
+        try {
+            await api.regenerateToken(token.id);
+            // The list is read again, so the row holds the text the server just
+            // stored, and the row opens on it: the new text is what a person
+            // came for.
+            await load();
+            setRevealed(token.id);
+            toast.success(t('access.regenerated'));
+        } catch (problem) {
+            setFailure(problem instanceof Error && problem.message !== '' ? problem.message : t('games.saveFailed'));
+        }
+    };
+
     return (
         <div>
             {/* The state is said once, and only when it is worth saying. A
@@ -316,6 +341,12 @@ export default function AccessPanel() {
                                         setRenaming(token);
                                         setRenameValue(token.name);
                                     }}
+                                />
+                                <ActionButton
+                                    className="px-2.5 py-1.5 text-xs whitespace-nowrap"
+                                    icon="refresh"
+                                    label={t('access.regenerate')}
+                                    onClick={() => regenerate(token)}
                                 />
                                 <ActionButton
                                     className="px-2.5 py-1.5 text-xs whitespace-nowrap"

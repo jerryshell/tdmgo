@@ -81,6 +81,41 @@ func StoreToken(r *web.Request) *web.Response {
 	return res
 }
 
+// RegenerateToken replaces a token's text and keeps its row. It is what a person
+// wants when a copy of the text went somewhere they no longer trust: the label,
+// the role and the creation date stay, and the old text stops working at once.
+func RegenerateToken(r *web.Request) *web.Response {
+	token, err := model.FromRoute[models.AccessToken](r, "token")
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	plain, err := access.Rotate(r, token.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if log := access.Logger(r); log != nil {
+		log.Info("access token %d regenerated", token.ID)
+	}
+
+	fresh, err := model.Find[models.AccessToken](r, token.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	res := web.JSON(map[string]any{"token": fresh, "text": plain})
+
+	// The browser that replaced the text of the token it is signed in with
+	// would sign itself out: its cookie holds the digest the write just
+	// replaced.
+	if access.IdentityOf(r).TokenID == token.ID {
+		res = res.WithCookie(access.SessionCookie(r, access.Hash(plain)))
+	}
+
+	return res
+}
+
 // UpdateToken renames a token. The text and the role stay as they are: a name is
 // a label for the person reading the list.
 func UpdateToken(r *web.Request) *web.Response {

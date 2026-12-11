@@ -14,6 +14,7 @@ import (
 func API(route *routing.Router, cfg *config.Config) {
 	route.Get("/tokens", api.Tokens)
 	route.Post("/tokens", api.StoreToken)
+	route.Post("/tokens/{token}/regenerate", api.RegenerateToken)
 	route.Put("/tokens/{token}", api.UpdateToken)
 	route.Delete("/tokens/{token}", api.DestroyToken)
 

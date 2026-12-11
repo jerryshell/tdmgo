@@ -189,7 +189,7 @@ Each rule in "How the miner works" has a test. This list maps a rule to the test
 - Rule 6b, the tracked channel cap fills the pool exactly: `TestAFullChannelSetFitsTheTopicBudget`, `TestShardCountMatchesTheTopicBudget`.
 - Rule 6b, a stream-up event waits for the real stream check: `TestAStreamUpEventConfirmsTheStreamBeforeItCounts`.
 - Rule 6b, the available drops check filters the scan: `TestTheAvailableDropsCheckFiltersChannels`.
-- Rule 6b, a directory channel is not judged by the available drops answers, and a campaign left with no channel warns: `TestADirectoryChannelIsNotJudgedByTheAnswers`, `TestTheDirectoryAsksForEveryChannelTheSiteShows`, `TestACampaignWithNoChannelIsNamedInAWarning`.
+- Rule 6b, a directory channel is not judged by the answers, and a stranded campaign warns: `TestADirectoryChannelIsNotJudgedByTheAnswers`, `TestACampaignWithNoChannelIsNamedInAWarning`.
 - Rule 6b, one game directory answers all of its campaigns in a scan: `TestAScanAsksEachGameDirectoryOnce`.
 - Rule 6b, one channel's available drops answer all of its campaigns in a scan: `TestTheAvailableDropsCheckAsksEachChannelOnce`.
 - Rule 6b, a scan walks only the campaigns that can progress within the hour, and the ranking is not narrowed: `TestTheScanSkipsWhatCannotStartWithinTheHour`, `TestTheScanScopeLeavesTheRankingAlone`.
@@ -249,7 +249,7 @@ Each rule in "How the miner works" has a test. This list maps a rule to the test
 - Rule 10, the first token is admin and signs its creator in: `TestTheFirstTokenIsAdminAndSignsIn`, `TestTwoTokensCreatedAtOnceMakeOneFirst`.
 - Rule 10, a guest reads and cannot write: `TestAGuestReadsAndCannotWrite`.
 - Rule 10, a refusal answers 401 and logs a line fail2ban can read: `TestARejectedTokenIsRefusedAndLogged`.
-- Rule 10, a token can be renamed without disturbing its text: `TestATokenCanBeRenamed`.
+- Rule 10, a token's name and text are its own; renaming keeps the text and regenerating replaces it: `TestATokenCanBeRenamed`, `TestATokenCanBeRegenerated`.
 - Rule 10, deleting every token opens the miner again without a restart, and the reset command says how many it deleted: `TestTheResetCommandOpensTheMinerAgain`.
 - The process log keeps warnings and errors until the level asks for more, and a value it cannot read falls back to them and says so once: `TestTheLogSinkKeepsItsLevelThreshold`, `TestAnUnreadableLogLevelSaysSoOnce`.
 - Logging, an account's line in the process log names its account: `TestTheAccountLogSinkNamesTheAccount`.

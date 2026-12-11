@@ -60,6 +60,42 @@ func Issue(ctx context.Context, name, role string) (models.AccessToken, string, 
 	return token, plain, nil
 }
 
+// Rotate replaces a token's text and keeps its row: the ID, the name, the role
+// and the creation date stay, so the person who hands a token out does not
+// have to mint a new one and name it again.
+//
+// The digest and the sealed text are written by one statement, so the old text
+// stops working at the same moment the new one starts. The lock is the one
+// IssueFirst takes, so the first-token decision is never read between the mint
+// and the write.
+func Rotate(ctx context.Context, id int64) (string, error) {
+	issueMu.Lock()
+	defer issueMu.Unlock()
+
+	token, err := model.Find[models.AccessToken](ctx, id)
+	if err != nil {
+		return "", err
+	}
+
+	plain, hash, err := Mint(token.Role)
+	if err != nil {
+		return "", err
+	}
+
+	sealed, err := crypt.EncryptString(ctx, plain)
+	if err != nil {
+		return "", fmt.Errorf("seal token: %w", err)
+	}
+
+	if _, err := db.Exec(ctx,
+		"update access_tokens set token_hash = ?, token_text = ?, updated_at = ? where id = ?",
+		hash, sealed, time.Now().UTC(), id); err != nil {
+		return "", fmt.Errorf("rotate token: %w", err)
+	}
+
+	return plain, nil
+}
+
 // Seal stores the token text encrypted with the application key.
 func Seal(ctx context.Context, id int64, plain string) error {
 	sealed, err := crypt.EncryptString(ctx, plain)

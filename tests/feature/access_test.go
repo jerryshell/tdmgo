@@ -67,6 +67,7 @@ func TestAGuestReadsAndCannotWrite(t *testing.T) {
 	guest.GetJSON("/api/status").AssertOK()
 	guest.PostJSON("/api/miner/pause", map[string]any{}).AssertForbidden()
 	guest.PostJSON("/api/accounts", map[string]string{"name": "blocked"}).AssertForbidden()
+	guest.PostJSON("/api/tokens/1/regenerate", map[string]any{}).AssertForbidden()
 
 	// Settings are a write too, which is why the interface keeps its controls
 	// A token's text is a credential: the list is what an admin reads it from,
@@ -408,6 +409,90 @@ func TestTwoTokensCreatedAtOnceMakeOneFirst(t *testing.T) {
 			}
 		}
 	}
+}
+
+// TestATokenCanBeRegenerated checks what regenerating a token is for: a copy of
+// the text went somewhere it should not work any more, and the row a person
+// named keeps its name, its role and its ID.
+func TestATokenCanBeRegenerated(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+
+	token, plain, err := access.Issue(ctx, "phone", models.RoleGuest)
+	if err != nil {
+		t.Fatalf("Issue() error = %v", err)
+	}
+
+	_, adminPlain, err := access.Issue(ctx, "laptop", models.RoleAdmin)
+	if err != nil {
+		t.Fatalf("Issue() error = %v", err)
+	}
+
+	client.WithToken(plain).GetJSON("/api/status").AssertOK()
+
+	path := "/api/tokens/" + strconv.FormatInt(token.ID, 10) + "/regenerate"
+	body := client.WithToken(adminPlain).PostJSON(path, map[string]any{}).AssertOK().JSON[map[string]any]()
+
+	fresh, _ := body["text"].(string)
+	if fresh == "" || fresh == plain {
+		t.Fatalf("text = %q, want a new one", fresh)
+	}
+
+	if !strings.HasPrefix(fresh, "tdmgo_guest_") {
+		t.Fatalf("text = %q, want the role the row already had", fresh)
+	}
+
+	row, _ := body["token"].(map[string]any)
+	if row["name"] != "phone" || row["role"] != models.RoleGuest {
+		t.Fatalf("token = %v, want the name and role it had", row)
+	}
+
+	if id, _ := row["id"].(float64); int64(id) != token.ID {
+		t.Fatalf("token id = %v, want %d", row["id"], token.ID)
+	}
+
+	// The old text is a dead credential from the moment the write lands.
+	client.WithToken(plain).GetJSON("/api/status").AssertUnauthorized()
+	client.WithToken(fresh).GetJSON("/api/status").AssertOK()
+
+	// One row, the same one: a rotation replaces a text, it does not mint a
+	// token beside the old one.
+	stored, err := access.List(ctx)
+	if err != nil {
+		t.Fatalf("List() error = %v", err)
+	}
+
+	if len(stored) != 2 {
+		t.Fatalf("List() holds %d tokens, want 2", len(stored))
+	}
+
+	for _, kept := range stored {
+		if kept.ID == token.ID && (kept.Name != "phone" || kept.Role != models.RoleGuest) {
+			t.Fatalf("the row came back as %q with role %s", kept.Name, kept.Role)
+		}
+	}
+}
+
+// TestRotatingYourOwnTokenKeepsYouSignedIn checks the browser that replaced the
+// text of the token it is signed in with. Its cookie holds the digest the write
+// replaced, so without the new one the next click would land on the sign-in
+// page.
+func TestRotatingYourOwnTokenKeepsYouSignedIn(t *testing.T) {
+	client := tests.New(t)
+
+	// The first token signs its creator in, so this browser holds the cookie of
+	// the token it is about to replace.
+	created := client.WithIP("127.0.0.1").
+		PostJSON("/api/tokens", map[string]string{"name": "laptop", "role": models.RoleAdmin})
+	created.AssertCreated()
+
+	row, _ := created.JSON[map[string]any]()["token"].(map[string]any)
+	id, _ := row["id"].(float64)
+
+	client.PostJSON("/api/tokens/"+strconv.FormatInt(int64(id), 10)+"/regenerate", map[string]any{}).AssertOK()
+
+	client.GetJSON("/api/status").AssertOK()
+	client.GetJSON("/api/tokens").AssertOK().AssertJSONCount("tokens", 1)
 }
 
 // accessTokens returns the stored token IDs, so a round starts from an open

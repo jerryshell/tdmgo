@@ -236,6 +236,13 @@ export const api = {
         }),
     renameToken: (id: number, name: string) =>
         request<AccessToken>(`/api/tokens/${id}`, { method: 'PUT', body: JSON.stringify({ name }) }),
+    // The row keeps its ID, name and role; only the text is replaced, so a
+    // copy that went somewhere else stops working.
+    regenerateToken: (id: number) =>
+        request<{ token: AccessToken; text: string }>(`/api/tokens/${id}/regenerate`, {
+            method: 'POST',
+            body: JSON.stringify({}),
+        }),
     revokeToken: (id: number) => request<{ ok: boolean }>(`/api/tokens/${id}`, { method: 'DELETE' }),
     status: () => request<Status>('/api/status'),
     accounts: () => request<{ accounts: AccountSummary[] }>('/api/accounts'),

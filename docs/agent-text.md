@@ -7,7 +7,7 @@ Text has two destinations. A paragraph whose facts code or another file already 
 | File | Bytes | Paragraphs | Restated | Contract | Pointer | Claim |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | `AGENTS.md` | 39130 | 240 | 5 | 103 | 29 | 103 |
-| `README.md` | 14290 | 132 | 1 | 0 | 36 | 95 |
+| `README.md` | 14274 | 132 | 1 | 0 | 36 | 95 |
 | `.agents/skills/writing-laravel-go-apps/SKILL.md` | 2653 | 26 | 0 | 0 | 11 | 15 |
 | `.agents/skills/testing-laravel-go-apps/SKILL.md` | 2603 | 18 | 0 | 0 | 0 | 18 |
 | `.agents/skills/database-and-models/SKILL.md` | 2389 | 15 | 0 | 0 | 1 | 14 |
@@ -17,7 +17,7 @@ Text has two destinations. A paragraph whose facts code or another file already 
 | `.agents/skills/upgrading-laravel-go/SKILL.md` | 1927 | 12 | 0 | 0 | 5 | 7 |
 | `.agents/skills/auth-and-authorization/SKILL.md` | 1736 | 8 | 0 | 0 | 0 | 8 |
 
-**70849 bytes of agent-facing text, 40815 of them a claim no check holds (57%).**
+**70833 bytes of agent-facing text, 40812 of them a claim no check holds (57%).**
 
 ## What to fix
 
@@ -49,15 +49,14 @@ A section is a heading and the paragraphs under it. The number is what a prune o
 | `README.md` | Access | 1103 |
 | `README.md` | Upgrade | 907 |
 | `README.md` | Configuration | 809 |
+| `README.md` | Hand it to an AI agent | 745 |
 | `README.md` | Compared with the Python miner | 720 |
 | `README.md` | fail2ban | 714 |
-| `README.md` | Hand it to an AI agent | 652 |
 | `README.md` | Reach it from another machine | 637 |
 | `README.md` | TDM Go | 584 |
 | `README.md` | What it does | 467 |
+| `README.md` | Develop it | 459 |
 | `README.md` | Lost the token text | 373 |
-| `README.md` | Develop it | 285 |
-| `README.md` | Releases | 270 |
 | `README.md` | Settings | 213 |
 | `README.md` | API | 200 |
 | `README.md` | Troubleshooting | 175 |

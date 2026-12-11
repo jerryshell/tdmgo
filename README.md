@@ -10,22 +10,25 @@ A rewrite of [DevilXD/TwitchDropsMiner](https://github.com/DevilXD/TwitchDropsMi
 
 ## Hand it to an AI agent
 
-Copy this into your assistant, with the machine and the repository in reach:
+Copy this into your assistant:
 
 ```text
-Install or upgrade TDM Go on this machine.
+Download, install or upgrade TDM Go on this machine.
 
-README.md is the source: "Run it" is a first install, "Upgrade" is a new version,
-"Access" and "Data" name what must not leave the machine. Follow them as written.
+Download: https://github.com/jerryshell/tdmgo/releases/latest
+Source: https://github.com/jerryshell/tdmgo
 
-Rules for you:
+Read that README.md first: "Run it" covers the download, the archive for this
+platform, the first start and reaching the page; "Upgrade" covers a new version;
+"Access" and "Data" name what must not leave the machine. Follow it as written.
+
+Rules:
 - Stop the running miner before you replace its binary. Never start a second copy:
   two processes share one database.
-- Back up storage/ first, and keep .env and storage/ in place.
-- Do not print a token, and do not paste one into this chat.
+- Back up storage/ first; keep .env and storage/ in place.
+- Never print a token or paste one into this chat.
 
-Report the version now running, the address it answers on, and what you changed,
-backed up or left alone.
+Report the version running, the address it answers on, and what you changed.
 ```
 
 ## What it does
@@ -282,10 +285,6 @@ Before a commit, in this order:
 | `npm run screenshots` | Rebuilds `docs/` for a change the screenshots show |
 
 `make build`, `make migrate` and `make run` wrap the common steps.
-
-## Releases
-
-A tag is a release. Pushing `v1.2.3` builds five binaries and attaches them to a GitHub Release.
 
 Miner rules, architecture and invariants live in [AGENTS.md](https://github.com/jerryshell/tdmgo/blob/main/AGENTS.md).
 

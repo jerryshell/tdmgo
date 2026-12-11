@@ -173,8 +173,13 @@ async function settleImages(client) {
         ]);
 
         // Decoding finishes after loading, and a frame taken in between shows a
-        // blank rectangle where the image is.
-        await Promise.all([...document.images].map((img) => img.decode?.().catch(() => {})));
+        // blank rectangle where the image is. A cover below the frame is lazy,
+        // never asked for, and its decode never settles, so this wait is bounded
+        // as well: a long list would otherwise hold the capture open forever.
+        await Promise.race([
+            Promise.all([...document.images].map((img) => img.decode?.().catch(() => {}))),
+            new Promise((done) => setTimeout(done, 8000)),
+        ]);
 
         return JSON.stringify({ total: document.images.length, broken: [...document.images].filter((img) => img.complete && img.naturalWidth === 0).length });
     })()`;

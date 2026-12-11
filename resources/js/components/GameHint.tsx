@@ -39,7 +39,7 @@ export default function GameHint({
                 href={twitchGameURL(slug)}
                 target="_blank"
                 rel="noreferrer"
-                title={t('dashboard.openGame', { name })}
+                title={t('common.openGame', { name })}
                 className={`${className} underline-offset-2 hover:text-ink hover:underline`}
             >
                 {name}

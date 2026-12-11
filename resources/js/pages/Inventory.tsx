@@ -18,6 +18,7 @@ import {
 } from '../components/ui';
 import { useT } from '../i18n';
 import { api, type CampaignView } from '../lib/api';
+import { twitchGameURL } from '../lib/twitch';
 
 interface Props {
     campaigns: CampaignView[];
@@ -147,6 +148,10 @@ function CampaignCard({ campaign }: { campaign: CampaignView }) {
     // so the server sends names and no channel objects.
     const allowed = campaign.allowed_channels ?? [];
 
+    // Twitch's own game page lists the same campaigns. A game without a slug has
+    // no page to open, so its name stays text that goes nowhere.
+    const gameSlug = campaign.game?.slug ?? '';
+
     return (
         <Card className="flex h-full flex-col">
             <div className={`flex flex-1 flex-col ${cardBody}`}>
@@ -178,7 +183,21 @@ function CampaignCard({ campaign }: { campaign: CampaignView }) {
                                 )}
                             </Badge>
                         </div>
-                        <p className={`mt-0.5 truncate ${bodyText} text-ink-soft`}>{campaign.game?.name}</p>
+                        <p className={`mt-0.5 truncate ${bodyText} text-ink-soft`}>
+                            {gameSlug !== '' ? (
+                                <a
+                                    href={twitchGameURL(gameSlug)}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    title={t('common.openGame', { name: campaign.game?.name ?? '' })}
+                                    className="underline-offset-2 hover:text-ink hover:underline"
+                                >
+                                    {campaign.game?.name}
+                                </a>
+                            ) : (
+                                campaign.game?.name
+                            )}
+                        </p>
 
                         <div className="mt-1.5 flex flex-wrap gap-1">
                             {campaign.excluded ? <Badge tone="danger">{t('inventory.filterExcluded')}</Badge> : null}

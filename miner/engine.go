@@ -1121,7 +1121,7 @@ func (e *Engine) logUnwatchableCampaigns(scanned []Campaign, candidates []campai
 			reason = "the available drops check removed them"
 		}
 
-		e.log.Warn("no channel to watch %s (%s): %d channel(s) found, %s; the drop cannot progress",
+		e.log.Warn("no channel to watch %s (%s); %d channel(s) found, %s; the drop cannot progress",
 			campaign.Name, campaign.Game.Name, len(entry.channels), reason)
 	}
 }

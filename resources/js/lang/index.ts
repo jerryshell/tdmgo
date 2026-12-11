@@ -252,7 +252,7 @@ export const en = {
         'Works on the campaign that ends first, however many minutes it still needs. Good for a campaign that is about to expire.',
     'settings.modeLowAvailability': 'Tightest schedule',
     'settings.modeLowAvailabilityHint':
-        'Works on the campaign where the time left is shortest against the minutes still needed. The tighter the schedule, the earlier it ranks. Good for claiming as many drops as possible.',
+        'Works on the campaign whose tightest drop has the least time left for the minutes it needs. Each drop is measured against its own deadline, and the tighter the schedule, the earlier it ranks. Good for claiming as many drops as possible.',
     'settings.sectionRanking': 'Ranking',
     'settings.priorityOnly': 'Only priority games',
     'settings.priorityOnlyHint':
@@ -267,9 +267,9 @@ export const en = {
         'Twitch traffic leaves through this proxy. Leave it empty to use the proxy in the environment. Applies after you reload the Twitch session.',
     'settings.badgesEmotes': 'Mine badge and emote campaigns',
     'settings.badgesHint': 'Those rewards are not tied to a linked game account, so they are skipped by default.',
-    'settings.availableDrops': 'Check each channel for available drops',
+    'settings.availableDrops': 'Check a channel for available drops',
     'settings.availableDropsHint':
-        'Asks Twitch which campaigns a channel can earn before watching it. It costs one more request per candidate channel.',
+        'Asks Twitch which campaigns a channel can earn before watching it. It asks only about the channels a campaign names, a batch at a time. A channel a drops-filtered game directory returned is trusted.',
     'settings.availableDropsWarning':
         'This check can leave a campaign with no channel at all. Twitch does not name every channel that can earn a campaign, and a channel it leaves out is never watched. The log names the campaigns it left out. Turn the check off when a drop stops progressing.',
     'settings.signedInAs': 'Signed in as {login}',
@@ -532,7 +532,7 @@ export const zhCN: Dictionary = {
     'settings.modeEndingSoonestHint': '优先挂机结束最早的活动，不管它还需要多少分钟。适合先处理快到期的活动。',
     'settings.modeLowAvailability': '时间最紧',
     'settings.modeLowAvailabilityHint':
-        '优先挂机时间最紧的活动：剩下的时间越短、还需要的分钟越多，排得越前。适合尽量多领。',
+        '优先挂机时间最紧的活动：每个掉宝都按自己的截止时间与还需要的分钟比较，最紧的那个决定排名，越紧排得越前。适合尽量多领。',
     'settings.sectionRanking': '排序方式',
     'settings.priorityOnly': '只挂机优先列表',
     'settings.priorityOnlyHint':
@@ -545,8 +545,9 @@ export const zhCN: Dictionary = {
     'settings.proxyHint': 'Twitch 流量经由这个代理发出。留空则使用环境变量里的代理。重新加载 Twitch 会话后生效。',
     'settings.badgesEmotes': '挂机徽章与表情活动',
     'settings.badgesHint': '这些奖励不依赖已关联的游戏账号，默认跳过。',
-    'settings.availableDrops': '逐频道校验可用掉宝',
-    'settings.availableDropsHint': '观看前先向 Twitch 确认该频道能挂机哪些活动。每个候选频道多一次请求。',
+    'settings.availableDrops': '校验频道可用掉宝',
+    'settings.availableDropsHint':
+        '观看前先向 Twitch 确认该频道能挂机哪些活动。只问活动自己列出的频道，分批发出；游戏目录已按掉宝过滤时，返回的频道直接信任。',
     'settings.availableDropsWarning':
         '这项校验可能让某个活动没有任何频道可挂。Twitch 不会把每个能挂机该活动的频道都列出来，没有列出的频道不会用于挂机。被排掉的活动会写进日志。掉宝不再增长时，关闭这项校验。',
     'settings.signedInAs': '已登录为 {login}',

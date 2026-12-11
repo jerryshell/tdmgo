@@ -57,7 +57,8 @@ type Mode = SettingsValue['priority_mode'];
 type ModeEntry = { value: Mode; label: MessageKey; hint: MessageKey };
 
 // The two ranking strategies. "Only priority" is a scope, not a ranking, so it
-// is asked as its own switch; the stored mode still encodes both answers.
+// is asked as its own switch and stored as its own field; the mode names a
+// strategy and nothing else.
 const modes: ModeEntry[] = [
     { value: 'ending_soonest', label: 'settings.modeEndingSoonest', hint: 'settings.modeEndingSoonestHint' },
     { value: 'low_availability', label: 'settings.modeLowAvailability', hint: 'settings.modeLowAvailabilityHint' },

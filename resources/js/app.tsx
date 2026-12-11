@@ -86,8 +86,9 @@ void createInertiaApp({
     progress: {
         // The bar takes a colour, not a class, so it reads the accent role from
         // the stylesheet. A hex typed here could not follow the reader's scheme:
-        // it kept the light accent in the dark one. The scheme switch is a
-        // reload away, and a bar that is one second late is not worth a listener.
+        // it kept the light accent in the dark one. The colour is read once, at
+        // the first load, so a scheme switched afterwards leaves the bar one load
+        // behind, and a bar one load late is not worth a listener.
         color: accentColour(),
     },
     setup({ el, App, props }) {

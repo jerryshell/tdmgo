@@ -64,7 +64,7 @@ The rule covers commit messages and commit authors as much as files. A commit th
 A screenshot sits in a public README, so it follows four rules. `npm run screenshots` enforces all four, and `scripts/screenshots.mjs` holds the numbers: the size budget, the colour count, the frame sizes and the list of pages.
 
 - The interface is in English.
-- The account is gone. The script reads the login and the user ID from `/api/status` and replaces them with `demo`, then refuses to write a frame in which either one survives. Real identifiers never enter the repository, not even in the capture script.
+- The account is gone. The script replaces the login, the user ID and the account's name from `/api/status` with placeholders, then refuses a frame in which any survives. Real identifiers never enter the repository, not even in the capture script.
 - The frame is one viewport, not the whole page, because the inventory runs to thousands of pixels.
 - The file is compressed for a README, not archived at full quality.
 

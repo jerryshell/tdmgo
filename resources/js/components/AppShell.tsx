@@ -54,8 +54,8 @@ function NavItem({
     return (
         <Link
             href={href}
-            // The label below xl is drawn, not written, so the name of the
-            // destination has to reach a screen reader on its own.
+            // The label is not written beside the mark below lg, so the name of
+            // the destination has to reach a screen reader on its own.
             aria-label={label}
             title={stacked ? undefined : label}
             aria-current={active ? 'page' : undefined}

@@ -318,9 +318,9 @@ const gqlBatchSize = 20
 // A channel Twitch refuses, or answers without an ID, is left out of the map
 // instead of failing the batch, so one broken channel cannot empty a scan. A
 // request that fails costs only the channels it carried: the batches beside it
-// still answer, and the failed request is returned as the error. The caller
-// reads a missing channel as one that pays out nothing and logs it, which the
-// engine does.
+// still answer, and the failed request is returned as the error. A channel
+// missing from the map is not read as one that pays out nothing: the caller
+// keeps it and names it in one warning line, which the engine does.
 func (c *Client) AvailableDropsMany(ctx context.Context, channelIDs []string) (map[string][]string, error) {
 	ids := uniqueIDs(channelIDs)
 	out := make(map[string][]string, len(ids))

@@ -45,10 +45,13 @@ const MIN_TEXT = 200;
 const COOKIE_NAME = 'tdmgo_access';
 const COOKIE_VALUE = createHash('sha256').update(TOKEN).digest('hex');
 
-// 1x frames of 128 colors. A README image has to stay small, and a flat
-// interface loses almost nothing at this setting.
+// 1x frames of 40 colors. A README image has to stay small, and a flat
+// interface loses almost nothing at this setting: the covers are a few dozen
+// pixels wide, so the palette is spent on the page, not on the photographs.
+// 64 colors put the inventory frame 4KB over the budget, and 40 brings it to
+// 52KB while 32 saves only one more.
 const SCALE = 2; // captured sharp, halved afterwards
-const COLORS = 64;
+const COLORS = 40;
 const MAX_BYTES = 60 * 1024;
 
 // A viewport, not a page: the inventory runs to thousands of pixels and the

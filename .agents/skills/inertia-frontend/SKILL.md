@@ -28,7 +28,7 @@ Keep a type that one page uses in that page's file. Keep a component that two pa
 Two consequences, because they fail the build rather than the review:
 
 - Every word comes from `resources/js/lang/index.ts`, in every language, in the same commit. A missing key fails TypeScript.
-- `npm run check` fails a page that writes a measurement `resources/js/components/ui.tsx` already declares, and `resources/js/consistency.test.ts` fails one that draws a row, a card, or an empty state by hand.
+- `npm test` runs `resources/js/consistency.test.ts`, which fails a page that writes one of the measurements `resources/js/components/ui.tsx` already declares. A row, a card, or an empty state drawn by hand is left to a review.
 
 ## Wiring a page
 

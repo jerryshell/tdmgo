@@ -11,7 +11,7 @@ description: Implements authentication, login flows, session/request guards, pol
 
 Access control is a token in the database, not a session. `AGENTS.md`, rule 10 under "How the miner works", is the only copy of that rule, and the code is in `internal/access/`: the cookie, the role split, the refusal lines, and the CSRF check in `internal/csrf`. Read the rule and the package before you change either. `handlers/gate/` serves the page a caller without a token lands on.
 
-A session exists for `models.User` only. `bootstrap/app.go` appends `auth.Session[models.User]{}` to the `web` middleware group, and the page reads its user through the middleware, not through a handler.
+A session exists for `models.User` only. `bootstrap/app.go` appends `auth.Session[models.User]{}` to the `web` middleware group. No page reads it, because access is the token.
 
 ## Rules that bite
 

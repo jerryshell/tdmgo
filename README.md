@@ -29,7 +29,7 @@ The memory row matters when you pick a small server: the miner is one Go process
 
 A tag is a release. Pushing `v1.2.3` builds five binaries and attaches them to a GitHub Release: Linux amd64, Linux arm64, macOS Intel, macOS on Apple silicon, and Windows amd64.
 
-Each archive holds the binary, the built interface in `public/`, `.env.example`, the README and the licence. Unpack it and start the binary. The first start creates what it needs.
+Each archive holds the binary, the built interface in `public/`, `.env.example`, the README and the licence. Unpack it and start the binary.
 
 ## What it does
 
@@ -101,7 +101,7 @@ Only warnings and errors reach the log file, and a heartbeat line stays in memor
 TDMGO_LOG_LEVEL=call pm2 restart tdmgo --update-env
 ```
 
-`error`, `warn`, `info` and `call` are the four levels, read in any letter case, and `call` is the whole stream: every request, every beat, every decision. The file then grows far faster than before, so install `pm2-logrotate` above.
+`call` is the whole stream: every request, every beat, every decision. The Configuration table lists every level. The file then grows far faster than before, so install `pm2-logrotate` above.
 
 ### Upgrade
 
@@ -196,7 +196,7 @@ The miner lets in anyone who can reach it until a token exists. That is fine on 
 
 The first token is always an admin token, and it signs in the browser that created it. From then on, every request needs a token, from any address.
 
-An open miner hands the admin role to whoever creates the first token, so create it yourself before the address is public. The log names the address that did, and revoking that token opens the miner again. Behind a proxy, add the proxy to `TRUSTED_PROXIES` so the log names your address, not the proxy's.
+Anyone who reaches an open miner can create that first token, so create it yourself before the address is public. The log names the address that did, and revoking that token opens the miner again. Behind a proxy, add the proxy to `TRUSTED_PROXIES` so the log names your address, not the proxy's.
 
 | Role | Can do |
 | --- | --- |
@@ -215,7 +215,7 @@ When no copy of a token's text is left, the way back in is on the machine itself
 ./tdmgo access:reset
 ```
 
-It deletes every token and prints how many. From that moment the miner is open to anyone who can reach it, and no restart is needed: the guard reads the token table on every request. Create a new token at once under Settings, then Access, and it becomes the admin token. The command is a door, not a lock, so keep it to people who may already run anything on the host.
+It deletes every token and prints how many. From that moment the miner is open to anyone who can reach it. Create a new token at once under Settings, then Access, and it becomes the admin token. The command is a door, not a lock, so keep it to people who may already run anything on the host.
 
 ### fail2ban
 
@@ -264,12 +264,11 @@ Every endpoint returns JSON under `/api`. Reads and miner actions accept `?accou
 
 ## Troubleshooting
 
-- `400 The host ... isn't trusted`: set `APP_URL` to the address you open.
-- Nothing answers from another machine: open the port in the firewall, and check that `SERVER_HOST` is not pinned to `127.0.0.1` in `.env`. The default answers every interface.
+- `400 The host ... isn't trusted`, or no answer from another machine: [Reach it from another machine](#reach-it-from-another-machine) holds the three causes and the fix for each.
 - `logged_out`: the token expired or was revoked. Sign in again.
 - `idle` with "no live channel found": no channel streams that game now. The miner retries on the next refresh.
 - `error`: Twitch is unreachable. The miner backs off and retries on its own.
-- `Syntax error: ")" unexpected` from the binary: the archive is for another architecture. Compare `uname -m` with the table above. Stop the wrong process with `pm2 delete tdmgo` before starting the right one, or pm2 keeps the old path.
+- `Syntax error: ")" unexpected` from the binary: the archive is for another architecture. Compare `uname -sm` with the table above. Stop the wrong process with `pm2 delete tdmgo` before starting the right one, or pm2 keeps the old path.
 - Otherwise: attach `/api/diagnostics` and the Logs page to a bug report.
 
 Miner rules, architecture and invariants live in [AGENTS.md](https://github.com/jerryshell/tdmgo/blob/main/AGENTS.md).

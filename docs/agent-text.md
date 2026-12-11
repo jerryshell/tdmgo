@@ -6,22 +6,22 @@ Text has two destinations. A paragraph whose facts code, a test or another file 
 
 | File | Bytes | Paragraphs | Restated | Pointer | Claim |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `AGENTS.md` | 40949 | 244 | 113 | 26 | 105 |
-| `README.md` | 14659 | 127 | 2 | 34 | 91 |
+| `AGENTS.md` | 40250 | 243 | 112 | 25 | 106 |
+| `README.md` | 14422 | 126 | 2 | 35 | 89 |
 | `.agents/skills/writing-laravel-go-apps/SKILL.md` | 2871 | 27 | 1 | 11 | 15 |
-| `.agents/skills/inertia-frontend/SKILL.md` | 2703 | 21 | 0 | 9 | 12 |
+| `.agents/skills/inertia-frontend/SKILL.md` | 2721 | 21 | 0 | 9 | 12 |
 | `.agents/skills/testing-laravel-go-apps/SKILL.md` | 2603 | 18 | 0 | 0 | 18 |
-| `.agents/skills/database-and-models/SKILL.md` | 2463 | 15 | 0 | 1 | 14 |
+| `.agents/skills/database-and-models/SKILL.md` | 2389 | 15 | 0 | 1 | 14 |
 | `.agents/skills/validation-and-input/SKILL.md` | 2009 | 13 | 0 | 1 | 12 |
 | `.agents/skills/queues-and-workflows/SKILL.md` | 1983 | 17 | 0 | 1 | 16 |
 | `.agents/skills/upgrading-laravel-go/SKILL.md` | 1927 | 12 | 0 | 5 | 7 |
-| `.agents/skills/auth-and-authorization/SKILL.md` | 1764 | 8 | 0 | 0 | 8 |
+| `.agents/skills/auth-and-authorization/SKILL.md` | 1736 | 8 | 0 | 0 | 8 |
 
-**73931 bytes of agent-facing text, 42791 of them a claim no check holds (57%).**
+**72911 bytes of agent-facing text, 41924 of them a claim no check holds (57%).**
 
 ## What to fix
 
-Inside the ceiling, so no file has to change today. 116 of 502 paragraphs restate code or a test, and 57% of the bytes are a claim no check holds. Both numbers are the prune's input: the rest is decided by whether a claim earns its context window, not by this file.
+Inside the ceiling, so no file has to change today. 115 of 500 paragraphs restate code or a test, and 57% of the bytes are a claim no check holds. Both numbers are the prune's input: the rest is decided by whether a claim earns its context window, not by this file.
 
 ## Where the claim bytes sit
 
@@ -29,34 +29,34 @@ A section is a heading and the paragraphs under it. The number is what a prune o
 
 | File | Section | Claim bytes |
 | --- | --- | ---: |
-| `AGENTS.md` | How the miner works | 4050 |
+| `AGENTS.md` | How the miner works | 3510 |
+| `AGENTS.md` | Layout | 1730 |
 | `AGENTS.md` | The iron law: one source of truth (SSOT) | 1687 |
 | `AGENTS.md` | External references | 1514 |
-| `AGENTS.md` | Layout | 1448 |
 | `AGENTS.md` | Conventions | 1411 |
 | `AGENTS.md` | What you start, you stop | 1158 |
-| `AGENTS.md` | Logging | 1065 |
 | `AGENTS.md` | Nothing about the person who runs it | 1013 |
 | `AGENTS.md` | One look for one thing | 984 |
+| `AGENTS.md` | Logging | 937 |
 | `AGENTS.md` | Finishing work | 915 |
-| `AGENTS.md` | Releasing | 793 |
+| `AGENTS.md` | Releasing | 806 |
 | `AGENTS.md` | Skills | 640 |
 | `AGENTS.md` | Commands | 511 |
 | `AGENTS.md` | Screenshots | 341 |
-| `AGENTS.md` | Secrets | 252 |
+| `AGENTS.md` | Secrets | 234 |
 | `AGENTS.md` | Contributor and agent guide | 153 |
 | `README.md` | Run it | 1707 |
-| `README.md` | Access | 1112 |
+| `README.md` | Access | 1103 |
 | `README.md` | Upgrade | 907 |
 | `README.md` | Configuration | 809 |
 | `README.md` | Compared with the Python miner | 720 |
 | `README.md` | fail2ban | 714 |
 | `README.md` | Reach it from another machine | 637 |
-| `README.md` | Troubleshooting | 599 |
 | `README.md` | TDM Go | 584 |
 | `README.md` | What it does | 459 |
-| `README.md` | Lost the token text | 449 |
-| `README.md` | Releases | 357 |
+| `README.md` | Lost the token text | 373 |
+| `README.md` | Troubleshooting | 349 |
+| `README.md` | Releases | 318 |
 | `README.md` | Develop it | 285 |
 | `README.md` | Settings | 213 |
 | `README.md` | API | 200 |
@@ -79,7 +79,7 @@ A section is a heading and the paragraphs under it. The number is what a prune o
 | `.agents/skills/testing-laravel-go-apps/SKILL.md` | What each endpoint covers | 370 |
 | `.agents/skills/testing-laravel-go-apps/SKILL.md` |  | 274 |
 | `.agents/skills/testing-laravel-go-apps/SKILL.md` | Database | 219 |
-| `.agents/skills/database-and-models/SKILL.md` | Migrations | 721 |
+| `.agents/skills/database-and-models/SKILL.md` | Migrations | 647 |
 | `.agents/skills/database-and-models/SKILL.md` | Models | 584 |
 | `.agents/skills/database-and-models/SKILL.md` |  | 292 |
 | `.agents/skills/database-and-models/SKILL.md` | Database, Models & Migrations | 286 |
@@ -101,7 +101,7 @@ A section is a heading and the paragraphs under it. The number is what a prune o
 | `.agents/skills/upgrading-laravel-go/SKILL.md` | 5. Report | 148 |
 | `.agents/skills/upgrading-laravel-go/SKILL.md` | 3. Apply the sections that changed | 129 |
 | `.agents/skills/upgrading-laravel-go/SKILL.md` | 1. Record the current version | 64 |
-| `.agents/skills/auth-and-authorization/SKILL.md` | What this repository does | 590 |
+| `.agents/skills/auth-and-authorization/SKILL.md` | What this repository does | 562 |
 | `.agents/skills/auth-and-authorization/SKILL.md` | Rules that bite | 520 |
 | `.agents/skills/auth-and-authorization/SKILL.md` |  | 295 |
 | `.agents/skills/auth-and-authorization/SKILL.md` | Authentication & Authorization | 263 |

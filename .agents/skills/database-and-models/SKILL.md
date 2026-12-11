@@ -19,7 +19,7 @@ description: Builds models, relationships, queries, migrations, schema changes, 
 
 - `go run . make:migration` writes the file and adds it to `migrations.All` in `database/migrations/migrations.go`. A migration written by hand must be added to that list, or it never runs.
 - The framework runs a migration inside a transaction, so pass `ctx` to every `schema.*`, `db.*`, and `model.*` call.
-- A migration is forward. There is no `down` function and no rollback command, so a schema change is a new file beside the old one, never an edit to it.
+- A migration is forward. There is no `down` function and no rollback command.
 - `AGENTS.md`, section "Releasing", states which file the migration history starts from.
 - A framework-managed table uses its own helper in the list: `cache.CreateTables`, `feature.CreateTable`, `queue.CreateTables`, `session.CreateTable`, `workflow.CreateTables`.
 

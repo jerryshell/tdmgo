@@ -24,7 +24,6 @@ The law, applied:
 - When a fact changes, change its source and delete every other copy in the same commit. A commit that leaves a stale copy is not finished.
 - A file that needs a fact from another source links to it. It does not repeat it.
 - In code, a value has one declaration. Pages and handlers import it. Two pages with their own copy of the same string is a bug.
-- In the interface, one measurement lives in `resources/js/components/ui.tsx`. A page imports the token and never writes the number again.
 - Generated text is a view of a source, not a copy of it. `./tdmgo llmstxt` prints the facts it reads at run time, and the prose of `README.md`, so it cannot drift from either.
 - Review rejects a duplicate fact, a stale copy, and a comment that restates the code.
 - Delete what is no longer true. An old rule kept "for history" is a trap. Git remembers it.
@@ -41,7 +40,7 @@ This file's first law applied to what a person sees: the same kind of thing look
 - Colour comes from the roles in `resources/css/app.css`, never from a palette value typed into a page. A role is one `light-dark(light, dark)` declaration, so it cannot have a value in one scheme and a hole in the other. `data-color-scheme` on `<html>` is the only mechanism, and the server writes it from the reader's cookie before the first byte.
 - Every word comes from `resources/js/lang/index.ts`, in both languages, in the same commit.
 
-`resources/js/consistency.test.ts` fails a page or shell component that writes a measurement a token already declares, and a size beside those tokens that a page restates. It holds the interface to this section as far as a file can: a row, a card, or an empty state drawn by hand is the rest, which a review and a screenshot catch. `npm run screenshots` after a change a screenshot shows.
+`resources/js/consistency.test.ts` fails a page or shell component that writes one of the measurements a token already declares. It holds the interface to this section as far as a file can. A row, a card, or an empty state drawn by hand is the rest, which a review and a screenshot catch. `npm run screenshots` after a change a screenshot shows.
 
 ## Nothing about the person who runs it
 
@@ -90,14 +89,14 @@ The script writes into `docs/`, the only home for screenshots, and `README.md` e
 - `internal/minerapp/tokens.go`: the `account_tokens` store: read, store, delete, and the facts the interface and diagnostics read.
 - `internal/minerapp/runtime.go`: one account's engine, log buffer, and mining loop.
 - `handlers/`: one package per page, plus `api/` for the JSON endpoints and `gate/` for the page a caller without a token lands on.
-- `commands/llmstxt.go` prints the project for an AI assistant. Its run time facts come from the config, and its API list comes from `routes/api.go`, so it cannot drift from either.
+- `commands/llmstxt.go` prints the project for an AI assistant, from the config, `README.md` and `routes/api.go`.
 - `routes/web.go` renders Inertia pages, and every one of them is named. `bootstrap/app.go` sends each name's path to the interface as the shared `links` prop, so a page path lives in the route file alone. `routes/api.go` serves `/api/*`, under the per-client rate limit declared in `bootstrap/app.go`; the log stream asks to be left out of it.
-- `resources/js/pages/`: Dashboard, Inventory, Games, Logs, Settings.
+- `resources/js/pages/`: one component per named web route.
 - `resources/js/lib/api.ts`: typed client for `/api/*`. Components use ui-sdk and Tailwind.
 - `resources/js/lib/links.ts`: the pages the chrome offers, by route name, read from the shared `links` prop. The header and the command palette both read it.
-- `resources/js/lang/index.ts`: the message catalog. `en` holds the keys and every other language is typed as `Record<MessageKey, string>`, so a missing or stale key fails the build. Add a language to `languages`, `languageNames` and the backend `miner.Settings` allowed set.
+- `resources/js/lang/index.ts`: the message catalog. `en` holds the keys and every other language is typed as `Record<MessageKey, string>`, so a missing or stale key fails the build. A new language goes in `languages` here, in `miner.KnownLanguage`, and in the `Language` rule in `handlers/api/validate.go`.
 - `resources/js/i18n.tsx`: the provider and the `useT()` hook.
-- `database/migrations/`: sessions, cache, jobs, and the two miner tables, `settings` and `claims`.
+- `database/migrations/`: the framework's tables, and the miner's `accounts`, `settings`, `claims`, `access_tokens` and `account_tokens`.
 - `tests/feature/`: HTTP tests through `tests.New(t)`. Without `DATABASE_URL` the suite uses the app's SQLite database.
 
 ## Commands
@@ -134,11 +133,11 @@ The rules below are behavior, so their source is code: a constant, the comment b
 4. **Mining is a playlist heartbeat.** A claim sends the payload again after `claimBeatDelay`, on a goroutine of its own and only while the same channel is still watched, because Twitch needs 4 to 20 seconds to move a channel to its next drop and only a new payload starts it. A beat goroutine covers the gap a refresh leaves, and every decision stays in the mining loop. The silent-beat streak survives a refresh that picks the same channel again, because a refresh runs between the beats and would otherwise keep the first silent beat forever.
 5. **A claim needs a `dropInstanceID`, once per drop.** Drops Twitch grants by itself appear as a claim-state flip and are recorded once, on the flip. An overrunning drop is given up on until the next refresh, so the miner does not wait for minutes that never arrive.
 6. **Claim events reach storage through `EngineOptions.OnClaim`, never through log text.**
-6a. **A websocket pool for live progress.** Twitch allows 50 topics per connection, so the pool grows one connection per 50, up to eight, and the account topics always live on the first connection. Liveness comes from a ping every 3 minutes with a 10 second pong timeout, never from a read deadline, because Twitch is silent while a drop is not progressing.
-6b. **A tracked channel set, rebuilt by each refresh.** The cap is the topic budget of the pool, the same 199 channels upstream reaches. A pick costs no request, and only a channel that is not being watched can trigger a switch: a viewer change on the watched channel is not news and would loop. A stream-up waits `onlineDelay` and a real stream check, because Twitch sends the event before the stream is live. The expensive calls are per game and per channel, not per campaign, so one directory and one channel's available drops answer every campaign in a scan, and those requests travel at once while the rate limiter still paces them. A channel left for silence comes back only when no other channel can earn: a channel that may still count beats no channel at all.
+6a. **A websocket pool for live progress.** The connection count and the topic layout are in `miner/websocket.go`. Liveness is a ping and a pong timeout, never a read deadline, because Twitch is silent while a drop is not progressing.
+6b. **A tracked channel set, rebuilt by each refresh.** The cap is the topic budget of the pool. A pick costs no request, and only a channel that is not being watched can trigger a switch: a viewer change on the watched channel is not news and would loop. A stream-up waits `onlineDelay` and a real stream check, because Twitch sends the event before the stream is live. The expensive calls are per game and per channel, not per campaign, so one directory and one channel's available drops answer every campaign in a scan, and those requests travel at once while the rate limiter still paces them. A channel left for silence comes back only when no other channel can earn: a channel that may still count beats no channel at all.
 7. **Two rate limits keep Twitch happy**: 5 requests per second for GraphQL and 20 per second for playlist traffic, declared in `miner/client.go`.
 8. **A failed step backs off** from 15 seconds to 5 minutes, and the wait ends early when the miner stops.
-9. **One Service, one engine per account.** Ending a session means revoking at Twitch: a token that outlives its row still works. Settings split by what they describe: the proxy, stream quality, refresh interval and language describe this machine, so they live in one shared bucket that no account row occupies and a save deletes the copy an older version left behind; ranking, priority list, excluded games, badge campaigns, available-drops check and device ID describe one Twitch account. The device ID is minted the first time an account asks for one, because one ID behind every account makes Twitch treat them as one device. Zero accounts is a valid state. N engines are N times the Twitch traffic from one IP: each engine keeps its own limiters, and there is no global limiter. A `DefaultAccountID` error other than not-found means the database is not ready, as on a fresh install before `migrate`.
+9. **One Service, one engine per account.** Ending a session means revoking at Twitch: a token that outlives its row still works. Settings sit in a shared bucket for this machine and a bucket per Twitch account, as `README.md` lists under Settings. The shared bucket occupies no account row, and a save deletes the copy an older version left behind. The device ID belongs to one account, and it is minted the first time that account asks for one. Zero accounts is a valid state. N engines are N times the Twitch traffic from one IP: each engine keeps its own limiters, and there is no global limiter. A `DefaultAccountID` error other than not-found means the database is not ready, as on a fresh install before `migrate`.
 10. **Access control is a token, not a session.** With no token stored the miner is open, which is the local default. The first token is forced to admin and its response carries the cookie, so the person who turns access on is not the first one locked out; anyone may create it, because the miner ships open and a first-run prompt is a wall, not a lock. A token's text is a credential, so the list is admin-only, the text is sealed with the application key so an admin can read it again, and the digest is what is checked. The guard reads the table on every request, so deleting every token opens the miner again without a restart. The cookie is exempt from `EncryptCookies` because the guard reads it before the web stack runs, and a write from another origin is refused by `internal/csrf` on top of `SameSite=Lax`. Every refusal writes one line shaped for fail2ban, and `internal/logsafe` flattens a request value so a caller cannot forge one.
 
 ## Pushing
@@ -160,7 +159,7 @@ A version number in `CHANGELOG.md` belongs to a tag that exists. A commit that d
 
 `.github/workflows/release.yml` holds the matrix and the archive layout, so this file does not repeat them. A release build stamps the tag into the binary: `GET /api/diagnostics` reports it, and a binary built from a checkout reports `(devel)`.
 
-The migration history is one file, `2026_12_07_000000_init`. A schema change is a new migration beside it, never an edit to it: installs already recorded it.
+The migration history starts at `2026_12_07_000000_init`. A schema change is a new migration beside the ones that ran, never an edit to one: installs already recorded it.
 
 ## Guards
 
@@ -240,7 +239,7 @@ Each rule in "How the miner works" has a test. This list maps a rule to the test
 - The html element names the scheme the reader picked, so the first frame is already dark: `TestTheDocumentNamesTheSchemeTheReaderPicked`.
 - Every file `README.md` links to ships in a release archive: `TestTheReleaseHoldsEveryFileTheReadmeLinks`, with the list in `deploy/archive.txt`.
 - A build writes the manifest the page asks for, so a rebuild is never left waiting for a restart: `TestTheBuildOnDiskIsTheBuildThePageAsksFor`.
-- `./tdmgo llmstxt` prints this install's facts, the README's words, and the live routes: `TestTheLLMsTxtCommandTeachesTheProject`.
+- `./tdmgo llmstxt` prints the project for an AI assistant: `TestTheLLMsTxtCommandTeachesTheProject`.
 - A version section in `CHANGELOG.md` names a tag that exists: `TestTheChangelogNamesOnlyReleasedVersions`.
 - Every rule under "How the miner works" is named by a bullet here, and `docs/agent-text.md` is what `go run ./scripts/docsaudit` prints today: `TestEveryRuleInTheMinerSectionHasAGuard`, `TestTheAgentTextReportIsTheTextOnDisk`, `TestEverySkillTheGuideNamesExists`, `TestTheAgentTextStaysInsideItsCeiling`.
 
@@ -270,7 +269,7 @@ Each rule in "How the miner works" has a test. This list maps a rule to the test
 
 ## Secrets
 
-A Twitch token is a credential, and so is the SQLite database that holds it. Never print a token, never paste one into an issue, and never add one to a test fixture. The file mode, the diagnostics endpoint, and the ignore list are facts of `README.md`.
+A Twitch token is a credential, and so is the SQLite database that holds it. Never print a token, never paste one into an issue, and never add one to a test fixture. The file mode and the diagnostics endpoint are facts of `README.md`.
 
 ## Logging
 
@@ -278,7 +277,7 @@ Every critical path logs one line, so a bug report can be reconstructed from the
 
 - Levels: `INFO` for state transitions and lifecycle events, `CALL` for per-beat details, `WARNING` for refused or degraded operations, `ERROR` for failures that need attention.
 - Account events log into the account's own stream. Cross-account events log into the system stream, account `0`, read with `GET /api/logs?account=0`. Those events are account CRUD, failed HTTP requests, and boot facts.
-- The process log keeps `WARNING` and `ERROR` until `TDMGO_LOG_LEVEL` asks for more, and every account's stream writes there too, each line starting `account=<id>`. The system stream writes no prefix, because the fail2ban filter matches its shape. A value the level cannot read falls back to `WARNING` and says so once, at boot.
+- The process log keeps `WARNING` and `ERROR` until `TDMGO_LOG_LEVEL` asks for more, and every account's stream writes there too, each line starting `account=<id>`. The system stream writes no prefix.
 - One line per event: what happened, to what, and the numbers. Those numbers are minutes and status. A refused paste explains itself without echoing the body. A token never reaches a log line.
 - A critical path that fails silently is a bug: validation refusals, token stores and deletes, sign-in outcomes, default promotion, backoff, reconnects, and failed HTTP requests all log.
 

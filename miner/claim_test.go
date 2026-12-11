@@ -61,7 +61,7 @@ func TestAClaimOnACampaignWithDropsLeftKeepsIt(t *testing.T) {
 		Name:            "Second drop",
 		StartsAt:        time.Now().Add(-time.Hour),
 		EndsAt:          time.Now().Add(time.Hour),
-		RequiredMinutes: 120,
+		RequiredMinutes: 30,
 	}
 	campaign.Drops = append(campaign.Drops, next)
 
@@ -93,7 +93,7 @@ func TestAManualSwitchAndTheMiningLoopDoNotRaceTheStreak(t *testing.T) {
 
 	engine := NewEngine(EngineOptions{})
 
-	campaign := testCampaign("campaign-1", "First", time.Hour, 60, 0)
+	campaign := testCampaign("campaign-1", "First", time.Hour, 30, 0)
 
 	engine.campaigns = []Campaign{campaign}
 	engine.ranked = []Campaign{campaign}

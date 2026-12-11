@@ -62,6 +62,10 @@ export interface Campaign {
     link_url: string;
     has_badge_or_emote: boolean;
     allow_channels: Channel[];
+    /** The server's answer to one question: do the minutes this campaign has
+     *  left still fit before the windows of its drops close? A page reads it and
+     *  never works it out again from the minutes and the deadline. */
+    finishable: boolean;
     drops: Drop[];
 }
 

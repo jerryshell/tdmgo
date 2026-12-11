@@ -186,22 +186,34 @@ func (c Campaign) ClaimedDrops() int {
 // already done costs nothing here, which is what makes a campaign whose only
 // drops are done answer zero.
 func (c Campaign) RemainingMinutes() int {
-	best := math.MaxInt
+	_, total, ok := c.cheapestDrop()
+	if !ok {
+		return 0
+	}
+
+	return total
+}
+
+// cheapestDrop returns the drop that costs the fewest minutes to earn, counting
+// the drops it waits behind, and that sum. It is the drop a campaign stands on,
+// so the numbers a page or a log line puts beside a campaign are this one's.
+func (c Campaign) cheapestDrop() (Drop, int, bool) {
+	var best Drop
+
+	bestTotal := math.MaxInt
+	found := false
+
 	for _, drop := range c.Drops {
 		if drop.Done() {
 			continue
 		}
 
-		if total := c.totalRemaining(drop); total < best {
-			best = total
+		if total := c.totalRemaining(drop); total < bestTotal {
+			best, bestTotal, found = drop, total, true
 		}
 	}
 
-	if best == math.MaxInt {
-		return 0
-	}
-
-	return best
+	return best, bestTotal, found
 }
 
 func (c Campaign) totalRemaining(drop Drop) int {
@@ -328,6 +340,53 @@ func (c Campaign) NextDrop(now time.Time) *Drop {
 	return &c.Drops[0]
 }
 
+// finishable reports whether the drop still fits inside its own window: the
+// minutes of its whole chain are not more than the minutes left before that
+// window closes, and every drop it waits behind passes the same test against its
+// own window, because Twitch closes each drop's window itself.
+func (c Campaign) finishable(now time.Time, drop Drop) bool {
+	if drop.Done() {
+		return true
+	}
+
+	if !now.Before(drop.EndsAt) {
+		return false
+	}
+
+	if time.Duration(c.totalRemaining(drop))*time.Minute > drop.EndsAt.Sub(now) {
+		return false
+	}
+
+	for _, id := range drop.PreconditionIDs {
+		if pre, ok := c.Drop(id); ok && !c.finishable(now, pre) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// Finishable reports whether the campaign can still pay out what it has left
+// before the windows of its drops close. A campaign with nothing left to earn is
+// finishable: there is nothing it can miss.
+func (c Campaign) Finishable(now time.Time) bool {
+	left := false
+
+	for _, drop := range c.Drops {
+		if drop.Done() {
+			continue
+		}
+
+		left = true
+
+		if c.finishable(now, drop) {
+			return true
+		}
+	}
+
+	return !left
+}
+
 // EarnableDrop returns the unclaimed drop with the fewest remaining minutes
 // that can still be earned at the given time.
 func (c Campaign) EarnableDrop(now time.Time) (Drop, bool) {
@@ -346,6 +405,14 @@ func (c Campaign) EarnableDrop(now time.Time) (Drop, bool) {
 		}
 
 		if now.Before(drop.StartsAt) || !now.Before(drop.EndsAt) {
+			continue
+		}
+
+		// A drop that cannot fit its chain before its window closes is never
+		// mined: the minutes would be spent and the reward would not arrive. Every
+		// caller of this method asks the same question, so the check lives here and
+		// nowhere else.
+		if !c.finishable(now, drop) {
 			continue
 		}
 

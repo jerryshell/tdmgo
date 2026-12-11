@@ -316,7 +316,17 @@ export default function Dashboard({ status: initial }: Props) {
                                 <div className={`flex items-start gap-4 ${cardHead}`}>
                                     <GameCover url={campaign.game?.box_art_url} />
                                     <div className="min-w-0 flex-1">
-                                        <p className={`truncate ${cardTitle}`}>{campaign.name}</p>
+                                        <div className="flex items-center gap-2">
+                                            <p className={`min-w-0 truncate ${cardTitle}`}>{campaign.name}</p>
+                                            {/* The server says whether the
+                                                minutes left still fit: a
+                                                campaign that cannot finish is
+                                                marked, and the page never works
+                                                it out again. */}
+                                            {campaign.finishable ? null : (
+                                                <Badge tone="warn">{t('common.cannotFinish')}</Badge>
+                                            )}
+                                        </div>
                                         <p className={`truncate ${bodyText} text-ink-soft`}>{campaign.game?.name}</p>
                                         <p className={`mt-0.5 ${asideText} tabular-nums`}>
                                             {t('inventory.ends', { time: stamp(campaign.ends_at) })}

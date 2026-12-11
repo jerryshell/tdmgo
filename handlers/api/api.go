@@ -37,24 +37,24 @@ type AccountView struct {
 
 // Status describes the miner for the dashboard.
 type StatusResponse struct {
-	Account       AccountView     `json:"account"`
-	State         string          `json:"state"`
-	Detail        string          `json:"detail"`
-	Login         string          `json:"login"`
-	UserID        string          `json:"user_id"`
-	Channel       *miner.Channel  `json:"channel"`
-	Campaign      *miner.Campaign `json:"campaign"`
-	Drop          *miner.Drop     `json:"drop"`
-	Stopped       bool            `json:"stopped"`
-	Running       bool            `json:"running"`
-	SignedIn      bool            `json:"signed_in"`
-	ClaimedTotal  int             `json:"claimed_total"`
-	ClaimedToday  int             `json:"claimed_today"`
-	LastHeartbeat time.Time       `json:"last_heartbeat"`
-	LastRefresh   time.Time       `json:"last_refresh"`
-	LastError     string          `json:"last_error"`
-	Settings      miner.Settings  `json:"settings"`
-	Channels      []ChannelView   `json:"channels"`
+	Account       AccountView    `json:"account"`
+	State         string         `json:"state"`
+	Detail        string         `json:"detail"`
+	Login         string         `json:"login"`
+	UserID        string         `json:"user_id"`
+	Channel       *miner.Channel `json:"channel"`
+	Campaign      *CampaignState `json:"campaign"`
+	Drop          *miner.Drop    `json:"drop"`
+	Stopped       bool           `json:"stopped"`
+	Running       bool           `json:"running"`
+	SignedIn      bool           `json:"signed_in"`
+	ClaimedTotal  int            `json:"claimed_total"`
+	ClaimedToday  int            `json:"claimed_today"`
+	LastHeartbeat time.Time      `json:"last_heartbeat"`
+	LastRefresh   time.Time      `json:"last_refresh"`
+	LastError     string         `json:"last_error"`
+	Settings      miner.Settings `json:"settings"`
+	Channels      []ChannelView  `json:"channels"`
 }
 
 // ShowStatus returns the current miner state.
@@ -100,6 +100,11 @@ func statusFor(r *web.Request, accountID int64) StatusResponse {
 	snapshot := service.StatusSnapshot(r, accountID)
 	total, today, _ := service.ClaimCounts(r, accountID)
 
+	var campaign *CampaignState
+	if snapshot.Campaign != nil {
+		campaign = campaignState(*snapshot.Campaign, time.Now())
+	}
+
 	return StatusResponse{
 		Account:       currentAccount(r, accountID),
 		State:         snapshot.State,
@@ -107,7 +112,7 @@ func statusFor(r *web.Request, accountID int64) StatusResponse {
 		Login:         snapshot.Login,
 		UserID:        snapshot.UserID,
 		Channel:       snapshot.Channel,
-		Campaign:      snapshot.Campaign,
+		Campaign:      campaign,
 		Drop:          snapshot.Drop,
 		Stopped:       snapshot.Stopped,
 		Running:       service.Running(accountID),
@@ -313,6 +318,21 @@ func WatchChannel(r *web.Request) *web.Response {
 	return web.JSON(map[string]any{"ok": true})
 }
 
+// CampaignState is the campaign the miner is mining, with the one fact the
+// dashboard draws beside it that the engine state does not carry: whether the
+// minutes it has left still fit before its window closes.
+type CampaignState struct {
+	miner.Campaign
+	// Finishable is computed by the server, so a page never works it out again
+	// from the minutes and the deadline.
+	Finishable bool `json:"finishable"`
+}
+
+// campaignState wraps a campaign for the dashboard.
+func campaignState(campaign miner.Campaign, now time.Time) *CampaignState {
+	return &CampaignState{Campaign: campaign, Finishable: campaign.Finishable(now)}
+}
+
 // CampaignView is one campaign in the inventory list.
 //
 // The allow list travels as names: a campaign can name hundreds of channels, and
@@ -329,6 +349,7 @@ type CampaignView struct {
 	Active           bool        `json:"active"`
 	Upcoming         bool        `json:"upcoming"`
 	Excluded         bool        `json:"excluded"`
+	Finishable       bool        `json:"finishable"`
 	ActiveDrop       *miner.Drop `json:"active_drop"`
 	// NextDrop stands in for ActiveDrop when nothing is left to earn, so a page
 	// can show the last drop instead of an empty bar.
@@ -388,6 +409,7 @@ func campaignView(campaign miner.Campaign, settings miner.Settings, now time.Tim
 		Active:           campaign.Active(now),
 		Upcoming:         campaign.Upcoming(now),
 		Excluded:         contains(settings.Exclude, campaign.Game.Name),
+		Finishable:       campaign.Finishable(now),
 	}
 
 	if drop, ok := campaign.EarnableDrop(now); ok {

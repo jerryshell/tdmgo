@@ -160,7 +160,7 @@ func TestAChannelSwitchNamesTheChannelItLeaves(t *testing.T) {
 	}
 	engine.channel = &previous
 
-	next := testCampaign("next", "Next Game", time.Hour, 120, 0)
+	next := testCampaign("next", "Next Game", time.Hour, 20, 0)
 	channel := Channel{ID: "2", Login: "new", DisplayName: "New Channel", Online: true, Game: next.Game}
 
 	engine.switchChannel(channel, next, nil)

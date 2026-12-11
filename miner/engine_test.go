@@ -336,7 +336,7 @@ func TestARefreshDoesNotForgetASilentChannel(t *testing.T) {
 	t.Parallel()
 
 	engine := NewEngine(EngineOptions{})
-	campaign := testCampaign("campaign-1", "Game", time.Hour, 60, 0)
+	campaign := testCampaign("campaign-1", "Game", time.Hour, 30, 0)
 	drop := campaign.Drops[0]
 	channel := Channel{ID: "1", Login: "someone", DisplayName: "Someone"}
 
@@ -388,7 +388,7 @@ func TestTheWatchContinuesWhileTheMinerIsBusy(t *testing.T) {
 		t.Fatalf("watch payloads = %d with no channel watched, want 0", got)
 	}
 
-	campaign := testCampaign("campaign-1", "Game", time.Hour, 60, 0)
+	campaign := testCampaign("campaign-1", "Game", time.Hour, 30, 0)
 	drop := campaign.Drops[0]
 	engine.switchChannel(Channel{ID: "1", Login: "channel", DisplayName: "Channel"}, campaign, &drop)
 
@@ -629,7 +629,7 @@ func TestWatchChannelSwitchesToATrackedChannel(t *testing.T) {
 
 	engine := NewEngine(EngineOptions{Settings: Settings{PriorityMode: PriorityEndingSoonest}})
 
-	campaign := testCampaign("campaign-1", "Game", 60*time.Minute, 60, 0)
+	campaign := testCampaign("campaign-1", "Game", 60*time.Minute, 30, 0)
 	channel := Channel{
 		ID:          "channel-2",
 		Login:       "second",
@@ -667,7 +667,7 @@ func TestWatchChannelRejectsAChannelThatCannotBeWatched(t *testing.T) {
 
 	engine := NewEngine(EngineOptions{Settings: Settings{PriorityMode: PriorityEndingSoonest}})
 
-	campaign := testCampaign("campaign-1", "Game", 60*time.Minute, 60, 0)
+	campaign := testCampaign("campaign-1", "Game", 60*time.Minute, 30, 0)
 	game := campaign.Game
 
 	engine.ranked = []Campaign{campaign}

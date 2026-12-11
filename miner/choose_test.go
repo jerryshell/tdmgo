@@ -16,7 +16,7 @@ func TestChooseCampaignPrefersTheCampaignEndingSoonest(t *testing.T) {
 	engine := NewEngine(EngineOptions{Settings: Settings{PriorityMode: PriorityEndingSoonest}})
 
 	later := testCampaign("later", "Later Game", 180*time.Minute, 120, 0)
-	sooner := testCampaign("sooner", "Sooner Game", 60*time.Minute, 120, 0)
+	sooner := testCampaign("sooner", "Sooner Game", 60*time.Minute, 20, 0)
 
 	campaign, _ := engine.chooseCampaign([]Campaign{later, sooner})
 
@@ -33,7 +33,7 @@ func TestChooseCampaignHonoursThePriorityList(t *testing.T) {
 		Priority:     []string{"Preferred Game"},
 	}})
 
-	sooner := testCampaign("sooner", "Sooner Game", 60*time.Minute, 120, 0)
+	sooner := testCampaign("sooner", "Sooner Game", 60*time.Minute, 20, 0)
 	preferred := testCampaign("preferred", "Preferred Game", 300*time.Minute, 120, 0)
 
 	campaign, _ := engine.chooseCampaign([]Campaign{sooner, preferred})
@@ -52,7 +52,7 @@ func TestChooseCampaignPriorityOnlySkipsOtherGames(t *testing.T) {
 	}})
 
 	sooner := testCampaign("sooner", "Sooner Game", 60*time.Minute, 120, 0)
-	preferred := testCampaign("preferred", "Preferred Game", 300*time.Minute, 120, 0)
+	preferred := testCampaign("preferred", "Preferred Game", 300*time.Minute, 20, 0)
 
 	campaign, _ := engine.chooseCampaign([]Campaign{sooner, preferred})
 
@@ -77,7 +77,7 @@ func TestChooseCampaignSkipsExcludedGames(t *testing.T) {
 	}})
 
 	sooner := testCampaign("sooner", "Sooner Game", 60*time.Minute, 120, 0)
-	later := testCampaign("later", "Later Game", 180*time.Minute, 120, 0)
+	later := testCampaign("later", "Later Game", 180*time.Minute, 20, 0)
 
 	campaign, _ := engine.chooseCampaign([]Campaign{sooner, later})
 
@@ -136,8 +136,8 @@ func TestACampaignWithoutAChannelDoesNotTakeOver(t *testing.T) {
 
 	engine := NewEngine(EngineOptions{Settings: Settings{PriorityMode: PriorityEndingSoonest}})
 
-	held := testCampaign("held", "Held Game", 60*time.Minute, 120, 30)
-	top := testCampaign("top", "Top Game", 10*time.Minute, 120, 0)
+	held := testCampaign("held", "Held Game", 60*time.Minute, 80, 30)
+	top := testCampaign("top", "Top Game", 10*time.Minute, 5, 0)
 
 	// The only tracked channel plays the held campaign's game.
 	heldChannel := Channel{ID: "1", Login: "held", Online: true, Viewers: 10, Game: held.Game}
@@ -218,7 +218,7 @@ func TestAnUnlinkedCampaignIsNeverMined(t *testing.T) {
 
 	engine := NewEngine(EngineOptions{Settings: Settings{PriorityMode: PriorityEndingSoonest}})
 
-	unlinked := testCampaign("unlinked", "Unlinked Game", 30*time.Minute, 60, 0)
+	unlinked := testCampaign("unlinked", "Unlinked Game", 30*time.Minute, 20, 0)
 	unlinked.Linked = false
 
 	linked := testCampaign("linked", "Linked Game", 120*time.Minute, 60, 0)
@@ -242,7 +242,7 @@ func TestBadgeCampaignsNeedTheSettingOn(t *testing.T) {
 
 	engine := NewEngine(EngineOptions{Settings: Settings{PriorityMode: PriorityEndingSoonest}})
 
-	badge := testCampaign("badge", "Badge Game", 30*time.Minute, 60, 0)
+	badge := testCampaign("badge", "Badge Game", 30*time.Minute, 20, 0)
 	badge.HasBadgeOrEmote = true
 
 	plain := testCampaign("plain", "Plain Game", 120*time.Minute, 60, 0)
@@ -277,7 +277,7 @@ func TestASpecialGameIsEarnedInAnyChannel(t *testing.T) {
 			Linked:   true,
 			StartsAt: now.Add(-time.Hour),
 			EndsAt:   now.Add(time.Hour),
-			Drops:    []Drop{{ID: "drop-1", StartsAt: now.Add(-time.Hour), EndsAt: now.Add(time.Hour), RequiredMinutes: 60}},
+			Drops:    []Drop{{ID: "drop-1", StartsAt: now.Add(-time.Hour), EndsAt: now.Add(time.Hour), RequiredMinutes: 30}},
 		}
 	}
 
@@ -317,7 +317,7 @@ func TestChooseCampaignKeepsThePriorityListOrder(t *testing.T) {
 
 	// The second priority game ends sooner, but the first one must win.
 	second := testCampaign("second", "Second Game", 30*time.Minute, 120, 0)
-	first := testCampaign("first", "First Game", 300*time.Minute, 120, 0)
+	first := testCampaign("first", "First Game", 300*time.Minute, 20, 0)
 
 	campaign, _ := engine.chooseCampaign([]Campaign{second, first})
 	if campaign == nil || campaign.ID != "first" {
@@ -571,7 +571,7 @@ func TestThePriorityOnlyScopeKeepsTheStrategy(t *testing.T) {
 	// 240 minutes is 1.0. A scope that stood in for the mode would order them by
 	// the deadline and pick the loose one.
 	relaxed := testCampaign("relaxed", "Shared Game", 2*time.Hour, 10, 0)
-	tight := testCampaign("tight", "Shared Game", 4*time.Hour, 240, 0)
+	tight := testCampaign("tight", "Shared Game", 4*time.Hour, 200, 0)
 
 	campaign, _ := engine.chooseCampaign([]Campaign{relaxed, tight})
 

@@ -43,8 +43,8 @@ func TestPickAnyChannelFallsBackWhenTheTopCampaignHasNoStream(t *testing.T) {
 	client.gqlURL = server.URL
 
 	engine := NewEngine(EngineOptions{Settings: Settings{PriorityMode: PriorityEndingSoonest}})
-	dead := testCampaign("dead", "Dead Game", 30*time.Minute, 120, 0)
-	live := testCampaign("live", "Live Game", 60*time.Minute, 120, 0)
+	dead := testCampaign("dead", "Dead Game", 30*time.Minute, 10, 0)
+	live := testCampaign("live", "Live Game", 60*time.Minute, 10, 0)
 	engine.ranked = []Campaign{dead, live}
 
 	channel, campaign, drop, err := engine.pickAnyChannel(context.Background(), client)
@@ -86,7 +86,7 @@ func TestTheDirectoryScanLeavesOutASilentChannel(t *testing.T) {
 	client.gqlURL = server.URL
 
 	engine := NewEngine(EngineOptions{})
-	campaign := testCampaign("live", "Live Game", time.Hour, 120, 0)
+	campaign := testCampaign("live", "Live Game", time.Hour, 10, 0)
 	engine.ranked = []Campaign{campaign}
 	engine.campaign = &campaign
 
@@ -126,8 +126,8 @@ func TestPickAnyChannelReportsNoStreamWhenEveryCampaignIsOffline(t *testing.T) {
 
 	engine := NewEngine(EngineOptions{})
 	engine.ranked = []Campaign{
-		testCampaign("one", "One", 30*time.Minute, 120, 0),
-		testCampaign("two", "Two", 60*time.Minute, 120, 0),
+		testCampaign("one", "One", 30*time.Minute, 10, 0),
+		testCampaign("two", "Two", 60*time.Minute, 10, 0),
 	}
 
 	channel, campaign, drop, err := engine.pickAnyChannel(context.Background(), client)
@@ -535,7 +535,7 @@ func TestADirectoryChannelIsNotSecondGuessed(t *testing.T) {
 	// unless the answer names this campaign, emptied every event campaign: a
 	// category with hundreds of live channels answered "nobody streams this" and
 	// the drop was missed in silence.
-	campaign := testCampaign("campaign-1", "Game", 60*time.Minute, 60, 0)
+	campaign := testCampaign("campaign-1", "Game", 60*time.Minute, 30, 0)
 
 	var calls atomic.Int32
 	server := newServer(&calls)
@@ -646,7 +646,7 @@ func aclServer(t *testing.T, logins map[string]string, drops func(channelID stri
 // is the half of a scan the available drops check still decides: those channels
 // do not come from a drops filtered directory.
 func aclCampaign(id string, logins ...string) Campaign {
-	campaign := testCampaign(id, "Game", 60*time.Minute, 60, 0)
+	campaign := testCampaign(id, "Game", 60*time.Minute, 30, 0)
 	campaign.AllowChannels = make([]Channel, 0, len(logins))
 
 	for index, login := range logins {
@@ -881,7 +881,7 @@ func TestAScanAsksTwitchOnceForTwentyChannels(t *testing.T) {
 
 		logins[login] = id
 
-		campaign := testCampaign(id, "Game", 60*time.Minute, 60, 0)
+		campaign := testCampaign(id, "Game", 60*time.Minute, 30, 0)
 		campaign.AllowChannels = []Channel{{ID: id, Login: login, DisplayName: login, ACL: true}}
 
 		campaigns = append(campaigns, campaign)
@@ -1292,7 +1292,7 @@ func TestADirectoryChannelIsNotJudgedByTheAnswers(t *testing.T) {
 	scan.available["1"] = []string{"other-campaign"}
 	scan.available["2"] = []string{}
 
-	campaign := testCampaign("campaign-1", "Game", 60*time.Minute, 60, 0)
+	campaign := testCampaign("campaign-1", "Game", 60*time.Minute, 30, 0)
 
 	kept := engine.filterPaying(campaign, []Channel{{ID: "1"}, {ID: "2"}}, scan, []Campaign{campaign})
 
@@ -1308,7 +1308,7 @@ func TestADirectoryChannelIsNotJudgedByTheAnswers(t *testing.T) {
 func TestACampaignWithNoChannelIsNamedInAWarning(t *testing.T) {
 	t.Parallel()
 
-	campaign := testCampaign("campaign-1", "Event Game", 60*time.Minute, 60, 0)
+	campaign := testCampaign("campaign-1", "Event Game", 60*time.Minute, 30, 0)
 	entry := []campaignScan{{campaign: campaign}}
 	nothing := map[string]Channel{}
 
@@ -1353,7 +1353,7 @@ func TestACampaignWithNoChannelIsNamedInAWarning(t *testing.T) {
 	// The reason names the stage that failed. A white-listed campaign asks about
 	// its own channels and never asks the directory; one whose channels were
 	// found and then dropped lost them to the check.
-	whiteListed := testCampaign("campaign-2", "Allow List Game", 60*time.Minute, 60, 0)
+	whiteListed := testCampaign("campaign-2", "Allow List Game", 60*time.Minute, 30, 0)
 	whiteListed.AllowChannels = []Channel{{ID: "1", Login: "one"}}
 
 	engine = NewEngine(EngineOptions{})
@@ -1417,7 +1417,7 @@ func TestAnAllowListCampaignIsWatchedOnlyOnItsOwnChannels(t *testing.T) {
 		engine := NewEngine(EngineOptions{})
 		engine.client = client
 
-		campaign := testCampaign("campaign-1", "Game", 60*time.Minute, 60, 0)
+		campaign := testCampaign("campaign-1", "Game", 60*time.Minute, 30, 0)
 		campaign.AllowChannels = []Channel{{ID: "1", Login: "allowed", DisplayName: "allowed", ACL: true}}
 
 		channel, err := engine.pickChannel(context.Background(), client, campaign, newScanCache())

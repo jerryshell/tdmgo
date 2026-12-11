@@ -260,6 +260,9 @@ type Engine struct {
 	// stranded counts the scans in a row that left each campaign with no
 	// channel, so a warning is news and not the state of every refresh.
 	stranded map[string]int
+	// unfinishable names the campaigns a warning already covered, so a refresh
+	// every minute writes one line and not sixty.
+	unfinishable map[string]bool
 }
 
 // EngineOptions configures an Engine.
@@ -318,6 +321,7 @@ func NewEngine(opts EngineOptions) *Engine {
 		silentUntil:     map[string]time.Time{},
 		pendingOnline:   map[string]*time.Timer{},
 		stranded:        map[string]int{},
+		unfinishable:    map[string]bool{},
 		onlineDelay:     onlineDelay,
 		claimBeatDelay:  defaultClaimBeatDelay,
 		stagger:         opts.Stagger,
@@ -1168,6 +1172,71 @@ func (e *Engine) logUnwatchableCampaigns(scanned []Campaign, candidates []campai
 	}
 }
 
+// logUnfinishableCampaigns names the campaigns this refresh had to leave
+// because their remaining minutes no longer fit before their window closes.
+//
+// Without the line the miner looks idle for no reason: it stops working on a
+// campaign and moves to another, and nothing says the first one ran out of time.
+// A refresh runs every minute, so the line is written once per campaign until it
+// can finish again or leaves the inventory.
+func (e *Engine) logUnfinishableCampaigns(held *Campaign, manual string, campaigns []Campaign, now time.Time) {
+	type warning struct {
+		campaign Campaign
+		reason   string
+	}
+
+	warnings := make([]warning, 0, 2)
+
+	e.mu.Lock()
+
+	// A campaign that can finish again, or is gone from the inventory, is
+	// forgotten, so a later stall of the same campaign is news again.
+	warned := make(map[string]bool, len(e.unfinishable))
+	for _, campaign := range campaigns {
+		if e.unfinishable[campaign.ID] && !campaign.Finishable(now) {
+			warned[campaign.ID] = true
+		}
+	}
+
+	add := func(id, reason string) {
+		if id == "" || warned[id] {
+			return
+		}
+
+		campaign, ok := campaignByID(campaigns, id)
+
+		// A campaign that ended is the log's other news, and one that still
+		// fits is not news at all.
+		if !ok || !now.Before(campaign.EndsAt) || campaign.Finishable(now) {
+			return
+		}
+
+		warned[id] = true
+
+		warnings = append(warnings, warning{campaign: campaign, reason: reason})
+	}
+
+	if held != nil {
+		add(held.ID, "the campaign being mined")
+	}
+
+	add(manual, "the manual pick")
+
+	e.unfinishable = warned
+	e.mu.Unlock()
+
+	for _, item := range warnings {
+		drop, needed, ok := item.campaign.cheapestDrop()
+		if !ok {
+			continue
+		}
+
+		e.log.Warn("%s cannot finish: %s (%s) needs %d minute(s) and the drop %s has %d minute(s) left; working on another campaign",
+			item.reason, item.campaign.Name, item.campaign.Game.Name, needed, drop.Name,
+			max(int(drop.EndsAt.Sub(now).Minutes()), 0))
+	}
+}
+
 // scanCache is what one channel scan already learned from Twitch. A game's
 // directory is the same for every campaign of that game, and a channel's
 // available drops are a fact about the channel, so a scan asks each once. An
@@ -1536,6 +1605,10 @@ func (e *Engine) refresh(ctx context.Context, client *Client) error {
 	campaign, drop := e.chooseCampaign(inventory.Campaigns)
 
 	e.mu.Lock()
+	// The campaign this refresh replaces and the pick it may have to drop are
+	// read before either is overwritten, because the warning below names them.
+	previous, manual := e.campaign, e.manualCampaign
+
 	// A manual switch may have landed while the inventory was in flight. It
 	// outranks the ranking, so this refresh must not replace it.
 	if held, heldDrop, ok := e.manualSelectionLocked(ranked, time.Now()); ok {
@@ -1555,6 +1628,8 @@ func (e *Engine) refresh(ctx context.Context, client *Client) error {
 		e.detail = "no campaign available"
 	}
 	e.mu.Unlock()
+
+	e.logUnfinishableCampaigns(previous, manual, inventory.Campaigns, time.Now())
 
 	if campaign != nil {
 		e.log.Info("campaign selected: %s (%s), %d minute(s) remaining",

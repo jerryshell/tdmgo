@@ -200,6 +200,10 @@ function CampaignCard({ campaign }: { campaign: CampaignView }) {
                         </p>
 
                         <div className="mt-1.5 flex flex-wrap gap-1">
+                            {/* The server's answer, drawn as it comes: a
+                                campaign whose minutes no longer fit is marked
+                                here before the miner looks elsewhere. */}
+                            {campaign.finishable ? null : <Badge tone="warn">{t('common.cannotFinish')}</Badge>}
                             {campaign.excluded ? <Badge tone="danger">{t('inventory.filterExcluded')}</Badge> : null}
                             {!campaign.linked && !campaign.has_badge_or_emote ? (
                                 <Badge tone="warn">{t('inventory.filterUnlinked')}</Badge>

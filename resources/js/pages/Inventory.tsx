@@ -18,7 +18,7 @@ import {
 } from '../components/ui';
 import { useT } from '../i18n';
 import { api, type CampaignView } from '../lib/api';
-import { twitchGameURL } from '../lib/twitch';
+import { GameLink } from '../components/GameHint';
 
 interface Props {
     campaigns: CampaignView[];
@@ -184,19 +184,7 @@ function CampaignCard({ campaign }: { campaign: CampaignView }) {
                             </Badge>
                         </div>
                         <p className={`mt-0.5 truncate ${bodyText} text-ink-soft`}>
-                            {gameSlug !== '' ? (
-                                <a
-                                    href={twitchGameURL(gameSlug)}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    title={t('common.openGame', { name: campaign.game?.name ?? '' })}
-                                    className="underline-offset-2 hover:text-ink hover:underline"
-                                >
-                                    {campaign.game?.name}
-                                </a>
-                            ) : (
-                                campaign.game?.name
-                            )}
+                            <GameLink name={campaign.game?.name ?? ''} slug={gameSlug} />
                         </p>
 
                         <div className="mt-1.5 flex flex-wrap gap-1">

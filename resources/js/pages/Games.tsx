@@ -22,6 +22,7 @@ import {
     iconButton,
     secondaryButton,
 } from '../components/ui';
+import { GameLink } from '../components/GameHint';
 import { api, type Game, type Settings } from '../lib/api';
 import { useSavedMark } from '../lib/saved';
 
@@ -47,6 +48,14 @@ export default function Games({ games: initial, settings: initialSettings }: Pro
     const { canWrite } = useAccess();
 
     const exclude = useMemo(() => games.filter((game) => game.excluded).map((game) => game.name), [games]);
+
+    // The priority list holds names, and a category is addressed by its slug. A
+    // name this inventory never saw has no slug, and GameLink draws it as text.
+    const slugOf = useMemo(() => {
+        const byName = new Map(games.map((game) => [game.name, game.slug]));
+
+        return (name: string) => byName.get(name) ?? '';
+    }, [games]);
 
     // No save button here either: a change to the list is the change. Writes
     // are debounced so dragging a game up three places costs one request.
@@ -180,7 +189,9 @@ export default function Games({ games: initial, settings: initialSettings }: Pro
                                             narrow phone: three move buttons took
                                             the room it needs, and the row read
                                             `Counter-Strik…`. */}
-                                        <span className="min-w-0 flex-1 basis-32 truncate text-sm">{name}</span>
+                                        <span className="min-w-0 flex-1 basis-32 truncate text-sm">
+                                            <GameLink name={name} slug={slugOf(name)} />
+                                        </span>
 
                                         <div className="ml-auto flex shrink-0 items-center gap-0.5">
                                             <button
@@ -300,7 +311,7 @@ export default function Games({ games: initial, settings: initialSettings }: Pro
 
                                             <div className="min-w-0">
                                                 <p className="truncate text-sm font-medium">
-                                                    {game.name}
+                                                    <GameLink name={game.name} slug={game.slug} />
                                                     {rank > 0 ? (
                                                         <span className="ml-2 text-xs font-normal text-accent-ink tabular-nums">
                                                             #{rank}

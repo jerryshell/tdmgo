@@ -7,6 +7,30 @@ import type { CampaignView } from '../lib/api';
 import { CAMPAIGNS_PER_GAME } from '../lib/campaigns';
 import { twitchGameURL } from '../lib/twitch';
 
+/** The game name as the one link to its Twitch category. Twitch addresses a
+ *  game by its slug, and a game it gave no slug for has no page to open, so that
+ *  one stays plain text. Every name that opens a category reads this, so the
+ *  hint, the address and the look cannot drift apart. */
+export function GameLink({ name, slug, className = '' }: { name: string; slug: string; className?: string }) {
+    const t = useT();
+
+    if (slug === '') {
+        return <span className={className}>{name}</span>;
+    }
+
+    return (
+        <a
+            href={twitchGameURL(slug)}
+            target="_blank"
+            rel="noreferrer"
+            title={t('common.openGame', { name })}
+            className={`${className} underline-offset-2 hover:text-ink hover:underline`}
+        >
+            {name}
+        </a>
+    );
+}
+
 /** The game name of a channel row, with a preview of what that game is worth
  *  watching for.
  *

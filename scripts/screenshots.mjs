@@ -154,8 +154,8 @@ function scrubScript(pairs) {
 /** True when the frame shows an identifier, or the interface is not English. */
 function auditScript(pairs) {
     return `(() => {
-        const text = document.body.innerText;
-        const leaked = ${JSON.stringify(pairs.map(([from]) => from))}.filter((s) => s && text.includes(s));
+        const page = document.body.innerText;
+        const leaked = ${JSON.stringify(pairs.map(([from]) => from))}.filter((s) => s && page.includes(s));
 
         // Only the chrome is checked, never the content: a Twitch channel name
         // or a campaign title can be Chinese while the interface is English.

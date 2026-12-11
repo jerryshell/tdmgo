@@ -6,7 +6,7 @@ Text has two destinations. A paragraph whose facts code, a test or another file 
 
 | File | Bytes | Paragraphs | Restated | Pointer | Claim |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `AGENTS.md` | 40250 | 243 | 112 | 25 | 106 |
+| `AGENTS.md` | 40522 | 243 | 113 | 25 | 105 |
 | `README.md` | 14422 | 126 | 2 | 35 | 89 |
 | `.agents/skills/writing-laravel-go-apps/SKILL.md` | 2871 | 27 | 1 | 11 | 15 |
 | `.agents/skills/inertia-frontend/SKILL.md` | 2721 | 21 | 0 | 9 | 12 |
@@ -17,11 +17,11 @@ Text has two destinations. A paragraph whose facts code, a test or another file 
 | `.agents/skills/upgrading-laravel-go/SKILL.md` | 1927 | 12 | 0 | 5 | 7 |
 | `.agents/skills/auth-and-authorization/SKILL.md` | 1736 | 8 | 0 | 0 | 8 |
 
-**72911 bytes of agent-facing text, 41924 of them a claim no check holds (57%).**
+**73183 bytes of agent-facing text, 41838 of them a claim no check holds (57%).**
 
 ## What to fix
 
-Inside the ceiling, so no file has to change today. 115 of 500 paragraphs restate code or a test, and 57% of the bytes are a claim no check holds. Both numbers are the prune's input: the rest is decided by whether a claim earns its context window, not by this file.
+Inside the ceiling, so no file has to change today. 116 of 500 paragraphs restate code or a test, and 57% of the bytes are a claim no check holds. Both numbers are the prune's input: the rest is decided by whether a claim earns its context window, not by this file.
 
 ## Where the claim bytes sit
 
@@ -31,7 +31,7 @@ A section is a heading and the paragraphs under it. The number is what a prune o
 | --- | --- | ---: |
 | `AGENTS.md` | How the miner works | 3510 |
 | `AGENTS.md` | Layout | 1730 |
-| `AGENTS.md` | The iron law: one source of truth (SSOT) | 1687 |
+| `AGENTS.md` | The iron law: one source of truth (SSOT) | 1601 |
 | `AGENTS.md` | External references | 1514 |
 | `AGENTS.md` | Conventions | 1411 |
 | `AGENTS.md` | What you start, you stop | 1158 |

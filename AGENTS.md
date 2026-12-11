@@ -25,7 +25,7 @@ The law, applied:
 - A file that needs a fact from another source links to it. It does not repeat it.
 - In code, a value has one declaration. Pages and handlers import it. Two pages with their own copy of the same string is a bug.
 - Generated text is a view of a source, not a copy of it. `./tdmgo llmstxt` prints the facts it reads at run time, and the prose of `README.md`, so it cannot drift from either.
-- Review rejects a duplicate fact, a stale copy, and a comment that restates the code.
+- Review rejects a duplicate fact, a stale copy, and a comment that restates the code. Two checks hold this law as far as a machine can. `TestTheAgentTextStaysInsideItsCeiling` fails when the agent-facing text grows past its ceiling. `resources/js/consistency.test.ts` fails a page that writes a measurement `resources/js/components/ui.tsx` already declares.
 - Delete what is no longer true. An old rule kept "for history" is a trap. Git remembers it.
 - Nothing about the machine this runs on enters the repository. The section below lists what that means.
 

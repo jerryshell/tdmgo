@@ -2,7 +2,7 @@
 
 What changed in each release, in the words a person reads before upgrading. The release workflow prints the section for a tag as that release's notes, so a tag without a section here fails its build.
 
-## Unreleased
+## v0.9.0
 
 - A drop whose remaining minutes no longer fit before its window closes is no longer mined. A campaign could rank first because its window was almost over and still need more hours than it had left, so the miner spent the rest of the window on a reward that could not arrive, and the campaign it held kept a feasible one waiting behind it. Such a drop is skipped now, a held or picked campaign that cannot finish is released to the ranking, the dashboard and the inventory mark it as `Cannot finish`, and the log names the campaign, the game and the two numbers once, so a switch away from a campaign is never silent.
 

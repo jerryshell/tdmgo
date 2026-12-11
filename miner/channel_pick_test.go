@@ -1329,6 +1329,40 @@ func TestACampaignWithNoChannelIsNamedInAWarning(t *testing.T) {
 		t.Fatal("a campaign with no channel left no warning")
 	}
 
+	// The reason says which knob to turn: a directory with no live channel is
+	// Twitch's answer, and channels that were found and then dropped are the
+	// available drops check's.
+	found := false
+
+	for _, entry := range engine.log.Entries(0, 0) {
+		if strings.Contains(entry.Message, "the directory named none") {
+			found = true
+		}
+	}
+
+	if !found {
+		t.Fatal("the warning does not say the directory named no channel")
+	}
+
+	engine = NewEngine(EngineOptions{})
+	engine.logUnwatchableCampaigns(
+		[]Campaign{campaign},
+		[]campaignScan{{campaign: campaign, channels: []Channel{{ID: "1"}, {ID: "2"}}}},
+		map[string]Channel{},
+	)
+
+	removed := false
+
+	for _, entry := range engine.log.Entries(0, 0) {
+		if strings.Contains(entry.Message, "the available drops check removed them") {
+			removed = true
+		}
+	}
+
+	if !removed {
+		t.Fatal("the warning does not say the available drops check removed the channels")
+	}
+
 	// A campaign that a channel can watch says nothing.
 	engine = NewEngine(EngineOptions{})
 	engine.logUnwatchableCampaigns(

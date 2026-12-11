@@ -1112,8 +1112,17 @@ func (e *Engine) logUnwatchableCampaigns(scanned []Campaign, candidates []campai
 
 		warned++
 
-		e.log.Warn("no channel to watch %s (%s): %d channel(s) found, none kept; the drop cannot progress",
-			campaign.Name, campaign.Game.Name, len(entry.channels))
+		// Why the scan left nothing says which knob to turn: a directory with no
+		// live channel is Twitch's answer, and channels that were found and then
+		// dropped are the available drops check's.
+		reason := "the directory named none"
+
+		if len(entry.channels) > 0 {
+			reason = "the available drops check removed them"
+		}
+
+		e.log.Warn("no channel to watch %s (%s): %d channel(s) found, %s; the drop cannot progress",
+			campaign.Name, campaign.Game.Name, len(entry.channels), reason)
 	}
 }
 

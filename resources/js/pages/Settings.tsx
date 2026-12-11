@@ -30,6 +30,7 @@ import {
     StateChip,
     bodyText,
     cardBody,
+    cardRow,
     cardTitle,
     field,
     pageStack,
@@ -511,6 +512,11 @@ export default function Settings({ settings: initial, login, signIn, state }: Pr
                                 label={t('settings.availableDrops')}
                                 hint={t('settings.availableDropsHint')}
                             />
+                            {settings.available_drops_check ? (
+                                <div className={cardRow}>
+                                    <Notice tone="warning">{t('settings.availableDropsWarning')}</Notice>
+                                </div>
+                            ) : null}
                         </div>
                     </Card>
                 </Section>

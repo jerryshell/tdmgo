@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -494,7 +495,7 @@ func TestAViewerChangeOnTheWatchedChannelDoesNotSwitch(t *testing.T) {
 	}
 }
 
-func TestTheAvailableDropsCheckFiltersChannels(t *testing.T) {
+func TestADirectoryChannelIsNotSecondGuessed(t *testing.T) {
 	t.Parallel()
 
 	newServer := func(calls *atomic.Int32) *httptest.Server {
@@ -504,12 +505,9 @@ func TestTheAvailableDropsCheckFiltersChannels(t *testing.T) {
 			body, _ := io.ReadAll(r.Body)
 
 			if strings.Contains(string(body), "DropsHighlightService_AvailableDrops") {
-				// Only the busy channel pays out the campaign.
+				// Twitch names a campaign of another game, or nothing at all: an
+				// event campaign is not named per channel.
 				_, _ = w.Write([]byte(dropsEntries(body, func(channelID string) string {
-					if channelID == "1" {
-						return dropsPaying(channelID, "campaign-1")
-					}
-
 					return dropsPaying(channelID, "campaign-2")
 				})))
 
@@ -531,56 +529,37 @@ func TestTheAvailableDropsCheckFiltersChannels(t *testing.T) {
 		}))
 	}
 
+	// The directory this campaign was scanned through already carries the drops
+	// filter: Twitch answers it for channels streaming the game with drops
+	// enabled. Asking each channel which campaigns it pays out, and dropping it
+	// unless the answer names this campaign, emptied every event campaign: a
+	// category with hundreds of live channels answered "nobody streams this" and
+	// the drop was missed in silence.
 	campaign := testCampaign("campaign-1", "Game", 60*time.Minute, 60, 0)
 
-	// With the setting off, the channels pass as they are and no check runs.
-	var offCalls atomic.Int32
-	offServer := newServer(&offCalls)
-	defer offServer.Close()
+	var calls atomic.Int32
+	server := newServer(&calls)
+	defer server.Close()
 
-	offClient := NewClient("token", ClientOptions{HTTPClient: offServer.Client()})
-	offClient.gqlURL = offServer.URL
+	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
+	client.gqlURL = server.URL
+	client.limiter = NewLimiter(1000)
 
-	engine := NewEngine(EngineOptions{Settings: Settings{PriorityMode: PriorityEndingSoonest}})
-	engine.client = offClient
-
-	engine.gatherChannels(context.Background(), offClient, []Campaign{campaign})
-
-	if got := len(engine.channels); got != 2 {
-		t.Fatalf("tracked channels = %d, want both without the check", got)
-	}
-
-	if offCalls.Load() != 1 {
-		t.Fatalf("requests = %d, want the directory call only", offCalls.Load())
-	}
-
-	// With the setting on, only the channel Twitch lists the campaign under
-	// survives, and both checks travel in one request.
-	var onCalls atomic.Int32
-	onServer := newServer(&onCalls)
-	defer onServer.Close()
-
-	onClient := NewClient("token", ClientOptions{HTTPClient: onServer.Client()})
-	onClient.gqlURL = onServer.URL
-
-	engine = NewEngine(EngineOptions{Settings: Settings{
+	engine := NewEngine(EngineOptions{Settings: Settings{
 		PriorityMode:        PriorityEndingSoonest,
 		AvailableDropsCheck: true,
 	}})
-	engine.client = onClient
+	engine.client = client
 
-	engine.gatherChannels(context.Background(), onClient, []Campaign{campaign})
+	engine.gatherChannels(context.Background(), client, []Campaign{campaign})
 
-	if len(engine.channels) != 1 {
-		t.Fatalf("tracked channels = %v, want only the paying one", engine.channels)
+	if got := len(engine.channels); got != 2 {
+		t.Fatalf("tracked channels = %d, want both the directory returned", got)
 	}
 
-	if got, ok := engine.channels["1"]; !ok || got.Login != "busy" {
-		t.Fatalf("tracked channels = %v, want the busy channel", engine.channels)
-	}
-
-	if onCalls.Load() != 2 {
-		t.Fatalf("requests = %d, want the directory plus one request for both checks", onCalls.Load())
+	// The directory answer is the filter, so the check asks nothing at all.
+	if got := calls.Load(); got != 1 {
+		t.Fatalf("requests = %d, want the directory call only", got)
 	}
 }
 
@@ -628,55 +607,87 @@ func TestAScanAsksEachGameDirectoryOnce(t *testing.T) {
 	}
 }
 
+// aclServer answers a scan of an allow-list campaign: every login it is asked
+// about is live, and the available drops answer comes from drops. The returned
+// counter counts the available drops requests.
+func aclServer(t *testing.T, logins map[string]string, drops func(channelID string) string) (http.Handler, *atomic.Int32) {
+	t.Helper()
+
+	var checks atomic.Int32
+
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+
+		switch {
+		case strings.Contains(string(body), "VideoPlayerStreamInfoOverlayChannel"):
+			entries := make([]string, 0, len(logins))
+
+			for login, id := range logins {
+				if !strings.Contains(string(body), `"`+login+`"`) {
+					continue
+				}
+
+				entries = append(entries, `{"data": {"user": {"id": "`+id+`", "login": "`+login+
+					`", "displayName": "`+login+`", "stream": {"viewersCount": 10, "game": {"id": "9", "name": "Game", "slug": "game"}}}}}`)
+			}
+
+			_, _ = w.Write([]byte("[" + strings.Join(entries, ",") + "]"))
+		case strings.Contains(string(body), "DropsHighlightService_AvailableDrops"):
+			checks.Add(1)
+
+			_, _ = w.Write([]byte(dropsEntries(body, drops)))
+		}
+	})
+
+	return handler, &checks
+}
+
+// aclCampaign is a campaign that names the channels it can be earned on, which
+// is the half of a scan the available drops check still decides: those channels
+// do not come from a drops filtered directory.
+func aclCampaign(id string, logins ...string) Campaign {
+	campaign := testCampaign(id, "Game", 60*time.Minute, 60, 0)
+	campaign.AllowChannels = make([]Channel, 0, len(logins))
+
+	for index, login := range logins {
+		campaign.AllowChannels = append(campaign.AllowChannels, Channel{
+			ID: strconv.Itoa(index + 1), Login: login, DisplayName: login, ACL: true,
+		})
+	}
+
+	return campaign
+}
+
 // TestTheAvailableDropsCheckAsksEachChannelOnce checks the other half of a scan's
 // cost. A channel's available drops are a fact about the channel, not about the
 // campaign, so every campaign of that game reuses the one answer.
 func TestTheAvailableDropsCheckAsksEachChannelOnce(t *testing.T) {
 	t.Parallel()
 
-	var checks atomic.Int32
+	handler, checks := aclServer(t, map[string]string{"busy": "1"}, func(channelID string) string {
+		return dropsPaying(channelID, "campaign-1")
+	})
 
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		body, _ := io.ReadAll(r.Body)
-
-		if strings.Contains(string(body), "DropsHighlightService_AvailableDrops") {
-			checks.Add(1)
-
-			_, _ = w.Write([]byte(dropsEntries(body, func(channelID string) string {
-				return `{"data": {"channel": {"id": "` + channelID + `", "viewerDropCampaigns": [{"id": "campaign-1"}, {"id": "campaign-2"}]}}}`
-			})))
-
-			return
-		}
-
-		_, _ = w.Write([]byte(`[{"data": {"game": {"streams": {"edges": [
-			{"node": {"broadcaster": {"id": "1", "login": "busy", "displayName": "Busy"}, "viewersCount": 50, "game": {"id": "9", "name": "Game", "slug": "game"}}}
-		]}}}}]`))
-	}))
+	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
 
 	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
 	client.gqlURL = server.URL
 	client.limiter = NewLimiter(1000)
 
-	game := Game{ID: "9", Name: "Game", Slug: "game"}
-	engine := NewEngine(EngineOptions{Settings: Settings{AvailableDropsCheck: true}})
+	engine := NewEngine(EngineOptions{Settings: Settings{
+		PriorityMode:        PriorityEndingSoonest,
+		AvailableDropsCheck: true,
+	}})
 	engine.client = client
 
-	// Two campaigns of one game, ranked in the same scan.
 	engine.gatherChannels(context.Background(), client, []Campaign{
-		{ID: "campaign-1", Status: "ACTIVE", Game: game},
-		{ID: "campaign-2", Status: "ACTIVE", Game: game},
+		aclCampaign("campaign-1", "busy"),
+		aclCampaign("campaign-2", "busy"),
 	})
 
-	if got := checks.Load(); got != 1 {
-		t.Fatalf("available drops checks = %d, want one for the single channel both campaigns share", got)
-	}
-
-	// A saved call is only an improvement when the shared answer still filters
-	// the way a per-campaign check did.
-	if got := len(engine.channels); got != 1 {
-		t.Fatalf("tracked channels = %d, want the one that pays out", got)
+	if checks.Load() != 1 {
+		t.Fatalf("available drops requests = %d, want one for the one channel", checks.Load())
 	}
 }
 
@@ -854,81 +865,45 @@ func gameScanCampaigns(games int) []Campaign {
 // TestAScanAsksTwitchOnceForTwentyChannels pins the cost of the check a scan
 // spends most of its time on. One channel used to cost one request, so the 25
 // channels of this scan cost 25; they now travel twenty per request, which is
-// two.
+// two. The channels are allow-list channels, because a directory channel comes
+// through the drops filter and needs no check.
 func TestAScanAsksTwitchOnceForTwentyChannels(t *testing.T) {
 	t.Parallel()
 
-	// Nine games of the scan offer 3 + 3 + ... + 1 = 25 distinct channels.
-	const (
-		games    = 9
-		channels = 25
-	)
+	const channels = 25
 
-	var checks atomic.Int32
+	logins := make(map[string]string, channels)
+	campaigns := make([]Campaign, 0, channels)
 
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		body, _ := io.ReadAll(r.Body)
+	for index := range channels {
+		id := fmt.Sprintf("campaign-%d", index)
+		login := fmt.Sprintf("channel-%d", index)
 
-		if strings.Contains(string(body), "DropsHighlightService_AvailableDrops") {
-			checks.Add(1)
+		logins[login] = id
 
-			// A channel of a game pays out that game's campaign, so a wrong key
-			// puts a channel under a campaign that cannot earn it.
-			_, _ = w.Write([]byte(dropsEntries(body, func(channelID string) string {
-				return dropsPaying(channelID, channelID[:strings.LastIndex(channelID, "-ch")])
-			})))
+		campaign := testCampaign(id, "Game", 60*time.Minute, 60, 0)
+		campaign.AllowChannels = []Channel{{ID: id, Login: login, DisplayName: login, ACL: true}}
 
-			return
-		}
-
-		match := slugPattern.FindStringSubmatch(string(body))
-		if len(match) != 2 {
-			t.Errorf("directory request names no slug: %s", body)
-
-			return
-		}
-
-		slug := match[1]
-
-		size := 3
-		if slug == "game-8" {
-			size = 1
-		}
-
-		nodes := make([]string, 0, size)
-		for index := range size {
-			nodes = append(nodes, fmt.Sprintf(
-				`{"node": {"broadcaster": {"id": %q, "login": %q, "displayName": "Channel"}, "viewersCount": %d, "game": {"id": "9", "name": "Game", "slug": %q}}}`,
-				fmt.Sprintf("campaign-%s-ch%d", slug, index),
-				fmt.Sprintf("%s-%d", slug, index),
-				100-index,
-				slug))
-		}
-
-		_, _ = w.Write([]byte(`[{"data": {"game": {"streams": {"edges": [` + strings.Join(nodes, ",") + `]}}}}]`))
-	}))
-	t.Cleanup(server.Close)
-
-	ranked := make([]Campaign, 0, games)
-	for index := range games {
-		slug := fmt.Sprintf("game-%d", index)
-		ranked = append(ranked, Campaign{
-			ID:     fmt.Sprintf("campaign-%s", slug),
-			Status: "ACTIVE",
-			Game:   Game{ID: "9", Name: "Game", Slug: slug},
-		})
+		campaigns = append(campaigns, campaign)
 	}
+
+	handler, checks := aclServer(t, logins, func(channelID string) string {
+		return dropsPaying(channelID, channelID)
+	})
+
+	server := httptest.NewServer(handler)
+	t.Cleanup(server.Close)
 
 	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
 	client.gqlURL = server.URL
 	// The request count is the subject, not the rate: the limiter at the
-	// shipped 5 per second would spend two seconds on nine directories.
+	// shipped 5 per second would spend seconds on 25 stream checks.
 	client.limiter = NewLimiter(1000)
 
 	engine := NewEngine(EngineOptions{Settings: Settings{AvailableDropsCheck: true}})
 	engine.client = client
 
-	engine.gatherChannels(context.Background(), client, ranked)
+	engine.gatherChannels(context.Background(), client, campaigns)
 
 	if got := checks.Load(); got != 2 {
 		t.Fatalf("available drops requests = %d, want 2 for %d channels", got, channels)
@@ -1032,62 +1007,85 @@ func TestTheScanKeepsTwitchUnderTheRateLimit(t *testing.T) {
 	}
 }
 
-// TestAChannelThatFailsTheCheckDoesNotEmptyTheScan checks one refused channel
-// costs its own place and nothing else. The rest of the batch still reaches the
-// tracked set, and the log names the channel Twitch gave no answer for instead
-// of reporting it as a channel that pays out nothing.
-func TestAChannelThatFailsTheCheckDoesNotEmptyTheScan(t *testing.T) {
+// TestTheAvailableDropsCheckFiltersChannels checks the half the check still
+// decides. An allow-list channel is not from a drops filtered directory, so the
+// answer is what says whether the campaign can be earned there: the channel that
+// names it stays, and the one that names another campaign does not.
+func TestTheAvailableDropsCheckFiltersChannels(t *testing.T) {
 	t.Parallel()
 
-	var checks atomic.Int32
-
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		body, _ := io.ReadAll(r.Body)
-
-		if strings.Contains(string(body), "DropsHighlightService_AvailableDrops") {
-			checks.Add(1)
-
-			_, _ = w.Write([]byte(dropsEntries(body, func(channelID string) string {
-				if channelID == "2" {
-					// Twitch refused this operation, not the request.
-					return `{"errors": [{"message": "invalid channel id"}]}`
-				}
-
-				return dropsPaying(channelID, "campaign-1")
-			})))
-
-			return
+	handler, checks := aclServer(t, map[string]string{"busy": "1", "quiet": "2"}, func(channelID string) string {
+		if channelID == "1" {
+			return dropsPaying(channelID, "campaign-1")
 		}
 
-		_, _ = w.Write([]byte(`[{"data": {"game": {"streams": {"edges": [
-			{"node": {"broadcaster": {"id": "1", "login": "one", "displayName": "One"}, "viewersCount": 30, "game": {"id": "9", "name": "Game", "slug": "game"}}},
-			{"node": {"broadcaster": {"id": "2", "login": "two", "displayName": "Two"}, "viewersCount": 20, "game": {"id": "9", "name": "Game", "slug": "game"}}},
-			{"node": {"broadcaster": {"id": "3", "login": "three", "displayName": "Three"}, "viewersCount": 10, "game": {"id": "9", "name": "Game", "slug": "game"}}}
-		]}}}}]`))
-	}))
+		return dropsPaying(channelID, "campaign-2")
+	})
+
+	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
 
 	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
 	client.gqlURL = server.URL
 	client.limiter = NewLimiter(1000)
 
-	engine := NewEngine(EngineOptions{Settings: Settings{AvailableDropsCheck: true}})
+	engine := NewEngine(EngineOptions{Settings: Settings{
+		PriorityMode:        PriorityEndingSoonest,
+		AvailableDropsCheck: true,
+	}})
 	engine.client = client
 
-	engine.gatherChannels(context.Background(), client, []Campaign{{
-		ID: "campaign-1", Status: "ACTIVE", Game: Game{ID: "9", Name: "Game", Slug: "game"},
+	engine.gatherChannels(context.Background(), client, []Campaign{aclCampaign("campaign-1", "busy", "quiet")})
+
+	if len(engine.channels) != 1 {
+		t.Fatalf("tracked channels = %v, want only the channel that names the campaign", engine.channels)
+	}
+
+	if got, ok := engine.channels["1"]; !ok || got.Login != "busy" {
+		t.Fatalf("tracked channels = %v, want the paying channel", engine.channels)
+	}
+
+	if checks.Load() != 1 {
+		t.Fatalf("available drops requests = %d, want both checks in one request", checks.Load())
+	}
+}
+
+// TestAChannelThatFailsTheCheckDoesNotEmptyTheScan checks one refused channel
+// costs the scan nothing. A refused request is not an answer that says "nothing",
+// so the channel keeps its place, and the log names it instead of reporting it
+// as a channel that pays out nothing.
+func TestAChannelThatFailsTheCheckDoesNotEmptyTheScan(t *testing.T) {
+	t.Parallel()
+
+	handler, checks := aclServer(t, map[string]string{"one": "1", "two": "2", "three": "3"}, func(channelID string) string {
+		if channelID == "2" {
+			// Twitch refused this operation, not the request.
+			return `{"errors": [{"message": "invalid channel id"}]}`
+		}
+
+		return dropsPaying(channelID, "campaign-1")
+	})
+
+	server := httptest.NewServer(handler)
+	t.Cleanup(server.Close)
+
+	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
+	client.gqlURL = server.URL
+	client.limiter = NewLimiter(1000)
+
+	engine := NewEngine(EngineOptions{Settings: Settings{
+		AvailableDropsCheck: true,
 	}})
+	engine.client = client
+
+	engine.gatherChannels(context.Background(), client, []Campaign{aclCampaign("campaign-1", "one", "two", "three")})
 
 	if checks.Load() != 1 {
 		t.Fatalf("available drops requests = %d, want the three checks in one request", checks.Load())
 	}
 
-	if got := len(engine.channels); got != 2 {
-		t.Fatalf("tracked channels = %d, want the two channels Twitch answered for", got)
-	}
-
-	if _, ok := engine.channels["2"]; ok {
-		t.Fatal("the channel Twitch refused is still tracked")
+	if got := len(engine.channels); got != 3 {
+		t.Fatalf("tracked channels = %d, want all three: a refused answer is not a refusal to pay", got)
 	}
 
 	named := false
@@ -1098,7 +1096,7 @@ func TestAChannelThatFailsTheCheckDoesNotEmptyTheScan(t *testing.T) {
 	}
 
 	if !named {
-		t.Fatalf("log = %v, want a warning that names the channel Twitch refused", engine.log.Entries(0, 0))
+		t.Fatal("the channel Twitch refused is not named in a warning")
 	}
 }
 
@@ -1276,5 +1274,72 @@ func TestTheScanScopeLeavesTheRankingAlone(t *testing.T) {
 
 	if len(asked) != 1 || asked[0] != "slug-live" {
 		t.Fatalf("directories asked = %v, want only the game that can be watched now", asked)
+	}
+}
+
+// TestADirectoryChannelIsNotJudgedByTheAnswers guards the exact shape of the
+// bug that cost an event drop. The scan of a campaign without an allow list came
+// through its game's directory, which already carries the drops filter, and
+// Twitch does not name an event campaign per channel: the answers said another
+// campaign or nothing, and every channel was dropped. The answers are present
+// here, so this test cannot pass by having asked nothing.
+func TestADirectoryChannelIsNotJudgedByTheAnswers(t *testing.T) {
+	t.Parallel()
+
+	engine := NewEngine(EngineOptions{Settings: Settings{AvailableDropsCheck: true}})
+
+	scan := newScanCache()
+	scan.available["1"] = []string{"other-campaign"}
+	scan.available["2"] = []string{}
+
+	campaign := testCampaign("campaign-1", "Game", 60*time.Minute, 60, 0)
+
+	kept := engine.filterPaying(campaign, []Channel{{ID: "1"}, {ID: "2"}}, scan, []Campaign{campaign})
+
+	if len(kept) != 2 {
+		t.Fatalf("kept = %d channel(s), want both: the directory answer is the drops filter", len(kept))
+	}
+}
+
+// TestACampaignWithNoChannelIsNamedInAWarning guards the line that was missing
+// when an event campaign was filtered out of every scan: the miner worked on
+// another game and nothing named the drop that was not moving.
+func TestACampaignWithNoChannelIsNamedInAWarning(t *testing.T) {
+	t.Parallel()
+
+	engine := NewEngine(EngineOptions{})
+	campaign := testCampaign("campaign-1", "Event Game", 60*time.Minute, 60, 0)
+
+	engine.logUnwatchableCampaigns(
+		[]Campaign{campaign},
+		[]campaignScan{{campaign: campaign}},
+		map[string]Channel{},
+	)
+
+	named := false
+
+	for _, entry := range engine.log.Entries(0, 0) {
+		if entry.Level == LevelWarn && strings.Contains(entry.Message, "Event Game") &&
+			strings.Contains(entry.Message, "no channel to watch") {
+			named = true
+		}
+	}
+
+	if !named {
+		t.Fatal("a campaign with no channel left no warning")
+	}
+
+	// A campaign that a channel can watch says nothing.
+	engine = NewEngine(EngineOptions{})
+	engine.logUnwatchableCampaigns(
+		[]Campaign{campaign},
+		[]campaignScan{{campaign: campaign, channels: []Channel{{ID: "1"}}}},
+		map[string]Channel{"1": {ID: "1"}},
+	)
+
+	for _, entry := range engine.log.Entries(0, 0) {
+		if entry.Level == LevelWarn && strings.Contains(entry.Message, "no channel to watch") {
+			t.Fatalf("a watchable campaign warned: %s", entry.Message)
+		}
 	}
 }

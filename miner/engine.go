@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
-	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -996,16 +995,26 @@ func (e *Engine) gatherChannels(ctx context.Context, client *Client, campaignsTo
 		}
 	}
 
-	// Phase B: one batch answers the available drops check for every candidate,
-	// because what a channel pays out is a fact about the channel.
-	e.loadAvailable(ctx, client, all, scan)
+	// Phase B: one batch answers the available drops check for the candidates it
+	// decides, because what a channel pays out is a fact about the channel. A
+	// campaign with no allow list was scanned through a drops filtered directory
+	// and needs no answer, so a scan of such campaigns spends no request here.
+	checked := make([]Channel, 0, len(all))
+
+	for _, entry := range candidates {
+		if len(entry.campaign.AllowChannels) > 0 {
+			checked = append(checked, entry.channels...)
+		}
+	}
+
+	e.loadAvailable(ctx, client, checked, scan)
 
 	// Phase C: filter each campaign's candidates by its own answer, then fill the
 	// set in rank order.
 	fresh := map[string]Channel{}
 
 	for _, entry := range candidates {
-		for _, channel := range e.filterPaying(entry.campaign, entry.channels, scan) {
+		for _, channel := range e.filterPaying(entry.campaign, entry.channels, scan, campaignsToScan) {
 			if len(fresh) >= maxTrackedChannels {
 				break
 			}
@@ -1047,6 +1056,65 @@ func (e *Engine) gatherChannels(ctx context.Context, client *Client, campaignsTo
 	e.setTopics()
 
 	e.log.Call("tracking %d channel(s) for drop progress", len(fresh))
+
+	e.logUnwatchableCampaigns(campaignsToScan, candidates, fresh)
+}
+
+// unwatchableWarningLimit caps the lines this scan writes about campaigns it
+// could not find a channel for: a person reads the top of the ranking, and a
+// large inventory must not fill the log.
+const unwatchableWarningLimit = 3
+
+// logUnwatchableCampaigns names the campaigns of the ranking that this scan
+// left with no channel to watch.
+//
+// It is the line that was missing when an event campaign was filtered out of
+// every scan: the miner worked on another game, the reward never arrived, and
+// nothing said why. A campaign of the ranking that cannot be watched is now a
+// warning naming the campaign, its game, and how many channels the scan found
+// for it, so a missed drop is a line in the log and not a surprise later.
+func (e *Engine) logUnwatchableCampaigns(scanned []Campaign, candidates []campaignScan, kept map[string]Channel) {
+	warned := 0
+
+	for _, campaign := range scanned {
+		if warned == unwatchableWarningLimit {
+			return
+		}
+
+		var entry *campaignScan
+
+		for index := range candidates {
+			if candidates[index].campaign.ID == campaign.ID {
+				entry = &candidates[index]
+
+				break
+			}
+		}
+
+		// A campaign whose scan failed has its own line, naming the game.
+		if entry == nil || entry.err != nil {
+			continue
+		}
+
+		watchable := false
+
+		for _, channel := range entry.channels {
+			if _, ok := kept[channel.ID]; ok {
+				watchable = true
+
+				break
+			}
+		}
+
+		if watchable {
+			continue
+		}
+
+		warned++
+
+		e.log.Warn("no channel to watch %s (%s): %d channel(s) found, none kept; the drop cannot progress",
+			campaign.Name, campaign.Game.Name, len(entry.channels))
+	}
 }
 
 // scanCache is what one channel scan already learned from Twitch. A game's
@@ -1124,11 +1192,13 @@ func (c *scanCache) takeUnanswered() []string {
 	return out
 }
 
-// paysOut reports whether Twitch lists the campaign for the channel. A channel
-// without an answer pays out nothing, which is what a refused check meant before
-// the checks were batched.
-func (c *scanCache) paysOut(channelID, campaignID string) bool {
-	return slices.Contains(c.available[channelID], campaignID)
+// campaignsFor returns the campaigns Twitch lists for the channel, and whether
+// it answered at all. A refused batch leaves no entry, which is not the same
+// answer as an empty list.
+func (c *scanCache) campaignsFor(channelID string) ([]string, bool) {
+	ids, answered := c.available[channelID]
+
+	return ids, answered
 }
 
 // availableDropsCheckLimits how many channels of an allow list a scan and a
@@ -1229,7 +1299,7 @@ func (e *Engine) scanCandidates(ctx context.Context, client *Client, campaigns [
 // gameWalk is the scan's copy of a game's directory: the live channels, busiest
 // first, cut to the three a campaign is earned on.
 func (e *Engine) gameWalk(ctx context.Context, client *Client, slug string) ([]Channel, error) {
-	channels, err := client.GameDirectory(ctx, slug, 10)
+	channels, err := client.GameDirectory(ctx, slug, 20)
 	if err != nil {
 		return nil, err
 	}
@@ -1311,20 +1381,56 @@ func (e *Engine) loadAvailable(ctx context.Context, client *Client, channels []C
 	}
 }
 
-// filterPaying keeps the channels Twitch lists the campaign for.
-func (e *Engine) filterPaying(campaign Campaign, channels []Channel, scan *scanCache) []Channel {
-	if !e.Settings().AvailableDropsCheck {
+// filterPaying keeps the channels a campaign can be watched on.
+//
+// A campaign with no allow list was scanned through its game's directory, and
+// that request already carries the drops filter: Twitch answers it only for
+// channels streaming the game with drops enabled. Asking every one of them
+// which campaigns it pays out, and dropping it unless the answer names this one,
+// emptied whole event campaigns: Twitch does not name an event campaign per
+// channel, so a category with hundreds of live channels answered "nobody
+// streams this" and the drop was missed in silence.
+//
+// An allow list is a different question. Those channels do not come from a
+// drops filtered directory, so the check decides, and it asks what upstream
+// asks: does the channel pay out any campaign this scan could earn there.
+func (e *Engine) filterPaying(campaign Campaign, channels []Channel, scan *scanCache, earnable []Campaign) []Channel {
+	if !e.Settings().AvailableDropsCheck || len(campaign.AllowChannels) == 0 {
 		return channels
 	}
 
 	kept := make([]Channel, 0, len(channels))
+
 	for _, channel := range channels {
-		if scan.paysOut(channel.ID, campaign.ID) {
+		ids, answered := scan.campaignsFor(channel.ID)
+
+		// A refused batch is not a channel that pays nothing: it has its own
+		// line, and a check that failed must not empty the scan.
+		if !answered {
+			kept = append(kept, channel)
+
+			continue
+		}
+
+		if e.paysAny(ids, earnable, channel) {
 			kept = append(kept, channel)
 		}
 	}
 
 	return kept
+}
+
+// paysAny reports whether the channel's answer names a campaign this scan could
+// earn on that channel.
+func (e *Engine) paysAny(ids []string, earnable []Campaign, channel Channel) bool {
+	for _, id := range ids {
+		campaign, ok := campaignByID(earnable, id)
+		if ok && e.channelEarns(channel, campaign) {
+			return true
+		}
+	}
+
+	return false
 }
 
 // refresh fetches the inventory, claims finished drops, and selects the
@@ -2651,7 +2757,7 @@ func (e *Engine) pickChannel(ctx context.Context, client *Client, campaign Campa
 
 		e.loadAvailable(ctx, client, live, scan)
 
-		if channel := e.pickNotSilent(e.filterPaying(campaign, live, scan)); channel != nil {
+		if channel := e.pickNotSilent(e.filterPaying(campaign, live, scan, e.campaignPickOrder())); channel != nil {
 			return channel, nil
 		}
 	}
@@ -2677,9 +2783,9 @@ func (e *Engine) pickChannel(ctx context.Context, client *Client, campaign Campa
 		channels[index].Game = campaign.Game
 	}
 
-	e.loadAvailable(ctx, client, channels, scan)
-
-	return e.pickNotSilent(e.filterPaying(campaign, channels, scan)), nil
+	// The directory carried the drops filter already, so no per-channel answer
+	// is needed to trust it.
+	return e.pickNotSilent(e.filterPaying(campaign, channels, scan, e.campaignPickOrder())), nil
 }
 
 // pickNotSilent returns the first channel that was not just left for silence,

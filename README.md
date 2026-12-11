@@ -8,6 +8,14 @@ A rewrite of [DevilXD/TwitchDropsMiner](https://github.com/DevilXD/TwitchDropsMi
 | --- | --- | --- |
 | ![Dashboard](docs/screenshot-dashboard.png) | ![Inventory](docs/screenshot-inventory.png) | ![Dashboard on a phone](docs/screenshot-mobile.png) |
 
+## What it does
+
+- Signs in with a token copied from a browser sign-in, so no password reaches the server.
+- Ranks campaigns by end time or by the fewest minutes to spare, and mines only the games in your priority list when you ask for that.
+- Watches a live channel per campaign and claims drops as Twitch issues them.
+- Runs several accounts at once, each with its own token, settings and engine.
+- Shows progress, channels, claims and logs on a phone, in English or Simplified Chinese.
+
 ## Compared with the Python miner
 
 [TwitchDropsMiner](https://github.com/DevilXD/TwitchDropsMiner) is a desktop application: it opens a window, needs Python and a graphical session, and keeps one account per copy.
@@ -25,20 +33,6 @@ TDM Go is built for the machine that has no screen.
 
 The memory row matters when you pick a small server: the miner is one Go process, so it runs comfortably on 512 MB.
 
-## Releases
-
-A tag is a release. Pushing `v1.2.3` builds five binaries and attaches them to a GitHub Release.
-
-Each archive holds the binary, the built interface in `public/`, `.env.example`, the README and the licence.
-
-## What it does
-
-- Signs in with a token copied from a browser sign-in, so no password reaches the server.
-- Ranks campaigns by end time or by the fewest minutes to spare, and mines only the games in your priority list when you ask for that.
-- Watches a live channel per campaign and claims drops as Twitch issues them.
-- Runs several accounts at once, each with its own token, settings and engine.
-- Shows progress, channels, claims and logs on a phone, in English or Simplified Chinese.
-
 ## Run it
 
 Download the archive for your platform from the [latest release](https://github.com/jerryshell/tdmgo/releases/latest), unpack it, and start it:
@@ -47,6 +41,8 @@ Download the archive for your platform from the [latest release](https://github.
 ./tdmgo serve                # http://localhost:8000
 ./tdmgo serve --port 9000    # another port
 ```
+
+Each archive holds the binary, the built interface in `public/`, `.env.example`, the README and the licence.
 
 `uname -sm` prints the system and the architecture, which together name the archive:
 
@@ -176,36 +172,6 @@ The default already answers on the network. Three things can still block it:
 
 To put the miner behind a reverse proxy, follow [deploy/1panel.md](deploy/1panel.md). The short version: the public name goes in `APP_URL`, and the proxy must pass `X-Forwarded-Proto` and must not buffer the log stream.
 
-## Develop it
-
-Needs Go 1.27+ and Node.js 22.18+, 24.11+ or 26+, the versions Vite supports. No display server and no Docker image are needed.
-
-```bash
-git clone git@github.com:jerryshell/tdmgo.git
-cd tdmgo
-npm ci
-npm run build          # or: npm run dev, which serves assets instead
-go run . serve
-```
-
-Run `go run . migrate` when you want to see the migrations report.
-
-Before a commit, in this order:
-
-| Command | What it checks |
-| --- | --- |
-| `npm run check` | Oxlint with the React and accessibility rules, Oxfmt, and the TypeScript check; `npm run check:fix` applies what it can |
-| `npm test` | The interface's unit tests: the message catalog, the time and duration helpers |
-| `npm run test:tear` | Model tests: seeded runs of real calls against the app's JSON API, two at a time, for the state and concurrency bugs a single call cannot show |
-| `npm run quality` | Dead code, unused dependencies, import cycles and duplicated blocks, across the whole project |
-| `npm run audit` | The same checks on the files this branch touches, against `HEAD` |
-| `go vet ./...` | Go vet across every package |
-| `gofmt -w .` | Go formatting |
-| `go test -race ./...` | The whole suite |
-| `npm run screenshots` | Rebuilds `docs/` for a change the screenshots show |
-
-`make build`, `make migrate` and `make run` wrap the common steps.
-
 ## Access
 
 The miner lets in anyone who can reach it until a token exists. That is fine on localhost and wrong on a domain, and it is the one setting worth changing before the address leaves your network. Open Settings, then Access, and create a token.
@@ -286,6 +252,40 @@ Every endpoint returns JSON under `/api`. Reads and miner actions accept `?accou
 - `error`: Twitch is unreachable. The miner backs off and retries on its own.
 - `Syntax error: ")" unexpected` from the binary: the archive is for another architecture. Compare `uname -sm` with the table above. Stop the wrong process with `pm2 delete tdmgo` before starting the right one, or pm2 keeps the old path.
 - Otherwise: attach `/api/diagnostics` and the Logs page to a bug report.
+
+## Develop it
+
+Needs Go 1.27+ and Node.js 22.18+, 24.11+ or 26+, the versions Vite supports. No display server and no Docker image are needed.
+
+```bash
+git clone git@github.com:jerryshell/tdmgo.git
+cd tdmgo
+npm ci
+npm run build          # or: npm run dev, which serves assets instead
+go run . serve
+```
+
+Run `go run . migrate` when you want to see the migrations report.
+
+Before a commit, in this order:
+
+| Command | What it checks |
+| --- | --- |
+| `npm run check` | Oxlint with the React and accessibility rules, Oxfmt, and the TypeScript check; `npm run check:fix` applies what it can |
+| `npm test` | The interface's unit tests: the message catalog, the time and duration helpers |
+| `npm run test:tear` | Model tests: seeded runs of real calls against the app's JSON API, two at a time, for the state and concurrency bugs a single call cannot show |
+| `npm run quality` | Dead code, unused dependencies, import cycles and duplicated blocks, across the whole project |
+| `npm run audit` | The same checks on the files this branch touches, against `HEAD` |
+| `go vet ./...` | Go vet across every package |
+| `gofmt -w .` | Go formatting |
+| `go test -race ./...` | The whole suite |
+| `npm run screenshots` | Rebuilds `docs/` for a change the screenshots show |
+
+`make build`, `make migrate` and `make run` wrap the common steps.
+
+## Releases
+
+A tag is a release. Pushing `v1.2.3` builds five binaries and attaches them to a GitHub Release.
 
 Miner rules, architecture and invariants live in [AGENTS.md](https://github.com/jerryshell/tdmgo/blob/main/AGENTS.md).
 

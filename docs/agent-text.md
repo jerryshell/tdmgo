@@ -45,7 +45,7 @@ A section is a heading and the paragraphs under it. The number is what a prune o
 | `AGENTS.md` | Secrets | 234 |
 | `AGENTS.md` | Skills | 195 |
 | `AGENTS.md` | Contributor and agent guide | 153 |
-| `README.md` | Run it | 1329 |
+| `README.md` | Run it | 1437 |
 | `README.md` | Access | 1103 |
 | `README.md` | Upgrade | 907 |
 | `README.md` | Configuration | 809 |
@@ -56,11 +56,11 @@ A section is a heading and the paragraphs under it. The number is what a prune o
 | `README.md` | TDM Go | 584 |
 | `README.md` | What it does | 467 |
 | `README.md` | Lost the token text | 373 |
-| `README.md` | Troubleshooting | 349 |
 | `README.md` | Develop it | 285 |
+| `README.md` | Releases | 270 |
 | `README.md` | Settings | 213 |
-| `README.md` | Releases | 204 |
 | `README.md` | API | 200 |
+| `README.md` | Troubleshooting | 175 |
 | `README.md` | Data | 144 |
 | `README.md` | Keep the whole log | 130 |
 | `.agents/skills/writing-laravel-go-apps/SKILL.md` | Read the installed documentation first | 860 |

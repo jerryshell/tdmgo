@@ -944,9 +944,11 @@ export const metricCell = 'bg-surface px-5 py-4';
 export const metricLabel = 'text-[11px] font-medium text-ink-faint';
 export const metricValue = 'mt-0.5 font-mono text-xl font-semibold tracking-tight tabular-nums text-ink';
 
-/** The strip at the top of a page: one live line and its controls. It carries
- *  less room than a card body, so it reads as a status bar and not as content. */
-export const statusBar = 'px-5 py-4';
+/** The lead row of a card: one live line and the controls that change it. It
+ *  carries less room than a card body, so it reads as a status bar and not as
+ *  content, and the same side inset as the rows under it, so the state above
+ *  and the campaign below start on one edge. */
+export const cardLead = 'px-6 py-4';
 
 /** Formats an ISO timestamp for display in the local time zone. */
 export function stamp(value: string | null | undefined): string {

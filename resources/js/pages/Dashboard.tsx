@@ -21,6 +21,7 @@ import {
     cardRowTight,
     cardTitle,
     cardFoot,
+    cardLead,
     duration,
     elapsed,
     metricCell,
@@ -31,7 +32,6 @@ import {
     rowAction,
     rowName,
     stamp,
-    statusBar,
 } from '../components/ui';
 import { useT } from '../i18n';
 import { useAccess } from '../lib/access';
@@ -230,11 +230,12 @@ export default function Dashboard({ status: initial }: Props) {
             <div className={pageStack}>
                 {error ? <Notice tone="error">{error}</Notice> : null}
 
-                {/* What the miner is doing right now, and the one control that
-                    changes it. The block is a status line, not a dashboard: the
-                    data it summarises has a card of its own below. */}
-                <Card className={statusBar}>
-                    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+                {/* What the miner is earning right now, in one card: the state
+                    and its two controls, the campaign, its drops, and the tally
+                    that closes it. They describe one thing, and as two boxes
+                    they were two screens on a phone. */}
+                <Card>
+                    <div className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-3 ${cardLead}`}>
                         <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
                             <StateChip state={status.state} />
                             <p className={`min-w-0 truncate ${bodyText} text-ink`}>
@@ -305,6 +306,85 @@ export default function Dashboard({ status: initial }: Props) {
                             />
                         </div>
                     </div>
+
+                    {/* One body, held apart by a line. The empty state wears the
+                        same line, so a card with nothing to mine keeps its shape
+                        and the two controls stay where the reader last saw them. */}
+                    <div className="border-t border-line-soft">
+                        {campaign ? (
+                            <>
+                                <div className={`flex items-start gap-4 ${cardHead}`}>
+                                    <GameCover url={campaign.game?.box_art_url} />
+                                    <div className="min-w-0 flex-1">
+                                        <p className={`truncate ${cardTitle}`}>{campaign.name}</p>
+                                        <p className={`truncate ${bodyText} text-ink-soft`}>{campaign.game?.name}</p>
+                                        <p className={`mt-0.5 ${asideText} tabular-nums`}>
+                                            {t('inventory.ends', { time: stamp(campaign.ends_at) })}
+                                        </p>
+                                    </div>
+                                    {/* The campaign's own two facts stand at
+                                        its end: how far its drops got, and the
+                                        minutes the current one still owes. */}
+                                    <div className="shrink-0 text-right">
+                                        <p className={`${asideText} tabular-nums`}>
+                                            {t('inventory.drops', { claimed: earned, total: drops.length })}
+                                        </p>
+                                        {active ? (
+                                            <p className={`mt-0.5 ${asideText} tabular-nums`}>
+                                                {t('common.toWatch', { time: duration(remaining, t) })}
+                                            </p>
+                                        ) : null}
+                                    </div>
+                                </div>
+
+                                <ul className="divide-y divide-line-soft">
+                                    {drops.map((item) => {
+                                        const current = item.id === drop?.id;
+
+                                        return (
+                                            <li
+                                                key={item.id}
+                                                className={`flex items-center gap-3 ${cardRowTight} ${
+                                                    current ? 'bg-accent-soft/40' : ''
+                                                }`}
+                                            >
+                                                {/* The reward's own image. A drop
+                                                    can carry several, and the
+                                                    first one stands for the
+                                                    row. */}
+                                                <GameCover size="row" url={item.benefits[0]?.image_url} />
+                                                <div className="min-w-0 flex-1">
+                                                    <div className="mb-1.5 flex items-center gap-2">
+                                                        <p
+                                                            className={`min-w-0 truncate ${bodyText} ${
+                                                                current ? 'font-medium text-ink' : 'text-ink-soft'
+                                                            }`}
+                                                        >
+                                                            {item.name ||
+                                                                item.benefits.map((benefit) => benefit.name).join(', ')}
+                                                        </p>
+                                                        {current ? (
+                                                            <Badge tone="accent">{t('dashboard.mining')}</Badge>
+                                                        ) : null}
+                                                    </div>
+                                                    <DropProgress
+                                                        current={item.current_minutes}
+                                                        required={item.required_minutes}
+                                                        claimed={item.claimed}
+                                                        compact
+                                                    />
+                                                </div>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            </>
+                        ) : (
+                            <Empty icon="inventory" title={t('dashboard.noCampaign')} />
+                        )}
+                    </div>
+
+                    <ClaimMetrics today={status.claimed_today} total={status.claimed_total} />
                 </Card>
 
                 {/* The analysis line is the reason for the error state, so it is
@@ -352,91 +432,6 @@ export default function Dashboard({ status: initial }: Props) {
                         </div>
                     </Section>
                 ) : null}
-
-                {/* The campaign the miner is earning, with every drop it holds.
-                    This is the one place a drop's minutes appear: the status
-                    line above says what is watched, not how far it got. The
-                    counters close the same card, so they read as the campaign's
-                    own tally instead of as a card with one line in it. */}
-                <Section
-                    title={t('dashboard.currentCampaign')}
-                    aside={
-                        active ? (
-                            <span className={`${asideText} tabular-nums`}>
-                                {t('common.toWatch', { time: duration(remaining, t) })}
-                            </span>
-                        ) : null
-                    }
-                >
-                    <Card>
-                        {campaign ? (
-                            <>
-                                <div className={`flex items-start gap-4 ${cardHead}`}>
-                                    <GameCover url={campaign.game?.box_art_url} />
-                                    <div className="min-w-0 flex-1">
-                                        <p className={`truncate ${cardTitle}`}>{campaign.name}</p>
-                                        <p className={`truncate ${bodyText} text-ink-soft`}>{campaign.game?.name}</p>
-                                        <p className={`mt-0.5 ${asideText} tabular-nums`}>
-                                            {t('inventory.ends', { time: stamp(campaign.ends_at) })}
-                                        </p>
-                                    </div>
-                                    <span className={`shrink-0 ${asideText} tabular-nums`}>
-                                        {t('inventory.drops', { claimed: earned, total: drops.length })}
-                                    </span>
-                                </div>
-
-                                <ul className="divide-y divide-line-soft">
-                                    {drops.map((item) => {
-                                        const current = item.id === drop?.id;
-
-                                        return (
-                                            <li
-                                                key={item.id}
-                                                className={`flex items-center gap-3 ${cardRowTight} ${
-                                                    current ? 'bg-accent-soft/40' : ''
-                                                }`}
-                                            >
-                                                {/* The reward's own image. A drop
-                                                    can carry several, and the
-                                                    first one stands for the
-                                                    row. */}
-                                                <GameCover size="row" url={item.benefits[0]?.image_url} />
-                                                <div className="min-w-0 flex-1">
-                                                    <div className="mb-1.5 flex items-center gap-2">
-                                                        <p
-                                                            className={`min-w-0 truncate ${bodyText} ${
-                                                                current ? 'font-medium text-ink' : 'text-ink-soft'
-                                                            }`}
-                                                        >
-                                                            {item.name ||
-                                                                item.benefits.map((benefit) => benefit.name).join(', ')}
-                                                        </p>
-                                                        {current ? (
-                                                            <Badge tone="accent">{t('dashboard.mining')}</Badge>
-                                                        ) : null}
-                                                    </div>
-                                                    <DropProgress
-                                                        current={item.current_minutes}
-                                                        required={item.required_minutes}
-                                                        claimed={item.claimed}
-                                                        compact
-                                                    />
-                                                </div>
-                                            </li>
-                                        );
-                                    })}
-                                </ul>
-
-                                <ClaimMetrics today={status.claimed_today} total={status.claimed_total} />
-                            </>
-                        ) : (
-                            <div>
-                                <Empty icon="inventory" title={t('dashboard.noCampaign')} />
-                                <ClaimMetrics today={status.claimed_today} total={status.claimed_total} />
-                            </div>
-                        )}
-                    </Card>
-                </Section>
 
                 <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
                     <Section

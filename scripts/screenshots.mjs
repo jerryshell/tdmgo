@@ -100,6 +100,7 @@ async function secretsToHide() {
 
     const status = await response.json();
     const login = status.login ?? '';
+    const account = status.account?.name ?? '';
 
     const pairs = [];
     if (login) {
@@ -107,6 +108,13 @@ async function secretsToHide() {
         pairs.push([login.replace(/^./, (c) => c.toUpperCase()), 'Demo']);
     }
     if (status.user_id) pairs.push([String(status.user_id), '0000000']);
+    // The account's label is what a person called this account, and it can be
+    // their own name. A frame is a public README, so it reads `demo` as well,
+    // and the audit below refuses a capture where it survived.
+    if (account) {
+        pairs.push([account, 'demo']);
+        pairs.push([account.replace(/^./, (c) => c.toUpperCase()), 'Demo']);
+    }
 
     return { pairs, login };
 }

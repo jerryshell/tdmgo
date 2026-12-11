@@ -471,11 +471,6 @@ export default function Dashboard({ status: initial }: Props) {
                                                             campaigns={campaigns}
                                                         />
                                                     </div>
-                                                    <ChannelName
-                                                        channel={channel}
-                                                        link={channel.watching}
-                                                        campaigns={campaigns}
-                                                    />
                                                     {channel.watching ? (
                                                         <Badge tone="success">{t('dashboard.watchingBadge')}</Badge>
                                                     ) : (

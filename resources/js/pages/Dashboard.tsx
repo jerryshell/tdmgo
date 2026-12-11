@@ -392,10 +392,15 @@ export default function Dashboard({ status: initial }: Props) {
                                         return (
                                             <li
                                                 key={item.id}
-                                                className={`flex items-start gap-3 ${cardRowTight} ${
+                                                className={`flex items-center gap-3 ${cardRowTight} ${
                                                     current ? 'bg-accent-soft/40' : ''
                                                 }`}
                                             >
+                                                {/* The reward's own image. A drop
+                                                    can carry several, and the
+                                                    first one stands for the
+                                                    row. */}
+                                                <GameCover size="row" url={item.benefits[0]?.image_url} />
                                                 <div className="min-w-0 flex-1">
                                                     <div className="mb-1.5 flex items-center gap-2">
                                                         <p

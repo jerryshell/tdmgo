@@ -249,16 +249,24 @@ function CampaignCard({ campaign }: { campaign: CampaignView }) {
                     bar with its drop instead of animating it to another value. */}
                 <ul className="mt-4 space-y-3">
                     {drops.map((drop, index) => (
-                        <li key={drop.id !== '' ? drop.id : `${drop.name}-${index}`}>
-                            <p className="mb-1 truncate text-xs text-ink-soft">
-                                {drop.benefits.map((benefit) => benefit.name).join(', ') || drop.name}
-                            </p>
-                            <DropProgress
-                                current={drop.current_minutes}
-                                required={drop.required_minutes}
-                                claimed={drop.claimed}
-                                compact
-                            />
+                        <li
+                            key={drop.id !== '' ? drop.id : `${drop.name}-${index}`}
+                            className="flex items-center gap-3"
+                        >
+                            {/* The reward's own image. A drop can carry several,
+                                and the first one stands for the row. */}
+                            <GameCover size="row" url={drop.benefits[0]?.image_url} />
+                            <div className="min-w-0 flex-1">
+                                <p className="mb-1 truncate text-xs text-ink-soft">
+                                    {drop.benefits.map((benefit) => benefit.name).join(', ') || drop.name}
+                                </p>
+                                <DropProgress
+                                    current={drop.current_minutes}
+                                    required={drop.required_minutes}
+                                    claimed={drop.claimed}
+                                    compact
+                                />
+                            </div>
                         </li>
                     ))}
                 </ul>

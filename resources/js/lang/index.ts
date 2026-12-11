@@ -120,7 +120,7 @@ export const en = {
     'access.renamed': 'Token renamed.',
     'access.regenerate': 'Regenerate',
     'access.regenerateConfirm':
-        'Regenerate {name}? The current text stops working at once, and the new one is shown once.',
+        'Regenerate {name}? The current text stops working at once. The new text replaces it in this list, where it can be revealed and copied again.',
     'access.regenerated': 'New text made. The old one no longer signs anyone in.',
     'access.none': 'No tokens yet.',
     'access.revoke': 'Revoke',
@@ -403,7 +403,8 @@ export const zhCN: Dictionary = {
     'access.renaming': '重命名中…',
     'access.renamed': 'token 已重命名。',
     'access.regenerate': '重新生成',
-    'access.regenerateConfirm': '重新生成 {name}？当前文本会立即失效，新文本只显示一次。',
+    'access.regenerateConfirm':
+        '重新生成 {name}？当前文本会立即失效。新文本替换列表里的旧文本，之后仍可随时查看和复制。',
     'access.regenerated': '已生成新文本，旧文本无法再登录。',
     'access.none': '还没有 token。',
     'access.revoke': '吊销',

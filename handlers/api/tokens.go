@@ -41,8 +41,8 @@ func Tokens(r *web.Request) *web.Response {
 	return web.JSON(map[string]any{"tokens": out, "enabled": len(tokens) > 0})
 }
 
-// StoreToken mints a token and returns its text once. It is the only time the
-// text exists outside the person's copy.
+// StoreToken mints a token and answers its text, so its creator can copy it
+// without opening the list.
 func StoreToken(r *web.Request) *web.Response {
 	form, err := r.Validate[tokenInput]()
 	if err != nil {

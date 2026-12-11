@@ -12,6 +12,7 @@ import {
     SearchField,
     cardHead,
     controlLabel,
+    logText,
     secondaryButton,
     segmented,
     segmentedItem,
@@ -46,6 +47,22 @@ export default function Logs({ entries: initial, account }: Props) {
     const [level, setLevel] = useState<'all' | 'warn' | 'error'>('all');
     const [query, setQuery] = useState('');
     const [follow, setFollow] = useState(true);
+    // A message that fits its line is the common case, and 200 of them that wrap
+    // into three lines each are the page a phone cannot read. One line answers
+    // most questions; the ones it cannot are one tap away.
+    const [open, setOpen] = useState<ReadonlySet<number>>(new Set());
+    const toggleOpen = (id: number) =>
+        setOpen((current) => {
+            const next = new Set(current);
+
+            if (next.has(id)) {
+                next.delete(id);
+            } else {
+                next.add(id);
+            }
+
+            return next;
+        });
     // The page arrives with lines from the server, so it starts live: a slow
     // first connect must not flash "reconnecting" over a list that is there.
     const [connected, setConnected] = useState(true);
@@ -237,7 +254,7 @@ export default function Logs({ entries: initial, account }: Props) {
 
                 <div
                     ref={scroller}
-                    className="h-[60vh] overflow-y-auto overscroll-contain bg-surface px-6 py-3 font-mono text-[12px] leading-relaxed"
+                    className={`h-[60vh] overflow-y-auto overscroll-contain bg-surface px-6 py-3 ${logText}`}
                 >
                     {visible.length === 0 ? (
                         <Empty icon="logs" title={t('logs.emptyFiltered')} />
@@ -245,25 +262,38 @@ export default function Logs({ entries: initial, account }: Props) {
                         // On a phone the stamp and the level take half the row,
                         // so the message wraps into a narrow column. The two of
                         // them move onto a line of their own and the message gets
-                        // the full width.
-                        visible.map((entry) => (
-                            <div
-                                key={entry.id}
-                                className="flex flex-col gap-y-0.5 border-b border-line-soft/60 py-1 whitespace-pre-wrap last:border-b-0 sm:flex-row sm:gap-x-3"
-                            >
-                                <span className="flex shrink-0 items-center gap-2 sm:contents">
-                                    <span className="text-ink-faint tabular-nums">
-                                        {new Date(entry.time).toLocaleTimeString()}
+                        // the full width. A tap opens the whole message; a search
+                        // opens the lines that matched, because the words that
+                        // matched may be the ones the line ends before.
+                        visible.map((entry) => {
+                            const expanded = open.has(entry.id) || query.trim() !== '';
+
+                            return (
+                                <button
+                                    type="button"
+                                    key={entry.id}
+                                    onClick={() => toggleOpen(entry.id)}
+                                    aria-expanded={expanded}
+                                    className="flex w-full flex-col gap-y-0.5 border-b border-line-soft/60 py-1 text-left whitespace-pre-wrap last:border-b-0 sm:flex-row sm:gap-x-3"
+                                >
+                                    <span className="flex shrink-0 items-center gap-2 sm:contents">
+                                        <span className="text-ink-faint tabular-nums">
+                                            {new Date(entry.time).toLocaleTimeString()}
+                                        </span>
+                                        <span
+                                            className={`w-9 shrink-0 font-medium ${levelTone[entry.level] ?? 'text-ink-soft'}`}
+                                        >
+                                            {levelLabel[entry.level] ?? entry.level}
+                                        </span>
                                     </span>
                                     <span
-                                        className={`w-9 shrink-0 font-medium ${levelTone[entry.level] ?? 'text-ink-soft'}`}
+                                        className={`min-w-0 text-ink sm:flex-1 ${expanded ? 'break-words' : 'truncate'}`}
                                     >
-                                        {levelLabel[entry.level] ?? entry.level}
+                                        {entry.message}
                                     </span>
-                                </span>
-                                <span className="min-w-0 break-words text-ink">{entry.message}</span>
-                            </div>
-                        ))
+                                </button>
+                            );
+                        })
                     )}
                 </div>
             </Card>

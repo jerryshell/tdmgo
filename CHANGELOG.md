@@ -2,7 +2,7 @@
 
 What changed in each release, in the words a person reads before upgrading. The release workflow prints the section for a tag as that release's notes, so a tag without a section here fails its build.
 
-## Unreleased
+## v0.8.0
 
 - The account list keeps the name it is named by. On a phone the row gave its three actions their width first and the name took what was left, so a list of accounts read `Second a…` and `d…`; the name keeps a column of its own now, and the actions move to the line under it.
 - The priority rows and the log header keep their words at 320 pixels. Three move buttons squeezed a game name to `Counter-Strik…`, and the four controls of the log header left its state a few pixels, so both put the controls on a second line when the first cannot hold them.

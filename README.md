@@ -8,6 +8,26 @@ A rewrite of [DevilXD/TwitchDropsMiner](https://github.com/DevilXD/TwitchDropsMi
 | --- | --- | --- |
 | ![Dashboard](docs/screenshot-dashboard.png) | ![Inventory](docs/screenshot-inventory.png) | ![Dashboard on a phone](docs/screenshot-mobile.png) |
 
+## Hand it to an AI agent
+
+Copy this into your assistant, with the machine and the repository in reach:
+
+```text
+Install or upgrade TDM Go on this machine.
+
+README.md is the source: "Run it" is a first install, "Upgrade" is a new version,
+"Access" and "Data" name what must not leave the machine. Follow them as written.
+
+Rules for you:
+- Stop the running miner before you replace its binary. Never start a second copy:
+  two processes share one database.
+- Back up storage/ first, and keep .env and storage/ in place.
+- Do not print a token, and do not paste one into this chat.
+
+Report the version now running, the address it answers on, and what you changed,
+backed up or left alone.
+```
+
 ## What it does
 
 - Signs in with a token copied from a browser sign-in, so no password reaches the server.
@@ -93,26 +113,6 @@ Only warnings and errors reach the log file, and a heartbeat line stays in memor
 
 ```bash
 TDMGO_LOG_LEVEL=call pm2 restart tdmgo --update-env
-```
-
-### Hand it to an AI agent
-
-Copy this into your assistant, with the machine and the repository in reach:
-
-```text
-Install or upgrade TDM Go on this machine.
-
-README.md is the source: "Run it" is a first install, "Upgrade" is a new version,
-"Access" and "Data" name what must not leave the machine. Follow them as written.
-
-Rules for you:
-- Stop the running miner before you replace its binary. Never start a second copy:
-  two processes share one database.
-- Back up storage/ first, and keep .env and storage/ in place.
-- Do not print a token, and do not paste one into this chat.
-
-Report the version now running, the address it answers on, and what you changed,
-backed up or left alone.
 ```
 
 ### Upgrade

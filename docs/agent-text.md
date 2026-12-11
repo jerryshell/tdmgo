@@ -7,7 +7,7 @@ Text has two destinations. A paragraph whose facts code or another file already 
 | File | Bytes | Paragraphs | Restated | Contract | Pointer | Claim |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | `AGENTS.md` | 39130 | 240 | 5 | 103 | 29 | 103 |
-| `README.md` | 14291 | 132 | 1 | 0 | 36 | 95 |
+| `README.md` | 14290 | 132 | 1 | 0 | 36 | 95 |
 | `.agents/skills/writing-laravel-go-apps/SKILL.md` | 2653 | 26 | 0 | 0 | 11 | 15 |
 | `.agents/skills/testing-laravel-go-apps/SKILL.md` | 2603 | 18 | 0 | 0 | 0 | 18 |
 | `.agents/skills/database-and-models/SKILL.md` | 2389 | 15 | 0 | 0 | 1 | 14 |
@@ -17,7 +17,7 @@ Text has two destinations. A paragraph whose facts code or another file already 
 | `.agents/skills/upgrading-laravel-go/SKILL.md` | 1927 | 12 | 0 | 0 | 5 | 7 |
 | `.agents/skills/auth-and-authorization/SKILL.md` | 1736 | 8 | 0 | 0 | 0 | 8 |
 
-**70850 bytes of agent-facing text, 40815 of them a claim no check holds (57%).**
+**70849 bytes of agent-facing text, 40815 of them a claim no check holds (57%).**
 
 ## What to fix
 

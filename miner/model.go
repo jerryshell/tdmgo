@@ -2,6 +2,7 @@ package miner
 
 import (
 	"math"
+	"strings"
 	"time"
 )
 
@@ -71,6 +72,11 @@ type Drop struct {
 	// without Twitch confirming the drop.
 	OverrunMinutes int `json:"-"`
 }
+
+// RewardSeparator joins the names of one drop's rewards into the line a claim
+// row stores, and splits that line again when a row looks up the image of the
+// reward it names.
+const RewardSeparator = ", "
 
 // Rewards joins the benefit names for display.
 func (d Drop) Rewards() string {
@@ -407,13 +413,5 @@ type Channel struct {
 }
 
 func joinComma(values []string) string {
-	out := ""
-	for i, value := range values {
-		if i > 0 {
-			out += ", "
-		}
-		out += value
-	}
-
-	return out
+	return strings.Join(values, RewardSeparator)
 }

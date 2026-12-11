@@ -526,7 +526,12 @@ export default function Dashboard({ status: initial }: Props) {
                                                 key={claim.drop_id}
                                                 className={`flex items-center gap-3 ${cardRowTight}`}
                                             >
-                                                <GameCover size="row" url={artOf(claim.game)} />
+                                                {/* The reward wears its own
+                                                    image; a reward the
+                                                    inventory does not name
+                                                    falls back to the cover of
+                                                    its game. */}
+                                                <GameCover size="row" url={claim.image_url || artOf(claim.game)} />
                                                 <Icon name="check" className="size-3.5 shrink-0 text-success" />
                                                 {/* The reward keeps the line and
                                                     the game sits under it. One

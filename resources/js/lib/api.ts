@@ -120,6 +120,9 @@ export interface Claim {
     game: string;
     rewards: string;
     claimed_at: string;
+    /** The image of the reward the claim names, joined from the inventory as
+     *  the row is read. Empty when the inventory does not name that reward. */
+    image_url?: string;
 }
 
 export interface AccountSummary {

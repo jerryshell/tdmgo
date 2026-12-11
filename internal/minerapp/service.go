@@ -249,6 +249,12 @@ func (s *Service) Channels(ctx context.Context, accountID int64) []miner.Channel
 	return s.Engine(ctx, accountID).Channels()
 }
 
+// RewardImages returns the images of the account's claimed rewards, by reward
+// name, as the last refresh read them.
+func (s *Service) RewardImages(ctx context.Context, accountID int64) map[string]string {
+	return s.Engine(ctx, accountID).RewardImages()
+}
+
 // WatchChannel switches the account to a tracked channel by ID or login.
 func (s *Service) WatchChannel(ctx context.Context, accountID int64, id string) error {
 	return s.Engine(ctx, accountID).WatchChannel(id)

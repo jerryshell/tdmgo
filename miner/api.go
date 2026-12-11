@@ -12,6 +12,9 @@ import (
 // Inventory is the parsed state of the account's drops.
 type Inventory struct {
 	Campaigns []Campaign
+	// RewardImages maps the name of a reward the account was granted to that
+	// reward's own image. Nothing stores it: a claim row joins it as it reads.
+	RewardImages map[string]string
 	// SkippedDetails counts campaigns whose detail query Twitch refused.
 	SkippedDetails int
 }
@@ -34,18 +37,20 @@ func (c *Client) FetchInventory(ctx context.Context) (Inventory, error) {
 		return Inventory{}, err
 	}
 
-	campaigns, err := ParseInventoryResponses(inventoryData, dashboardData, details)
+	campaigns, rewardImages, err := parseInventory(inventoryData, dashboardData, details)
 	if err != nil {
 		return Inventory{}, err
 	}
 
-	return Inventory{Campaigns: campaigns, SkippedDetails: skipped}, nil
+	return Inventory{Campaigns: campaigns, RewardImages: rewardImages, SkippedDetails: skipped}, nil
 }
 
 // ParseInventoryResponses is the pure half of FetchInventory, exported for
-// tests.
+// tests. The reward images are left out, because only a claim row reads them.
 func ParseInventoryResponses(inventory, dashboard map[string]any, details []map[string]any) ([]Campaign, error) {
-	return parseInventory(inventory, dashboard, details)
+	campaigns, _, err := parseInventory(inventory, dashboard, details)
+
+	return campaigns, err
 }
 
 // fetchCampaignDetails requests the detail object of every active or upcoming

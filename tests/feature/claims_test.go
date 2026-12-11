@@ -59,3 +59,57 @@ func TestClaimedTodayFollowsTheApplicationClock(t *testing.T) {
 	client.Travel(24 * time.Hour)
 	client.GetJSON("/api/status").AssertJSONPath("claimed_today", 0)
 }
+
+// TestAClaimRowShowsTheImageOfItsReward checks the dashboard's claim rows: the
+// image of the reward a claim names is joined at read time from the inventory's
+// claimed rewards, so nothing about it is stored.
+func TestAClaimRowShowsTheImageOfItsReward(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	service := services.From(ctx).Miner
+	id := defaultAccountID(t, client)
+
+	image := "https://static-cdn.jtvnw.net/twitch-quests-assets/REWARD/lantern.png"
+
+	// A reward holds its own image, and the claim names two rewards: the join
+	// takes the first one the inventory knows.
+	service.Engine(ctx, id).SetRewardImages(map[string]string{"Lantern": image})
+
+	if err := service.StoreClaims(ctx, id, []models.Claim{{
+		DropID:     "drop-reward-image",
+		DropName:   "Lantern Drop",
+		CampaignID: "campaign-reward-image",
+		Game:       "Test Game",
+		Rewards:    "Old Hat, Lantern",
+	}}); err != nil {
+		t.Fatalf("StoreClaims() error = %v", err)
+	}
+
+	client.GetJSON("/api/claims").AssertOK().AssertJSONPath("claims.0.image_url", image)
+}
+
+// TestAClaimRowWithoutAKnownRewardKeepsAnEmptyImage checks the fallback: a
+// reward the inventory does not name answers an empty address, so the row draws
+// the game's cover, which is what it drew before the image existed.
+func TestAClaimRowWithoutAKnownRewardKeepsAnEmptyImage(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	service := services.From(ctx).Miner
+	id := defaultAccountID(t, client)
+
+	service.Engine(ctx, id).SetRewardImages(map[string]string{
+		"Lantern": "https://static-cdn.jtvnw.net/twitch-quests-assets/REWARD/lantern.png",
+	})
+
+	if err := service.StoreClaims(ctx, id, []models.Claim{{
+		DropID:     "drop-unknown-reward",
+		DropName:   "Unknown Drop",
+		CampaignID: "campaign-unknown-reward",
+		Game:       "Test Game",
+		Rewards:    "Reward Nobody Named",
+	}}); err != nil {
+		t.Fatalf("StoreClaims() error = %v", err)
+	}
+
+	client.GetJSON("/api/claims").AssertOK().AssertJSONPath("claims.0.image_url", "")
+}

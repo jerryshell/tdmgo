@@ -17,7 +17,8 @@ var fixtures embed.FS
 var dimensionsPattern = regexp.MustCompile(`(?i)-\d+x\d+(\.(?:jpg|png|gif))$`)
 
 // parseInventory turns the Inventory and ViewerDropsDashboard responses, plus
-// one DropCampaignDetails response per campaign, into campaigns.
+// one DropCampaignDetails response per campaign, into campaigns, and returns the
+// images of the rewards they have already granted.
 //
 // The inventory response carries the progress of in-progress campaigns while
 // the dashboard response lists the campaign shells; details fill in the rest.
@@ -25,11 +26,8 @@ func parseInventory(
 	inventory map[string]any,
 	dashboard map[string]any,
 	details []map[string]any,
-) ([]Campaign, error) {
-	claimed, err := claimedBenefits(inventory)
-	if err != nil {
-		return nil, err
-	}
+) ([]Campaign, map[string]string, error) {
+	claimed, rewardImages := claimedBenefits(inventory)
 
 	merged := map[string]map[string]any{}
 
@@ -67,13 +65,13 @@ func parseInventory(
 
 		campaign, err := parseCampaign(raw, claimed)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 
 		campaigns = append(campaigns, campaign)
 	}
 
-	return orderCampaigns(campaigns, time.Now()), nil
+	return orderCampaigns(campaigns, time.Now()), rewardImages, nil
 }
 
 // orderCampaigns puts the inventory in the order the pages and the previews
@@ -103,12 +101,23 @@ func orderCampaigns(campaigns []Campaign, now time.Time) []Campaign {
 	return campaigns
 }
 
-// claimedBenefits maps benefit IDs to the time they were awarded.
-func claimedBenefits(inventory map[string]any) (map[string]time.Time, error) {
+// claimedBenefits reads the rewards the account has been granted twice in one
+// pass: the benefit IDs mapped to the time they were awarded, which decides
+// whether a drop is claimed, and the reward names mapped to their own image,
+// which a claim row joins at read time.
+func claimedBenefits(inventory map[string]any) (map[string]time.Time, map[string]string) {
 	claimed := map[string]time.Time{}
+	images := map[string]string{}
 
 	for _, benefit := range nestedList(inventory, "currentUser", "inventory", "gameEventDrops") {
 		id, _ := benefit["id"].(string)
+
+		// A reward held but not yet awarded has no time, so it says nothing about
+		// a drop; its image is still the one its claim row will wear.
+		if name, image := stringOr(benefit["name"]), stringOr(benefit["imageURL"]); name != "" && image != "" {
+			images[name] = image
+		}
+
 		awarded, _ := benefit["lastAwardedAt"].(string)
 
 		stamp, err := parseTimestamp(awarded)
@@ -119,7 +128,7 @@ func claimedBenefits(inventory map[string]any) (map[string]time.Time, error) {
 		claimed[id] = stamp
 	}
 
-	return claimed, nil
+	return claimed, images
 }
 
 func parseCampaign(raw map[string]any, claimed map[string]time.Time) (Campaign, error) {

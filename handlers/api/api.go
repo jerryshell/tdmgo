@@ -645,6 +645,13 @@ func refreshAccount(r *web.Request, accountID int64) *web.Response {
 	return web.JSON(map[string]any{"ok": true})
 }
 
+// ClaimView is a stored claim with the image of the reward it names. The image
+// is joined as the row is read: nothing about it is stored.
+type ClaimView struct {
+	models.Claim
+	ImageURL string `json:"image_url"`
+}
+
 // Claims lists recent claims.
 func Claims(r *web.Request) *web.Response {
 	id, response, ok := accountOr404(r)
@@ -659,7 +666,27 @@ func Claims(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return web.JSON(map[string]any{"claims": claims})
+	images := services.From(r).Miner.RewardImages(r, id)
+
+	views := make([]ClaimView, 0, len(claims))
+	for _, claim := range claims {
+		views = append(views, ClaimView{Claim: claim, ImageURL: rewardImage(claim.Rewards, images)})
+	}
+
+	return web.JSON(map[string]any{"claims": views})
+}
+
+// rewardImage names the image of the first reward a claim lists that has one.
+// A claim whose rewards are all unknown keeps an empty address, and the row
+// draws the game's cover instead.
+func rewardImage(rewards string, images map[string]string) string {
+	for _, name := range strings.Split(rewards, miner.RewardSeparator) {
+		if image := images[strings.TrimSpace(name)]; image != "" {
+			return image
+		}
+	}
+
+	return ""
 }
 
 // Logs returns log lines after the given ID, for polling clients.

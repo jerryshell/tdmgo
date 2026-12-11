@@ -212,13 +212,16 @@ type Engine struct {
 	// outranks the ranking until the campaign can no longer be earned, the
 	// settings change, or the account reloads.
 	manualCampaign string
-	claimedTotal   int
-	claimedToday   int
-	claimedDay     string
-	lastHeartbeat  time.Time
-	lastRefresh    time.Time
-	lastError      string
-	stopped        bool
+	// rewardImages maps a claimed reward's name to its own image, from the last
+	// refresh. Nothing stores it.
+	rewardImages  map[string]string
+	claimedTotal  int
+	claimedToday  int
+	claimedDay    string
+	lastHeartbeat time.Time
+	lastRefresh   time.Time
+	lastError     string
+	stopped       bool
 
 	onClaim func(ClaimEvent)
 	// claimedIDs holds the drop IDs already claimed, so a re-login or a
@@ -352,6 +355,7 @@ func (e *Engine) SetClient(client *Client) {
 	e.lastError = ""
 	e.campaigns = nil
 	e.ranked = nil
+	e.rewardImages = nil
 	e.campaign = nil
 	e.drop = nil
 	e.manualCampaign = ""
@@ -397,6 +401,7 @@ func (e *Engine) SetLoggedOut(reason string) {
 	e.channel = nil
 	e.campaign = nil
 	e.drop = nil
+	e.rewardImages = nil
 	e.manualCampaign = ""
 	e.channels = map[string]Channel{}
 	e.clearPendingOnlineLocked()
@@ -1539,6 +1544,7 @@ func (e *Engine) refresh(ctx context.Context, client *Client) error {
 
 	e.campaigns = inventory.Campaigns
 	e.ranked = ranked
+	e.rewardImages = inventory.RewardImages
 	e.campaign = campaign
 	e.drop = drop
 	e.lastRefresh = time.Now()
@@ -2056,6 +2062,30 @@ func (e *Engine) Channels() []Channel {
 	})
 
 	return channels
+}
+
+// RewardImages returns the images of the rewards the account was granted, by
+// reward name, as the last refresh read them. It is a copy, so a caller reads
+// it while the next refresh replaces the engine's own.
+func (e *Engine) RewardImages() map[string]string {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+
+	images := make(map[string]string, len(e.rewardImages))
+	for name, image := range e.rewardImages {
+		images[name] = image
+	}
+
+	return images
+}
+
+// SetRewardImages installs the images a claim row joins by reward name, as a
+// refresh does. A test that does not run a refresh calls it.
+func (e *Engine) SetRewardImages(images map[string]string) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+
+	e.rewardImages = images
 }
 
 // WatchChannel switches to a tracked channel by ID or login.

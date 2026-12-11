@@ -181,3 +181,54 @@ func idsOf(campaigns []Campaign) []string {
 
 	return ids
 }
+
+// TestTheInventoryKeepsTheImageOfEachClaimedReward checks that the reward the
+// account was granted keeps its own image beside the awarded time the claimed
+// drops are read from: a claim row joins that image as it is read.
+func TestTheInventoryKeepsTheImageOfEachClaimedReward(t *testing.T) {
+	t.Parallel()
+
+	inventory := fixtureMap(t, "inventory.json")
+
+	campaigns, images, err := parseInventory(inventory, nil, nil)
+	if err != nil {
+		t.Fatalf("parseInventory() error = %v", err)
+	}
+
+	// Twitch grants one reward twice, so the map is keyed by name and holds one
+	// entry per name the fixture uses, each with the image that name wore.
+	rewards := nestedList(inventory, "currentUser", "inventory", "gameEventDrops")
+	if len(rewards) == 0 {
+		t.Fatal("the inventory fixture carries no claimed rewards")
+	}
+
+	wanted := map[string]string{}
+	for _, reward := range rewards {
+		wanted[stringOr(reward["name"])] = stringOr(reward["imageURL"])
+	}
+
+	if len(images) != len(wanted) {
+		t.Fatalf("parsed %d reward images, want one per %d reward name(s)", len(images), len(wanted))
+	}
+
+	for name, image := range wanted {
+		if got := images[name]; got != image || got == "" {
+			t.Fatalf("image of %q = %q, want %q", name, got, image)
+		}
+	}
+
+	// The awarded time is still read from that same pass, so the parse did not
+	// trade one half for the other.
+	claimed := 0
+	for _, campaign := range campaigns {
+		for _, drop := range campaign.Drops {
+			if drop.Claimed {
+				claimed++
+			}
+		}
+	}
+
+	if claimed == 0 {
+		t.Fatal("no drop is claimed, so the parse lost the awarded times")
+	}
+}

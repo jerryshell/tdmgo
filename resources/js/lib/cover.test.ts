@@ -30,4 +30,12 @@ describe('the box art a page asks for', () => {
             'https://static-cdn.jtvnw.net/ttv-boxart/515025',
         );
     });
+
+    it('keeps the address of art Twitch does not resize, such as a reward image', () => {
+        // A size on a reward image answers 404, and the row would draw an empty
+        // mark where it could draw the art.
+        const reward = 'https://static-cdn.jtvnw.net/twitch-quests-assets/REWARD/1c34f06b.png';
+
+        expect(coverUrl(reward, 52, 72)).toBe(reward);
+    });
 });

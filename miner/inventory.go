@@ -177,7 +177,29 @@ func parseCampaign(raw map[string]any, claimed map[string]time.Time) (Campaign, 
 		}
 	}
 
+	orderDrops(campaign.Drops)
+
 	return campaign, nil
+}
+
+// orderDrops lists a campaign's drops by the minutes they need, so the card, the
+// inventory list and the API read one order whatever order the merge of the
+// inventory and the details produced.
+//
+// Twitch sends them unsorted: a captured answer lists 120, 150, 180, 210, 240,
+// 270, 300, 30, 60, 90 minutes, which reads arbitrary beside the minutes it
+// prints. The drop ID breaks a tie, so the same inventory always names its drops
+// in one order, as the ranking breaks its own ties by campaign ID. Nothing reads
+// the position: the earnable drop is the one with the fewest minutes left, and a
+// precondition is named by its ID.
+func orderDrops(drops []Drop) {
+	sort.Slice(drops, func(i, j int) bool {
+		if drops[i].RequiredMinutes != drops[j].RequiredMinutes {
+			return drops[i].RequiredMinutes < drops[j].RequiredMinutes
+		}
+
+		return drops[i].ID < drops[j].ID
+	})
 }
 
 func parseDrop(campaign Campaign, raw map[string]any, claimed map[string]time.Time) (Drop, error) {

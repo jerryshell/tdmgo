@@ -232,3 +232,116 @@ func TestTheInventoryKeepsTheImageOfEachClaimedReward(t *testing.T) {
 		t.Fatal("no drop is claimed, so the parse lost the awarded times")
 	}
 }
+
+// inventoryDrop builds one drop of a campaign, needing the given minutes.
+func inventoryDrop(id string, minutes int, startsAt, endsAt time.Time) map[string]any {
+	return map[string]any{
+		"id": "drop-" + id, "name": "Drop " + id, "requiredMinutesWatched": minutes,
+		"startAt": startsAt.Format(time.RFC3339),
+		"endAt":   endsAt.Format(time.RFC3339),
+	}
+}
+
+// campaignWithDrops wraps drops in the campaign shell the inventory answers
+// carry.
+func campaignWithDrops(id string, startsAt, endsAt time.Time, drops ...map[string]any) map[string]any {
+	list := make([]any, 0, len(drops))
+	for _, drop := range drops {
+		list = append(list, drop)
+	}
+
+	return map[string]any{
+		"id": id, "name": "Campaign " + id, "status": "ACTIVE",
+		"startAt":        startsAt.Format(time.RFC3339),
+		"endAt":          endsAt.Format(time.RFC3339),
+		"game":           map[string]any{"id": "game-" + id, "name": "Game " + id},
+		"timeBasedDrops": list,
+	}
+}
+
+// dropMinutesOf names the minutes of a campaign's drops, in the order they are
+// listed.
+func dropMinutesOf(campaign Campaign) []int {
+	minutes := make([]int, 0, len(campaign.Drops))
+	for _, drop := range campaign.Drops {
+		minutes = append(minutes, drop.RequiredMinutes)
+	}
+
+	return minutes
+}
+
+// singleCampaign parses the one campaign of a dashboard answer.
+func singleCampaign(t *testing.T, campaign map[string]any) Campaign {
+	t.Helper()
+
+	campaigns, err := ParseInventoryResponses(nil, dashboardOf(campaign), nil)
+	if err != nil {
+		t.Fatalf("ParseInventoryResponses() error = %v", err)
+	}
+
+	if len(campaigns) != 1 {
+		t.Fatalf("campaigns = %v, want one", idsOf(campaigns))
+	}
+
+	return campaigns[0]
+}
+
+// TestADropListFollowsTheMinutesItNeeds checks that a campaign's drops are
+// listed by the minutes they need. Twitch sends them unsorted, so a card read
+// the raw array and showed 240, 30, 60 beside minutes that only go up.
+func TestADropListFollowsTheMinutesItNeeds(t *testing.T) {
+	t.Parallel()
+
+	now := time.Now()
+	starts, ends := now.Add(-time.Hour), now.Add(6*time.Hour)
+
+	campaign := campaignWithDrops("a", starts, ends,
+		inventoryDrop("c", 120, starts, ends),
+		inventoryDrop("a", 30, starts, ends),
+		inventoryDrop("b", 60, starts, ends),
+	)
+
+	got := dropMinutesOf(singleCampaign(t, campaign))
+
+	want := []int{30, 60, 120}
+	for index, minutes := range want {
+		if got[index] != minutes {
+			t.Fatalf("drops = %v, want %v", got, want)
+		}
+	}
+}
+
+// TestADropListIsDeterministicWhenTwoDropsNeedTheSameMinutes guards the tie: two
+// drops of one campaign can need the same minutes, and the parse runs again on
+// every refresh, so an unordered tie would move the rows between two polls. The
+// drop ID breaks it, as it does in the ranking.
+func TestADropListIsDeterministicWhenTwoDropsNeedTheSameMinutes(t *testing.T) {
+	t.Parallel()
+
+	now := time.Now()
+	starts, ends := now.Add(-time.Hour), now.Add(6*time.Hour)
+
+	first := inventoryDrop("b", 60, starts, ends)
+	second := inventoryDrop("a", 60, starts, ends)
+	longer := inventoryDrop("c", 120, starts, ends)
+
+	forward := singleCampaign(t, campaignWithDrops("a", starts, ends, first, second, longer))
+	again := singleCampaign(t, campaignWithDrops("a", starts, ends, first, second, longer))
+	reversed := singleCampaign(t, campaignWithDrops("a", starts, ends, longer, second, first))
+
+	// The tie is broken by the drop ID, which is a total order.
+	want := []string{"drop-a", "drop-b", "drop-c"}
+
+	for name, campaign := range map[string]Campaign{"forward": forward, "again": again, "reversed": reversed} {
+		got := make([]string, 0, len(campaign.Drops))
+		for _, drop := range campaign.Drops {
+			got = append(got, drop.ID)
+		}
+
+		for index, id := range want {
+			if got[index] != id {
+				t.Fatalf("%s: drops = %v, want %v", name, got, want)
+			}
+		}
+	}
+}

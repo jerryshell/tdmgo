@@ -95,17 +95,30 @@ func TestParseInventoryMergesProgressAndDetails(t *testing.T) {
 		t.Fatalf("got %d drops, want 10", len(campaign.Drops))
 	}
 
-	first := campaign.Drops[0]
+	// The drops of a campaign are listed by the minutes they need, so a position
+	// says nothing about which drop the merge left in it. The two halves are read
+	// by drop ID: the details answer names the drop and the inventory edge carries
+	// the progress of the same ID.
+	if got := campaign.Drops[0].RequiredMinutes; got != 30 {
+		t.Fatalf("first drop needs %d minutes, want the fewest", got)
+	}
+
+	byID := map[string]Drop{}
+	for _, drop := range campaign.Drops {
+		byID[drop.ID] = drop
+	}
+
+	first := byID["0501edab-ec50-11f1-b96e-0a58a9feac02"]
 	if first.Name != "OWCS Home Shion Skin" || first.RequiredMinutes != 120 {
-		t.Fatalf("first drop = %+v", first)
+		t.Fatalf("drop = %+v, want the details name", first)
 	}
 
 	if !first.Claimed {
-		t.Fatal("first drop should be claimed")
+		t.Fatal("drop should be claimed")
 	}
 
-	unclaimed := campaign.Drops[2]
-	if unclaimed.Name != "Esports Loot Box" || unclaimed.CurrentMinutes == 0 {
+	unclaimed := byID["254e6820-ec50-11f1-96a5-0a58a9feac02"]
+	if unclaimed.Name != "Esports Loot Box" || unclaimed.CurrentMinutes == 0 || unclaimed.Claimed {
 		t.Fatalf("unclaimed drop = %+v", unclaimed)
 	}
 

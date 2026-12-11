@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import AppShell, { Card } from '../components/AppShell';
 import DropProgress from '../components/DropProgress';
@@ -184,6 +184,30 @@ export default function Dashboard({ status: initial }: Props) {
                 throw new Error(result.error ?? t('dashboard.switchFailed'));
             }
         });
+
+    // One cover per game, read off the campaign list this page already polls.
+    // A channel row and a claim row carry a game's name and no art, so the name
+    // is the whole key: it is trimmed and lowered once here, and a game that
+    // has left the inventory simply has no entry. The first campaign of a game
+    // wins, because every campaign of one game wears the same box art.
+    const artByGame = useMemo(() => {
+        const art = new Map<string, string>();
+
+        for (const item of campaigns) {
+            const name = item.game?.name?.trim().toLowerCase() ?? '';
+            const url = item.game?.box_art_url?.trim() ?? '';
+
+            if (name !== '' && url !== '' && !art.has(name)) {
+                art.set(name, url);
+            }
+        }
+
+        return art;
+    }, [campaigns]);
+
+    /** The art of a game by its name. A game no longer in the inventory passes
+     *  an empty address, and `GameCover` draws its empty mark. */
+    const artOf = (game: string) => artByGame.get(game.trim().toLowerCase()) ?? '';
 
     const watching = status.channel;
     const campaign = status.campaign;
@@ -434,6 +458,19 @@ export default function Dashboard({ status: initial }: Props) {
                                                 <div
                                                     className={`flex items-center justify-between gap-3 ${cardRowTight}`}
                                                 >
+                                                    {/* The cover comes first and
+                                                        keeps its box, so every
+                                                        name and every badge
+                                                        starts on one line down
+                                                        the column. */}
+                                                    <div className="flex min-w-0 items-center gap-3">
+                                                        <GameCover size="row" url={artOf(channel.game?.name ?? '')} />
+                                                        <ChannelName
+                                                            channel={channel}
+                                                            link={channel.watching}
+                                                            campaigns={campaigns}
+                                                        />
+                                                    </div>
                                                     <ChannelName
                                                         channel={channel}
                                                         link={channel.watching}
@@ -494,6 +531,7 @@ export default function Dashboard({ status: initial }: Props) {
                                                 key={claim.drop_id}
                                                 className={`flex items-center gap-3 ${cardRowTight}`}
                                             >
+                                                <GameCover size="row" url={artOf(claim.game)} />
                                                 <Icon name="check" className="size-3.5 shrink-0 text-success" />
                                                 {/* The reward keeps the line and
                                                     the game sits under it. One

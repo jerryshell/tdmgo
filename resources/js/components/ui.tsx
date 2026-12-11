@@ -281,20 +281,30 @@ export const rowMeta = 'mt-0.5 truncate text-[11px] leading-4 text-ink-faint';
 
 /* Box art: one box wherever a cover appears, and the pixels it asks Twitch's
    CDN for. The request is twice the box, so a phone with a 2x screen gets its
-   own pixels and never the 600x800 original. */
+   own pixels and never the 600x800 original.
+
+   The row's box is shorter than the two lines a row already draws (`rowName`
+   over `rowMeta`, 37px), so a cover adds a picture and no height, and a phone
+   shows the same 26px as a desktop. The request is a size Twitch serves for
+   its own directory, and a hundred of them stay small. */
 const coverBox = 'h-16 w-12';
 const coverPixels = { width: 96, height: 128 };
+const coverRowBox = 'h-9 w-[26px]';
+const coverRowPixels = { width: 52, height: 72 };
 
-/** GameCover draws the art of the game a card or a row belongs to. It is
- *  decorative: the name beside it is the fact, so a screen reader reads that
- *  and not the picture. A game with no art, or one the CDN cannot answer for,
- *  keeps the box as an empty mark, so no row loses its shape. */
-export function GameCover({ url }: { url?: string }) {
+/** GameCover draws the art of the game a card or a row belongs to, at the size
+ *  the thing it sits in draws. It is decorative: the name beside it is the
+ *  fact, so a screen reader reads that and not the picture. A game with no
+ *  art, or one the CDN cannot answer for, keeps the box as an empty mark, so
+ *  no row loses its shape. */
+export function GameCover({ url, size = 'card' }: { url?: string; size?: 'card' | 'row' }) {
     const [broken, setBroken] = useState(false);
-    const source = broken ? '' : coverUrl(url ?? '', coverPixels.width, coverPixels.height);
+    const box = size === 'row' ? coverRowBox : coverBox;
+    const pixels = size === 'row' ? coverRowPixels : coverPixels;
+    const source = broken ? '' : coverUrl(url ?? '', pixels.width, pixels.height);
 
     if (source === '') {
-        return <span aria-hidden className={`${coverBox} shrink-0 rounded-md bg-canvas`} />;
+        return <span aria-hidden className={`${box} shrink-0 rounded-md bg-canvas`} />;
     }
 
     return (
@@ -304,7 +314,7 @@ export function GameCover({ url }: { url?: string }) {
             loading="lazy"
             decoding="async"
             onError={() => setBroken(true)}
-            className={`${coverBox} shrink-0 rounded-md object-cover`}
+            className={`${box} shrink-0 rounded-md object-cover`}
         />
     );
 }

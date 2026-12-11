@@ -37,12 +37,12 @@ export default function CommandPalette({
     const { accounts } = usePage().props as unknown as { accounts?: AccountSummary[] };
     const links = useLinks();
 
-    // A page without an account sends the visitor to the account page, so the
-    // palette offers only what can open. The three mining actions have nothing
-    // to act on either.
+    // A page without an account sends the visitor to the settings page, where
+    // one is added, so the palette offers only what can open. The three mining
+    // actions have nothing to act on either.
     const hasAccount = (accounts?.length ?? 0) > 0;
     const destinations = pages.map((page) => ({ ...page, href: links[page.name] }));
-    const places = hasAccount ? destinations : destinations.filter((item) => item.name === 'accounts');
+    const places = hasAccount ? destinations : destinations.filter((item) => item.name === 'settings');
     const input = useRef<HTMLDivElement>(null);
 
     // Escape closes, and focus starts in the field.

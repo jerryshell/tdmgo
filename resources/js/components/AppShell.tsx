@@ -26,12 +26,12 @@ import { pages, useLinks, type Page } from '../lib/links';
 
 /** The sections a page can open, with the address the server resolved for each.
  *  Every page is scoped to an account and sends a visitor without one to the
- *  account page, so offering the rest would be a row of links that all land in
- *  the same place. */
+ *  settings page, where an account is added, so offering the rest would be a row
+ *  of links that all land in the same place. */
 function sections(accounts: AccountSummary[], links: Record<Page['name'], string>) {
     const all = pages.map((page) => ({ ...page, href: links[page.name] }));
 
-    return accounts.length === 0 ? all.filter((page) => page.name === 'accounts') : all;
+    return accounts.length === 0 ? all.filter((page) => page.name === 'settings') : all;
 }
 
 /** A destination of the chrome, in the two shapes it takes: a row in the header

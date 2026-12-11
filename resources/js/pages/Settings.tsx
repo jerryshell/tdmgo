@@ -19,6 +19,7 @@ import { toast } from '@ui-sdk/react/toast';
 import { useT } from '../i18n';
 import type { MessageKey } from '../lang';
 import AccessPanel from '../components/AccessPanel';
+import AccountPanel from '../components/AccountPanel';
 import AppShell, { Card } from '../components/AppShell';
 import {
     ActionButton,
@@ -41,20 +42,34 @@ import {
     stamp,
     textarea,
 } from '../components/ui';
+import { currentAccount } from '../lib/account';
 import { useAccess } from '../lib/access';
 import { api, type Settings as SettingsValue } from '../lib/api';
+import { useLinks } from '../lib/links';
 import { useSavedMark } from '../lib/saved';
+import { viewHref, type SettingsView } from '../lib/settingsView';
 
 interface Props {
     settings: SettingsValue;
     login: string;
     signIn: { signed_in: boolean; updated_at?: string | null };
     state: string;
+    /** The view the address asked for; the server decides it. */
+    view: SettingsView;
 }
 
 type Mode = SettingsValue['priority_mode'];
 
 type ModeEntry = { value: Mode; label: MessageKey; hint: MessageKey };
+
+// The two views of this page. The mining settings say how the miner works; the
+// accounts view says who it mines for. A person comes to the second one when an
+// account is added or signed in, which is why the everyday account switch is the
+// header panel and not a page.
+const views: { value: SettingsView; label: MessageKey }[] = [
+    { value: 'settings', label: 'nav.settings' },
+    { value: 'accounts', label: 'nav.accounts' },
+];
 
 // The two ranking strategies. "Only priority" is a scope, not a ranking, so it
 // is asked as its own switch and stored as its own field; the mode names a
@@ -206,7 +221,7 @@ function PasteField({
     );
 }
 
-export default function Settings({ settings: initial, login, signIn, state }: Props) {
+export default function Settings({ settings: initial, login, signIn, state, view }: Props) {
     // The sign-in link the server builds: the browser opens it, and the address
     // it lands on carries the token this page asks for.
     const { twitch_login_url: loginURL } = usePage().props as unknown as { twitch_login_url: string };
@@ -221,6 +236,16 @@ export default function Settings({ settings: initial, login, signIn, state }: Pr
     const proxyFocused = useRef(false);
     const t = useT();
     const { canWrite } = useAccess();
+    const links = useLinks();
+
+    // A view is a visit: the address says which one is open, so a reload and a
+    // bookmark both land on the same view. The account the page shows travels
+    // along, because both views read it.
+    const openView = (next: SettingsView) => {
+        if (next !== view) {
+            router.visit(viewHref(links.settings, next, currentAccount()));
+        }
+    };
 
     // The scope and the strategy are two facts, so one switch never overwrites
     // the other: turning the scope on keeps the strategy a person picked.
@@ -341,258 +366,299 @@ export default function Settings({ settings: initial, login, signIn, state }: Pr
     };
 
     return (
-        <AppShell title={t('settings.title')}>
+        <AppShell title={view === 'accounts' ? t('accounts.title') : t('settings.title')}>
+            {/* What the miner does, and who it mines for: one page with two
+                views, so a phone carries five destinations instead of six. */}
+            <div className="mb-6 max-w-sm">
+                <SegmentedControl
+                    value={view}
+                    onValueChange={(value) => value && openView(value as SettingsView)}
+                    className={segmented}
+                    aria-label={t('nav.pages')}
+                >
+                    {views.map((item) => (
+                        <SegmentedControlItem key={item.value} value={item.value} className={segmentedItem}>
+                            {t(item.label)}
+                        </SegmentedControlItem>
+                    ))}
+                </SegmentedControl>
+            </div>
+
             {failure ? <Notice tone="error">{failure}</Notice> : null}
 
             <div className={pageStack}>
-                <Section title={t('settings.sectionAccount')} aside={<SavedMark saved={saved} />}>
-                    <Card>
-                        <div className={cardBody}>
-                            {/* Who this is, and the one action the state allows. */}
-                            <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
-                                <div className="flex min-w-0 flex-1 items-start gap-4">
-                                    <Avatar className="grid size-11 shrink-0 place-items-center rounded-full bg-accent-soft font-mono text-lg font-semibold text-accent-ink">
-                                        <AvatarFallback>{(login || '?').slice(0, 1).toUpperCase()}</AvatarFallback>
-                                    </Avatar>
+                {view === 'accounts' ? (
+                    <>
+                        <Section title={t('settings.sectionAccount')} aside={<SavedMark saved={saved} />}>
+                            <Card>
+                                <div className={cardBody}>
+                                    {/* Who this is, and the one action the state allows. */}
+                                    <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
+                                        <div className="flex min-w-0 flex-1 items-start gap-4">
+                                            <Avatar className="grid size-11 shrink-0 place-items-center rounded-full bg-accent-soft font-mono text-lg font-semibold text-accent-ink">
+                                                <AvatarFallback>
+                                                    {(login || '?').slice(0, 1).toUpperCase()}
+                                                </AvatarFallback>
+                                            </Avatar>
 
-                                    <div className="min-w-0 flex-1">
-                                        <p className={`truncate ${cardTitle}`}>
-                                            {login || (
-                                                <span className="font-normal text-ink-soft">
-                                                    {t('settings.notSignedIn')}
-                                                </span>
-                                            )}
-                                        </p>
-                                        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-                                            <StateChip state={state} />
-                                            <span className="text-ink-faint">
-                                                {signIn?.signed_in
-                                                    ? t('settings.tokenMeta', {
-                                                          time: stamp(signIn.updated_at),
-                                                      })
-                                                    : t('settings.tokenNone')}
-                                            </span>
+                                            <div className="min-w-0 flex-1">
+                                                <p className={`truncate ${cardTitle}`}>
+                                                    {login || (
+                                                        <span className="font-normal text-ink-soft">
+                                                            {t('settings.notSignedIn')}
+                                                        </span>
+                                                    )}
+                                                </p>
+                                                <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                                                    <StateChip state={state} />
+                                                    <span className="text-ink-faint">
+                                                        {signIn?.signed_in
+                                                            ? t('settings.tokenMeta', {
+                                                                  time: stamp(signIn.updated_at),
+                                                              })
+                                                            : t('settings.tokenNone')}
+                                                    </span>
+                                                </div>
+                                            </div>
                                         </div>
+
+                                        {login ? (
+                                            <ActionButton
+                                                className="w-full sm:w-auto"
+                                                icon="logout"
+                                                label={t('settings.signOut')}
+                                                busyLabel={t('settings.signingOut')}
+                                                title={canWrite ? undefined : t('common.readOnly')}
+                                                disabled={!canWrite}
+                                                focusableWhenDisabled
+                                                onClick={() => signOut()}
+                                            />
+                                        ) : (
+                                            <a
+                                                href={loginURL}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                className={`${primaryButton} w-full sm:w-auto`}
+                                                title={canWrite ? undefined : t('common.readOnly')}
+                                            >
+                                                <Icon
+                                                    name="externalLink"
+                                                    className="mr-1.5 inline size-3.5 align-[-2px]"
+                                                />
+                                                {t('settings.loginWithTwitch')}
+                                            </a>
+                                        )}
                                     </div>
-                                </div>
 
-                                {login ? (
-                                    <ActionButton
-                                        className="w-full sm:w-auto"
-                                        icon="logout"
-                                        label={t('settings.signOut')}
-                                        busyLabel={t('settings.signingOut')}
-                                        title={canWrite ? undefined : t('common.readOnly')}
-                                        disabled={!canWrite}
-                                        focusableWhenDisabled
-                                        onClick={() => signOut()}
-                                    />
-                                ) : (
-                                    <a
-                                        href={loginURL}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className={`${primaryButton} w-full sm:w-auto`}
-                                        title={canWrite ? undefined : t('common.readOnly')}
-                                    >
-                                        <Icon name="externalLink" className="mr-1.5 inline size-3.5 align-[-2px]" />
-                                        {t('settings.loginWithTwitch')}
-                                    </a>
-                                )}
-                            </div>
-
-                            {/* Signed out, the two steps stand open: the sign-in
+                                    {/* Signed out, the two steps stand open: the sign-in
                                 is the only thing this card is for. Signed in,
                                 replacing it is a rare errand behind one click. */}
-                            {canWrite && !login ? (
-                                <div className="mt-4 border-t border-line-soft pt-4">
-                                    <ol className="space-y-1.5 text-xs leading-relaxed text-ink-soft">
-                                        {['settings.loginStep1', 'settings.loginStep2', 'settings.loginStep3'].map(
-                                            (step, index) => (
-                                                <li key={step} className="flex gap-2.5">
-                                                    <span className="grid size-5 shrink-0 place-items-center rounded-full bg-canvas text-[11px] font-semibold text-ink-faint tabular-nums">
-                                                        {index + 1}
-                                                    </span>
-                                                    <span className="pt-0.5">{t(step as MessageKey)}</span>
-                                                </li>
-                                            ),
-                                        )}
-                                    </ol>
-                                    <div className="mt-3 space-y-3">
-                                        <PasteField
-                                            value={tokenText}
-                                            onChange={setTokenText}
-                                            onSubmit={() => upload(tokenText)}
-                                            disabled={tokenText.trim() === ''}
-                                        />
-                                    </div>
-                                </div>
-                            ) : null}
-
-                            {canWrite && login ? (
-                                <Collapsible className="mt-3" open={tokenOpen} onOpenChange={setTokenOpen}>
-                                    <CollapsibleTrigger
-                                        title={canWrite ? undefined : t('common.readOnly')}
-                                        className={`group flex items-center gap-1.5 ${bodyText} font-medium text-ink-soft transition-colors hover:text-ink`}
-                                    >
-                                        <Icon
-                                            name="chevronRight"
-                                            className="size-4 text-ink-faint transition-transform group-data-open:rotate-90"
-                                        />
-                                        {t('settings.tokenReplace')}
-                                    </CollapsibleTrigger>
-
-                                    <CollapsiblePanel>
-                                        <div className="mt-3 space-y-3">
-                                            <PasteField
-                                                value={tokenText}
-                                                onChange={setTokenText}
-                                                onSubmit={() => upload(tokenText)}
-                                                disabled={tokenText.trim() === ''}
-                                            />
+                                    {canWrite && !login ? (
+                                        <div className="mt-4 border-t border-line-soft pt-4">
+                                            <ol className="space-y-1.5 text-xs leading-relaxed text-ink-soft">
+                                                {[
+                                                    'settings.loginStep1',
+                                                    'settings.loginStep2',
+                                                    'settings.loginStep3',
+                                                ].map((step, index) => (
+                                                    <li key={step} className="flex gap-2.5">
+                                                        <span className="grid size-5 shrink-0 place-items-center rounded-full bg-canvas text-[11px] font-semibold text-ink-faint tabular-nums">
+                                                            {index + 1}
+                                                        </span>
+                                                        <span className="pt-0.5">{t(step as MessageKey)}</span>
+                                                    </li>
+                                                ))}
+                                            </ol>
+                                            <div className="mt-3 space-y-3">
+                                                <PasteField
+                                                    value={tokenText}
+                                                    onChange={setTokenText}
+                                                    onSubmit={() => upload(tokenText)}
+                                                    disabled={tokenText.trim() === ''}
+                                                />
+                                            </div>
                                         </div>
-                                    </CollapsiblePanel>
-                                </Collapsible>
-                            ) : null}
-                        </div>
-                    </Card>
-                </Section>
+                                    ) : null}
 
-                <Section title={t('settings.sectionMining')} hint={t('settings.sectionMiningHint')}>
-                    <Card>
-                        <div className={cardBody}>
-                            <Field>
-                                <FieldLabel className={rowTitle}>{t('settings.sectionRanking')}</FieldLabel>
-                                <SegmentedControl
-                                    value={ranking}
-                                    onValueChange={(value) =>
-                                        canWrite && setRanking((value as Mode) ?? 'low_availability')
-                                    }
-                                    disabled={!canWrite}
-                                    className={`mt-3 ${segmented}`}
-                                    aria-label={t('settings.sectionRanking')}
-                                >
-                                    {modes.map((mode) => (
-                                        <SegmentedControlItem
-                                            key={mode.value}
-                                            value={mode.value}
-                                            className={segmentedItem}
+                                    {canWrite && login ? (
+                                        <Collapsible className="mt-3" open={tokenOpen} onOpenChange={setTokenOpen}>
+                                            <CollapsibleTrigger
+                                                title={canWrite ? undefined : t('common.readOnly')}
+                                                className={`group flex items-center gap-1.5 ${bodyText} font-medium text-ink-soft transition-colors hover:text-ink`}
+                                            >
+                                                <Icon
+                                                    name="chevronRight"
+                                                    className="size-4 text-ink-faint transition-transform group-data-open:rotate-90"
+                                                />
+                                                {t('settings.tokenReplace')}
+                                            </CollapsibleTrigger>
+
+                                            <CollapsiblePanel>
+                                                <div className="mt-3 space-y-3">
+                                                    <PasteField
+                                                        value={tokenText}
+                                                        onChange={setTokenText}
+                                                        onSubmit={() => upload(tokenText)}
+                                                        disabled={tokenText.trim() === ''}
+                                                    />
+                                                </div>
+                                            </CollapsiblePanel>
+                                        </Collapsible>
+                                    ) : null}
+                                </div>
+                            </Card>
+                        </Section>
+
+                        {/* Running more than one account multiplies the traffic one
+                            connection sends to Twitch, so the warning stands over
+                            the list, where the second account is added. */}
+                        <Notice tone="warning">{t('accounts.banRisk')}</Notice>
+
+                        <Section title={t('accounts.title')}>
+                            <Card>
+                                <AccountPanel />
+                            </Card>
+                        </Section>
+                    </>
+                ) : (
+                    <>
+                        <Section title={t('settings.sectionMining')} hint={t('settings.sectionMiningHint')}>
+                            <Card>
+                                <div className={cardBody}>
+                                    <Field>
+                                        <FieldLabel className={rowTitle}>{t('settings.sectionRanking')}</FieldLabel>
+                                        <SegmentedControl
+                                            value={ranking}
+                                            onValueChange={(value) =>
+                                                canWrite && setRanking((value as Mode) ?? 'low_availability')
+                                            }
+                                            disabled={!canWrite}
+                                            className={`mt-3 ${segmented}`}
+                                            aria-label={t('settings.sectionRanking')}
                                         >
-                                            {t(mode.label)}
-                                        </SegmentedControlItem>
-                                    ))}
-                                </SegmentedControl>
-                                <FieldDescription className="mt-2.5 text-xs leading-relaxed text-ink-soft">
-                                    {t(
-                                        modes.find((mode) => mode.value === ranking)?.hint ??
-                                            'settings.modeLowAvailabilityHint',
-                                    )}
-                                </FieldDescription>
-                            </Field>
-                        </div>
+                                            {modes.map((mode) => (
+                                                <SegmentedControlItem
+                                                    key={mode.value}
+                                                    value={mode.value}
+                                                    className={segmentedItem}
+                                                >
+                                                    {t(mode.label)}
+                                                </SegmentedControlItem>
+                                            ))}
+                                        </SegmentedControl>
+                                        <FieldDescription className="mt-2.5 text-xs leading-relaxed text-ink-soft">
+                                            {t(
+                                                modes.find((mode) => mode.value === ranking)?.hint ??
+                                                    'settings.modeLowAvailabilityHint',
+                                            )}
+                                        </FieldDescription>
+                                    </Field>
+                                </div>
 
-                        <div className="divide-y divide-line-soft border-t border-line-soft px-6">
-                            <Toggle
-                                readOnly={!canWrite}
-                                checked={priorityOnly}
-                                onChange={setPriorityOnly}
-                                label={t('settings.priorityOnly')}
-                                hint={t('settings.priorityOnlyHint')}
-                            />
-                            <Toggle
-                                readOnly={!canWrite}
-                                checked={settings.enable_badges_emotes}
-                                onChange={(value) => apply({ ...settings, enable_badges_emotes: value })}
-                                label={t('settings.badgesEmotes')}
-                                hint={t('settings.badgesHint')}
-                            />
-                            <Toggle
-                                readOnly={!canWrite}
-                                checked={settings.available_drops_check}
-                                onChange={(value) => apply({ ...settings, available_drops_check: value })}
-                                label={t('settings.availableDrops')}
-                                hint={t('settings.availableDropsHint')}
-                            />
-                            {/* The warning belongs to the choice, not to the state:
+                                <div className="divide-y divide-line-soft border-t border-line-soft px-6">
+                                    <Toggle
+                                        readOnly={!canWrite}
+                                        checked={priorityOnly}
+                                        onChange={setPriorityOnly}
+                                        label={t('settings.priorityOnly')}
+                                        hint={t('settings.priorityOnlyHint')}
+                                    />
+                                    <Toggle
+                                        readOnly={!canWrite}
+                                        checked={settings.enable_badges_emotes}
+                                        onChange={(value) => apply({ ...settings, enable_badges_emotes: value })}
+                                        label={t('settings.badgesEmotes')}
+                                        hint={t('settings.badgesHint')}
+                                    />
+                                    <Toggle
+                                        readOnly={!canWrite}
+                                        checked={settings.available_drops_check}
+                                        onChange={(value) => apply({ ...settings, available_drops_check: value })}
+                                        label={t('settings.availableDrops')}
+                                        hint={t('settings.availableDropsHint')}
+                                    />
+                                    {/* The warning belongs to the choice, not to the state:
                                 a person reads it before flipping the switch, which
                                 is the moment it can save a drop. */}
-                            <div className={cardRow}>
-                                <Notice tone="warning">{t('settings.availableDropsWarning')}</Notice>
-                            </div>
-                        </div>
-                    </Card>
-                </Section>
+                                    <div className={cardRow}>
+                                        <Notice tone="warning">{t('settings.availableDropsWarning')}</Notice>
+                                    </div>
+                                </div>
+                            </Card>
+                        </Section>
 
-                {canWrite ? (
-                    <Section title={t('access.section')} hint={t('access.sectionHint')}>
-                        <Card>
-                            <AccessPanel />
-                        </Card>
-                    </Section>
-                ) : null}
+                        {canWrite ? (
+                            <Section title={t('access.section')} hint={t('access.sectionHint')}>
+                                <Card>
+                                    <AccessPanel />
+                                </Card>
+                            </Section>
+                        ) : null}
 
-                <Section title={t('settings.sectionMachine')} hint={t('settings.sectionMachineHint')}>
-                    <Card>
-                        <div className={`grid grid-cols-1 gap-6 sm:grid-cols-2 ${cardBody}`}>
-                            <Field>
-                                <SharedSettingLabel text={t('settings.refreshInterval')} />
-                                <Stepper
-                                    readOnly={!canWrite}
-                                    value={settings.refresh_interval}
-                                    min={15}
-                                    max={3600}
-                                    onChange={(value) =>
-                                        apply({ ...settings, refresh_interval: value }, { debounce: true })
-                                    }
-                                />
-                                <FieldDescription className="text-xs text-ink-soft">
-                                    {t('settings.refreshHint')}
-                                </FieldDescription>
-                            </Field>
+                        <Section title={t('settings.sectionMachine')} hint={t('settings.sectionMachineHint')}>
+                            <Card>
+                                <div className={`grid grid-cols-1 gap-6 sm:grid-cols-2 ${cardBody}`}>
+                                    <Field>
+                                        <SharedSettingLabel text={t('settings.refreshInterval')} />
+                                        <Stepper
+                                            readOnly={!canWrite}
+                                            value={settings.refresh_interval}
+                                            min={15}
+                                            max={3600}
+                                            onChange={(value) =>
+                                                apply({ ...settings, refresh_interval: value }, { debounce: true })
+                                            }
+                                        />
+                                        <FieldDescription className="text-xs text-ink-soft">
+                                            {t('settings.refreshHint')}
+                                        </FieldDescription>
+                                    </Field>
 
-                            <Field>
-                                <SharedSettingLabel text={t('settings.connectionQuality')} />
-                                <Stepper
-                                    readOnly={!canWrite}
-                                    value={settings.connection_quality}
-                                    min={1}
-                                    max={6}
-                                    onChange={(value) =>
-                                        apply({ ...settings, connection_quality: value }, { debounce: true })
-                                    }
-                                />
-                                <FieldDescription className="text-xs text-ink-soft">
-                                    {t('settings.qualityHint')}
-                                </FieldDescription>
-                            </Field>
+                                    <Field>
+                                        <SharedSettingLabel text={t('settings.connectionQuality')} />
+                                        <Stepper
+                                            readOnly={!canWrite}
+                                            value={settings.connection_quality}
+                                            min={1}
+                                            max={6}
+                                            onChange={(value) =>
+                                                apply({ ...settings, connection_quality: value }, { debounce: true })
+                                            }
+                                        />
+                                        <FieldDescription className="text-xs text-ink-soft">
+                                            {t('settings.qualityHint')}
+                                        </FieldDescription>
+                                    </Field>
 
-                            <Field>
-                                <SharedSettingLabel text={t('settings.proxy')} />
-                                <Input
-                                    type="url"
-                                    value={proxy}
-                                    placeholder="http://127.0.0.1:7890"
-                                    onChange={(event) => {
-                                        setProxy(event.target.value);
-                                        apply({ ...settings, proxy: event.target.value }, { debounce: true });
-                                    }}
-                                    onFocus={() => {
-                                        proxyFocused.current = true;
-                                    }}
-                                    onBlur={() => {
-                                        proxyFocused.current = false;
-                                        setProxy(settings.proxy ?? '');
-                                    }}
-                                    readOnly={!canWrite}
-                                    className={field}
-                                />
-                                <FieldDescription className="text-xs text-ink-soft">
-                                    {t('settings.proxyHint')}
-                                </FieldDescription>
-                            </Field>
-                        </div>
-                    </Card>
-                </Section>
+                                    <Field>
+                                        <SharedSettingLabel text={t('settings.proxy')} />
+                                        <Input
+                                            type="url"
+                                            value={proxy}
+                                            placeholder="http://127.0.0.1:7890"
+                                            onChange={(event) => {
+                                                setProxy(event.target.value);
+                                                apply({ ...settings, proxy: event.target.value }, { debounce: true });
+                                            }}
+                                            onFocus={() => {
+                                                proxyFocused.current = true;
+                                            }}
+                                            onBlur={() => {
+                                                proxyFocused.current = false;
+                                                setProxy(settings.proxy ?? '');
+                                            }}
+                                            readOnly={!canWrite}
+                                            className={field}
+                                        />
+                                        <FieldDescription className="text-xs text-ink-soft">
+                                            {t('settings.proxyHint')}
+                                        </FieldDescription>
+                                    </Field>
+                                </div>
+                            </Card>
+                        </Section>
+                    </>
+                )}
             </div>
         </AppShell>
     );

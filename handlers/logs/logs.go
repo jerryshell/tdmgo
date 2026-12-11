@@ -7,12 +7,13 @@ import (
 	"go.laravel.com/web"
 
 	"app/handlers/api"
+	"app/handlers/settings"
 )
 
 // Show renders the live log view with the newest lines already loaded.
 func Show(r *web.Request) *web.Response {
 	if api.NoAccounts(r) {
-		return web.Redirect("/accounts")
+		return web.Redirect(settings.AccountsAddress)
 	}
 
 	account, entries := api.CurrentLogs(r, 0, 200)

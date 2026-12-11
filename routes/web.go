@@ -7,7 +7,6 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
-	"app/handlers/accounts"
 	"app/handlers/dashboard"
 	"app/handlers/games"
 	"app/handlers/gate"
@@ -22,7 +21,13 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/games", games.Show).Name("games")
 	route.Get("/logs", logs.Show).Name("logs")
 	route.Get("/settings", settings.Show).Name("settings")
-	route.Get("/accounts", accounts.Show).Name("accounts")
+
+	// The account list is the settings page's second view, and this path is what
+	// a bookmark and the interface's links still name, so it only sends them
+	// there. The name stays, because a path lives in this file alone.
+	route.Get("/accounts", func(*web.Request) *web.Response {
+		return web.Redirect(settings.AccountsAddress)
+	}).Name("accounts")
 
 	// The way in. Both paths stay reachable without a token.
 	route.Get("/access", gate.Show).Name("access")

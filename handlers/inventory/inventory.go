@@ -5,12 +5,13 @@ import (
 	"go.laravel.com/web"
 
 	"app/handlers/api"
+	"app/handlers/settings"
 )
 
 // Show renders the campaign inventory.
 func Show(r *web.Request) *web.Response {
 	if api.NoAccounts(r) {
-		return web.Redirect("/accounts")
+		return web.Redirect(settings.AccountsAddress)
 	}
 
 	return inertia.Render("Inventory", inertia.Props{

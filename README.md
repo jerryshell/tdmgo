@@ -62,7 +62,7 @@ The `aarch64` row covers a Raspberry Pi 4 or 5 that runs a 64-bit system. The na
 
 There is nothing to configure first. The first start creates `storage/database.sqlite`, writes the application key to `storage/app.key`, and applies the schema. A later release applies its own migrations on restart.
 
-The miner listens on every interface, so a phone on the same network reaches it at `http://<the machine's address>:8000`. It answers whatever host you open, until you name one in `APP_URL`. Add an account on the Accounts page, and sign in with Twitch.
+The miner listens on every interface, so a phone on the same network reaches it at `http://<the machine's address>:8000`. It answers whatever host you open, until you name one in `APP_URL`. Add an account on the Settings page, under Accounts, and sign in with Twitch.
 
 The miner lets in anyone who reaches it until you create a token, under Access. Do that before the address leaves your network.
 

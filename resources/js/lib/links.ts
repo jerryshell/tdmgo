@@ -13,14 +13,15 @@ export type PageName = 'dashboard' | 'inventory' | 'games' | 'logs' | 'settings'
 export type Page = { name: PageName; key: MessageKey; icon: IconName };
 
 /** The pages the chrome offers, in the order it offers them. The header and the
- *  command palette both read this list, so a page is added in one place. */
+ *  command palette both read this list, so a page is added in one place. The
+ *  account list is not here: it is the settings page's second view, and the
+ *  chrome reaches it by opening that page. */
 export const pages: Page[] = [
     { name: 'dashboard', key: 'nav.dashboard', icon: 'dashboard' },
     { name: 'inventory', key: 'nav.inventory', icon: 'inventory' },
     { name: 'games', key: 'nav.games', icon: 'games' },
     { name: 'logs', key: 'nav.logs', icon: 'logs' },
     { name: 'settings', key: 'nav.settings', icon: 'settings' },
-    { name: 'accounts', key: 'nav.accounts', icon: 'accounts' },
 ];
 
 /** The path of every page, as the server resolved it for this request. */

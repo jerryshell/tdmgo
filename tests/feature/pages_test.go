@@ -19,7 +19,7 @@ func TestTheDashboardPageRenders(t *testing.T) {
 func TestThePagesRender(t *testing.T) {
 	client := tests.New(t)
 
-	for _, path := range []string{"/inventory", "/games", "/logs", "/settings", "/accounts"} {
+	for _, path := range []string{"/inventory", "/games", "/logs", "/settings", "/settings?view=accounts"} {
 		client.Get(path).AssertOK()
 	}
 }

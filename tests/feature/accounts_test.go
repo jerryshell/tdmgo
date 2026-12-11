@@ -183,10 +183,12 @@ func TestEveryAccountCanBeDeleted(t *testing.T) {
 		client.GetJSON(path).AssertNotFound()
 	}
 
-	// Pages bounce to the account list; the list itself still renders.
-	client.Get("/").AssertRedirect("/accounts")
-	client.Get("/settings").AssertRedirect("/accounts")
-	client.Get("/accounts").AssertOK().AssertInertia("Accounts")
+	// Pages bounce to the account view of the settings page, and that page is
+	// still what adds an account.
+	client.Get("/").AssertRedirect("/settings?view=accounts")
+	client.Get("/settings").AssertOK().AssertInertia("Settings").AssertProp("view", "accounts")
+	client.Get("/settings?view=accounts").AssertOK().AssertInertia("Settings")
+	client.Get("/accounts").AssertRedirect("/settings?view=accounts")
 
 	// Adding an account brings the miner back.
 	client.PostJSON("/api/accounts", map[string]any{"name": "Fresh"}).AssertCreated()
@@ -271,11 +273,20 @@ func TestStartOverZeroAccountsIsQuiet(t *testing.T) {
 	service.Stop()
 }
 
-// TestTheAccountsPageRenders checks the route and the JSON list.
-func TestTheAccountsPageRenders(t *testing.T) {
+// TestTheSettingsPageRendersItsTwoViews checks the two views of the settings
+// page, the old address that now redirects to one of them, and the JSON list.
+func TestTheSettingsPageRendersItsTwoViews(t *testing.T) {
 	client := tests.New(t)
 
-	client.Get("/accounts").AssertOK().AssertInertia("Accounts")
+	client.Get("/settings").AssertOK().AssertInertia("Settings").AssertProp("view", "settings")
+	client.Get("/settings?view=accounts").AssertOK().AssertInertia("Settings").AssertProp("view", "accounts")
+	// A view the page does not know is the settings view, so a hand-typed
+	// address cannot leave the page with nothing to draw.
+	client.Get("/settings?view=everything").AssertOK().AssertProp("view", "settings")
+
+	// The account list moved into the settings page, and a bookmark that names
+	// the old address still lands on it.
+	client.Get("/accounts").AssertRedirect("/settings?view=accounts")
 
 	response := client.GetJSON("/api/accounts").AssertOK()
 	response.AssertJSONCount("accounts", 1)

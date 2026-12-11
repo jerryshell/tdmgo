@@ -7,7 +7,7 @@ Text has two destinations. A paragraph whose facts code, a test or another file 
 | File | Bytes | Paragraphs | Restated | Pointer | Claim |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | `AGENTS.md` | 41301 | 244 | 114 | 25 | 105 |
-| `README.md` | 14430 | 126 | 2 | 35 | 89 |
+| `README.md` | 14446 | 126 | 2 | 35 | 89 |
 | `.agents/skills/writing-laravel-go-apps/SKILL.md` | 2871 | 27 | 1 | 11 | 15 |
 | `.agents/skills/inertia-frontend/SKILL.md` | 2721 | 21 | 0 | 9 | 12 |
 | `.agents/skills/testing-laravel-go-apps/SKILL.md` | 2603 | 18 | 0 | 0 | 18 |
@@ -17,7 +17,7 @@ Text has two destinations. A paragraph whose facts code, a test or another file 
 | `.agents/skills/upgrading-laravel-go/SKILL.md` | 1927 | 12 | 0 | 5 | 7 |
 | `.agents/skills/auth-and-authorization/SKILL.md` | 1736 | 8 | 0 | 0 | 8 |
 
-**73970 bytes of agent-facing text, 42021 of them a claim no check holds (56%).**
+**73986 bytes of agent-facing text, 42037 of them a claim no check holds (56%).**
 
 ## What to fix
 
@@ -45,7 +45,7 @@ A section is a heading and the paragraphs under it. The number is what a prune o
 | `AGENTS.md` | Screenshots | 341 |
 | `AGENTS.md` | Secrets | 234 |
 | `AGENTS.md` | Contributor and agent guide | 153 |
-| `README.md` | Run it | 1707 |
+| `README.md` | Run it | 1723 |
 | `README.md` | Access | 1103 |
 | `README.md` | Upgrade | 907 |
 | `README.md` | Configuration | 809 |

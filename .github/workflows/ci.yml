@@ -49,9 +49,16 @@ jobs:
         steps:
             - uses: actions/checkout@v7
 
+            # The dev runtime has one declaration, in package.json devEngines.
+            # Reading it here keeps the runner on the Node the pin enforces; a
+            # literal in this file is a second copy, and it drifts.
+            - name: Node version
+              id: node
+              run: echo "version=$(jq -r '.devEngines.runtime.version' package.json)" >> "$GITHUB_OUTPUT"
+
             - uses: actions/setup-node@v7
               with:
-                  node-version: 26
+                  node-version: ${{ steps.node.outputs.version }}
                   cache: npm
 
             - name: Install

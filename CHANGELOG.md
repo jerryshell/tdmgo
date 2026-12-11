@@ -2,7 +2,7 @@
 
 What changed in each release, in the words a person reads before upgrading. The release workflow prints the section for a tag as that release's notes, so a tag without a section here fails its build.
 
-## Unreleased
+## v0.10.0
 
 - A game name on the games page opens its Twitch category. The names in the priority list and in the game list were text, while the same name on an inventory card already opened the category. One component builds that link now (`GameLink`), so the inventory card, the games page and the channel hint cannot drift apart, and a game Twitch gave no slug for stays text that goes nowhere.
 - Every channel name on the dashboard opens its stream. Only the row of the channel being watched was a link: the other names were text, because the whole row used to be the button that switched to them, and a link cannot live inside one. The switch control now stands beside the name, so a tap on the name watches on Twitch in a new tab and a tap on the control moves the miner, in every row.

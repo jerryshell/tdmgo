@@ -241,40 +241,36 @@ func (c Campaign) Progress() float64 {
 	return sum / float64(len(c.Drops))
 }
 
-// Availability returns the tightest schedule among the campaign's drops: for
-// each drop still to earn, the minutes until its own window closes against the
-// minutes it needs, preconditions included, and the smallest of those. A small
-// number means a drop is hard to finish in time.
-//
-// Two facts make it read drop by drop instead of once for the campaign. Twitch
-// closes a drop's own window, so a campaign that runs for a week can still lose
-// a drop to a half-hour window; read from the campaign's end, that drop looked
-// ten days loose and the miner worked somewhere else until it was gone. And a
-// campaign with a short drop and a long one needs the long one's minutes:
-// dividing the time left by the cheapest drop ranked ten hours of watching as
-// if it were ten minutes.
-func (c Campaign) Availability(now time.Time) float64 {
-	tightest := math.Inf(1)
+// slack returns the minutes of grace the drop has: the minutes before its own
+// window closes, less the minutes its whole chain still needs. A negative slack
+// means the reward can no longer arrive, so the slack is what a drop is worth
+// risking and not how long it is.
+func (c Campaign) slack(now time.Time, drop Drop) time.Duration {
+	return drop.EndsAt.Sub(now) - time.Duration(c.totalRemaining(drop))*time.Minute
+}
+
+// tightestSlack returns the campaign's smallest slack: the tightest of the drops
+// it can still earn, each counting the drops it waits behind, so the reward most
+// at risk is the one the number belongs to. A campaign with nothing left to earn
+// answers no slack at all.
+func (c Campaign) tightestSlack(now time.Time) (time.Duration, bool) {
+	var tightest time.Duration
+
+	found := false
 
 	for _, drop := range c.Drops {
 		// A drop that is done needs nothing, and one whose window has closed can
-		// no longer be earned: neither says anything about the campaign's
-		// schedule.
+		// no longer be earned: neither is grace the miner can still spend.
 		if drop.Done() || !now.Before(drop.EndsAt) {
 			continue
 		}
 
-		remaining := c.totalRemaining(drop)
-		if remaining <= 0 {
-			continue
-		}
-
-		if availability := drop.EndsAt.Sub(now).Minutes() / float64(remaining); availability < tightest {
-			tightest = availability
+		if slack := c.slack(now, drop); !found || slack < tightest {
+			tightest, found = slack, true
 		}
 	}
 
-	return tightest
+	return tightest, found
 }
 
 // Eligible reports whether the campaign can pay out for this account.
@@ -340,20 +336,16 @@ func (c Campaign) NextDrop(now time.Time) *Drop {
 	return &c.Drops[0]
 }
 
-// finishable reports whether the drop still fits inside its own window: the
-// minutes of its whole chain are not more than the minutes left before that
-// window closes, and every drop it waits behind passes the same test against its
-// own window, because Twitch closes each drop's window itself.
+// finishable reports whether every link of the drop's chain still has slack: the
+// minutes left before a link's window closes are not fewer than the minutes that
+// link and the drops it waits behind still need. Twitch closes each drop's window
+// itself, so one link without slack loses the drop however loose the next one is.
 func (c Campaign) finishable(now time.Time, drop Drop) bool {
 	if drop.Done() {
 		return true
 	}
 
-	if !now.Before(drop.EndsAt) {
-		return false
-	}
-
-	if time.Duration(c.totalRemaining(drop))*time.Minute > drop.EndsAt.Sub(now) {
+	if !now.Before(drop.EndsAt) || c.slack(now, drop) < 0 {
 		return false
 	}
 

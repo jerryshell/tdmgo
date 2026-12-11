@@ -39,8 +39,9 @@ func KnownLanguage(code string) bool {
 const (
 	// PriorityEndingSoonest works on the campaign that ends first.
 	PriorityEndingSoonest = "ending_soonest"
-	// PriorityLowAvailability works on the campaign with the least time left
-	// for the minutes it still needs.
+	// PriorityLowAvailability works on the campaign with the least slack: the
+	// fewest minutes of grace between what its drops still need and the windows
+	// that close on them.
 	PriorityLowAvailability = "low_availability"
 )
 
@@ -49,12 +50,11 @@ const (
 // is read as both and never written again.
 const LegacyPriorityOnly = "priority_only"
 
-// campaignSwitchMargin is how much tighter another campaign's schedule must be
-// before a refresh replaces the campaign already being mined. Availability is
-// the time left for the minutes still needed, so a smaller value is tighter.
-// A fifth stops minute-level flip-flopping without holding a campaign that is
-// clearly falling behind.
-const campaignSwitchMargin = 0.8
+// campaignSlackMargin is how many minutes of grace another campaign must have
+// less than the one being mined before a refresh replaces it. Two campaigns that
+// both have room are worth the same to the miner, so a hair-trigger switch only
+// costs a channel change and the minutes watched on the way.
+const campaignSlackMargin = 10 * time.Minute
 
 // States reported by the engine.
 const (
@@ -2590,12 +2590,21 @@ func (e *Engine) rankedCampaigns(campaigns []Campaign) []Campaign {
 		}
 
 		if settings.PriorityMode == PriorityLowAvailability {
-			leftAvailability := left.Availability(now)
-			rightAvailability := right.Availability(now)
-			if leftAvailability != rightAvailability {
-				return leftAvailability < rightAvailability
+			leftSlack, leftHas := left.tightestSlack(now)
+			rightSlack, rightHas := right.tightestSlack(now)
+
+			// A campaign with nothing left to earn has no slack to rank by, so it
+			// ranks after one that still has a reward at risk.
+			if leftHas != rightHas {
+				return leftHas
 			}
-		} else if !left.EndsAt.Equal(right.EndsAt) {
+
+			if leftHas && leftSlack != rightSlack {
+				return leftSlack < rightSlack
+			}
+		}
+
+		if !left.EndsAt.Equal(right.EndsAt) {
 			return left.EndsAt.Before(right.EndsAt)
 		}
 
@@ -2611,9 +2620,9 @@ func (e *Engine) rankedCampaigns(campaigns []Campaign) []Campaign {
 // campaign already being mined while it can still earn, because one minute of
 // progress is not worth throwing away for a campaign that is only slightly
 // closer to its deadline. A game higher in the priority list takes over, as
-// does an earlier deadline, or under low_availability a campaign at least a
-// fifth tighter, as long as a tracked channel can play the challenger now. A
-// manual pick holds until it can no longer earn.
+// does an earlier deadline, or under low_availability a campaign whose tightest
+// drop has less slack by campaignSlackMargin, as long as a tracked channel can
+// play the challenger now. A manual pick holds until it can no longer earn.
 func (e *Engine) chooseCampaign(campaigns []Campaign) (*Campaign, *Drop) {
 	now := time.Now()
 	ranked := e.rankedCampaigns(campaigns)
@@ -2669,7 +2678,10 @@ func (e *Engine) chooseCampaign(campaigns []Campaign) (*Campaign, *Drop) {
 	}
 
 	if settings.PriorityMode == PriorityLowAvailability {
-		if top.Availability(now) < held.Availability(now)*campaignSwitchMargin {
+		topSlack, topHas := top.tightestSlack(now)
+		heldSlack, heldHas := held.tightestSlack(now)
+
+		if topHas && heldHas && heldSlack-topSlack >= campaignSlackMargin {
 			return top, topDrop
 		}
 	} else if top.EndsAt.Before(held.EndsAt) {

@@ -91,15 +91,15 @@ func TestChooseCampaignLowAvailabilityPicksTheTightestSchedule(t *testing.T) {
 
 	engine := NewEngine(EngineOptions{Settings: Settings{PriorityMode: PriorityLowAvailability}})
 
-	// Room to spare: 100 minutes left, 10 needed (availability 10).
+	// Room to spare: 100 minutes left, 10 needed, so 90 minutes of slack.
 	relaxed := testCampaign("relaxed", "Relaxed Game", 100*time.Minute, 10, 0)
-	// Tight: 30 minutes left, 20 needed (availability 1.5).
+	// Tight: 30 minutes left, 20 needed, so 10 minutes of slack.
 	tight := testCampaign("tight", "Tight Game", 30*time.Minute, 20, 0)
 
 	campaign, _ := engine.chooseCampaign([]Campaign{relaxed, tight})
 
 	if campaign == nil || campaign.ID != "tight" {
-		t.Fatalf("campaign = %v, want the campaign with the least availability", campaign)
+		t.Fatalf("campaign = %v, want the campaign with the least slack", campaign)
 	}
 }
 
@@ -330,9 +330,9 @@ func TestLowAvailabilityHoldsTheCurrentCampaign(t *testing.T) {
 
 	engine := NewEngine(EngineOptions{Settings: Settings{PriorityMode: PriorityLowAvailability}})
 
-	// Availability 2.0: 40 minutes left for 20 required minutes.
+	// 20 minutes of slack: 40 minutes left for 20 required minutes.
 	held := testCampaign("held", "Held Game", 40*time.Minute, 20, 0)
-	// Availability 1.8: tighter, but not by the fifth the engine needs to move.
+	// 16 minutes of slack: tighter, but not by the margin the engine needs.
 	challenger := testCampaign("challenger", "Challenger Game", 36*time.Minute, 20, 0)
 
 	engine.campaign = &held
@@ -349,8 +349,8 @@ func TestACampaignSwitchesOnlyWhenClearlyTighter(t *testing.T) {
 	engine := NewEngine(EngineOptions{Settings: Settings{PriorityMode: PriorityLowAvailability}})
 
 	held := testCampaign("held", "Held Game", 40*time.Minute, 20, 0)
-	// Availability 1.5, a quarter tighter: worth the restart.
-	challenger := testCampaign("challenger", "Challenger Game", 30*time.Minute, 20, 0)
+	// 5 minutes of slack, 15 fewer than the held campaign: worth the restart.
+	challenger := testCampaign("challenger", "Challenger Game", 25*time.Minute, 20, 0)
 
 	engine.campaign = &held
 	engine.channels = map[string]Channel{
@@ -360,6 +360,128 @@ func TestACampaignSwitchesOnlyWhenClearlyTighter(t *testing.T) {
 	campaign, _ := engine.chooseCampaign([]Campaign{held, challenger})
 	if campaign == nil || campaign.ID != "challenger" {
 		t.Fatalf("campaign = %v, want the clearly tighter one", campaign)
+	}
+}
+
+// TestTheRankingPrefersTheRewardWithLessSlack guards the measure the ranking
+// uses. As a ratio the 24-of-160 reward has 6.7 times the window it needs and the
+// 114-of-580 one 5.1, so the ratio ranks the looser reward first. As minutes of
+// grace they are 136 against 466, and the first is the reward at risk.
+func TestTheRankingPrefersTheRewardWithLessSlack(t *testing.T) {
+	t.Parallel()
+
+	engine := NewEngine(EngineOptions{Settings: Settings{PriorityMode: PriorityLowAvailability}})
+
+	nearlyDone := testCampaign("nearly-done", "Nearly Done Game", 160*time.Minute, 24, 0)
+	loose := testCampaign("loose", "Loose Game", 580*time.Minute, 114, 0)
+
+	ranked := engine.rankedCampaigns([]Campaign{loose, nearlyDone})
+	if len(ranked) != 2 || ranked[0].ID != "nearly-done" {
+		t.Fatalf("ranked = %v, want the reward with 136 minutes of slack first", ranked)
+	}
+}
+
+// TestANearlyFinishedRewardIsNotAbandonedForALooseOne guards the hold against
+// the live pair: 216 minutes into a 240-minute drop with 160 minutes of window
+// left for the reward, against a campaign whose tightest drop has 466 minutes of
+// grace. The hold keeps the reward the person is close to.
+func TestANearlyFinishedRewardIsNotAbandonedForALooseOne(t *testing.T) {
+	t.Parallel()
+
+	engine := NewEngine(EngineOptions{Settings: Settings{PriorityMode: PriorityLowAvailability}})
+
+	held := testCampaign("held", "Held Game", 160*time.Minute, 240, 216)
+	challenger := testCampaign("challenger", "Challenger Game", 580*time.Minute, 114, 0)
+
+	engine.campaign = &held
+	engine.channels = map[string]Channel{
+		"challenger": {ID: "challenger", Login: "challenger", Online: true, Game: challenger.Game},
+	}
+
+	campaign, _ := engine.chooseCampaign([]Campaign{held, challenger})
+	if campaign == nil || campaign.ID != "held" {
+		t.Fatalf("campaign = %v, want the nearly finished reward", campaign)
+	}
+}
+
+// TestTheHoldGivesWayWhenTheOtherRewardIsNearlyDue guards the margin the other
+// way: a challenger with 20 minutes of slack is 116 minutes tighter than the
+// held reward, so the minutes watched on the held one are not worth the reward
+// about to be lost.
+func TestTheHoldGivesWayWhenTheOtherRewardIsNearlyDue(t *testing.T) {
+	t.Parallel()
+
+	engine := NewEngine(EngineOptions{Settings: Settings{PriorityMode: PriorityLowAvailability}})
+
+	held := testCampaign("held", "Held Game", 160*time.Minute, 24, 0)
+	nearlyDue := testCampaign("nearly-due", "Nearly Due Game", 100*time.Minute, 80, 0)
+
+	engine.campaign = &held
+	engine.channels = map[string]Channel{
+		"nearly-due": {ID: "nearly-due", Login: "nearly-due", Online: true, Game: nearlyDue.Game},
+	}
+
+	campaign, _ := engine.chooseCampaign([]Campaign{held, nearlyDue})
+	if campaign == nil || campaign.ID != "nearly-due" {
+		t.Fatalf("campaign = %v, want the reward that is nearly due", campaign)
+	}
+}
+
+// TestSlackCountsTheChainTheDropWaitsOn guards the unit of the measure: a drop's
+// slack is its window less its whole chain, so a drop whose precondition eats the
+// window has no slack even when its own minutes fit.
+func TestSlackCountsTheChainTheDropWaitsOn(t *testing.T) {
+	t.Parallel()
+
+	now := time.Now()
+
+	first := Drop{
+		ID:              "first",
+		Name:            "First drop",
+		StartsAt:        now.Add(-time.Hour),
+		EndsAt:          now.Add(2 * time.Hour),
+		RequiredMinutes: 150,
+	}
+	second := Drop{
+		ID:              "second",
+		Name:            "Second drop",
+		StartsAt:        now.Add(-time.Hour),
+		EndsAt:          now.Add(4 * time.Hour),
+		RequiredMinutes: 20,
+		PreconditionIDs: []string{first.ID},
+	}
+
+	campaign := Campaign{
+		ID:       "chained",
+		Name:     "Chained",
+		Game:     Game{Name: "Chained Game", Slug: "chained-game"},
+		Status:   "ACTIVE",
+		Linked:   true,
+		StartsAt: now.Add(-time.Hour),
+		EndsAt:   now.Add(4 * time.Hour),
+		Drops:    []Drop{first, second},
+	}
+
+	// The chain is 170 minutes inside the second drop's four-hour window, so the
+	// second drop alone would look 70 minutes loose.
+	if slack := campaign.slack(now, second); slack != 70*time.Minute {
+		t.Fatalf("slack of the second drop = %s, want 70m", slack)
+	}
+
+	if slack := campaign.slack(now, first); slack >= 0 {
+		t.Fatalf("slack of the first drop = %s, want a lost link", slack)
+	}
+
+	if campaign.finishable(now, second) {
+		t.Fatal("a drop whose chain has no slack is finishable")
+	}
+
+	if tightest, ok := campaign.tightestSlack(now); !ok || tightest >= 0 {
+		t.Fatalf("tightestSlack = %s, want the lost link", tightest)
+	}
+
+	if _, ok := campaign.EarnableDrop(now); ok {
+		t.Fatal("a drop whose chain has no slack was earned")
 	}
 }
 

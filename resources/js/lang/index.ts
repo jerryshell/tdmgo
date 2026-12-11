@@ -252,7 +252,7 @@ export const en = {
         'Works on the campaign that ends first, however many minutes it still needs. Good for a campaign that is about to expire.',
     'settings.modeLowAvailability': 'Tightest schedule',
     'settings.modeLowAvailabilityHint':
-        'Works on the campaign whose tightest drop has the least time left for the minutes it needs. Each drop is measured against its own deadline, and the tighter the schedule, the earlier it ranks. Good for claiming as many drops as possible.',
+        'Works on the campaign with the fewest minutes to spare. A drop has to spare the minutes before its own window closes, less the minutes it and the drops it waits behind still need. The smallest of those ranks first, so the reward closest to being lost is earned first. Good for claiming as many drops as possible.',
     'settings.sectionRanking': 'Ranking',
     'settings.priorityOnly': 'Only priority games',
     'settings.priorityOnlyHint':
@@ -532,7 +532,7 @@ export const zhCN: Dictionary = {
     'settings.modeEndingSoonestHint': '优先挂机结束最早的活动，不管它还需要多少分钟。适合先处理快到期的活动。',
     'settings.modeLowAvailability': '时间最紧',
     'settings.modeLowAvailabilityHint':
-        '优先挂机时间最紧的活动：每个掉宝都按自己的截止时间与还需要的分钟比较，最紧的那个决定排名，越紧排得越前。适合尽量多领。',
+        '优先挂机余量最少的活动。一个掉宝的余量，是它截止前的分钟数减去它自己以及它前面掉宝还需要的分钟数，余量最少的排最前，快到手的奖励先领。适合尽量多领。',
     'settings.sectionRanking': '排序方式',
     'settings.priorityOnly': '只挂机优先列表',
     'settings.priorityOnlyHint':

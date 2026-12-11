@@ -6,8 +6,8 @@ Text has two destinations. A paragraph whose facts code, a test or another file 
 
 | File | Bytes | Paragraphs | Restated | Pointer | Claim |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `AGENTS.md` | 41074 | 244 | 114 | 25 | 105 |
-| `README.md` | 14422 | 126 | 2 | 35 | 89 |
+| `AGENTS.md` | 41301 | 244 | 114 | 25 | 105 |
+| `README.md` | 14430 | 126 | 2 | 35 | 89 |
 | `.agents/skills/writing-laravel-go-apps/SKILL.md` | 2871 | 27 | 1 | 11 | 15 |
 | `.agents/skills/inertia-frontend/SKILL.md` | 2721 | 21 | 0 | 9 | 12 |
 | `.agents/skills/testing-laravel-go-apps/SKILL.md` | 2603 | 18 | 0 | 0 | 18 |
@@ -17,7 +17,7 @@ Text has two destinations. A paragraph whose facts code, a test or another file 
 | `.agents/skills/upgrading-laravel-go/SKILL.md` | 1927 | 12 | 0 | 5 | 7 |
 | `.agents/skills/auth-and-authorization/SKILL.md` | 1736 | 8 | 0 | 0 | 8 |
 
-**73735 bytes of agent-facing text, 42024 of them a claim no check holds (56%).**
+**73970 bytes of agent-facing text, 42021 of them a claim no check holds (56%).**
 
 ## What to fix
 
@@ -29,7 +29,7 @@ A section is a heading and the paragraphs under it. The number is what a prune o
 
 | File | Section | Claim bytes |
 | --- | --- | ---: |
-| `AGENTS.md` | How the miner works | 3696 |
+| `AGENTS.md` | How the miner works | 3685 |
 | `AGENTS.md` | Layout | 1730 |
 | `AGENTS.md` | The iron law: one source of truth (SSOT) | 1601 |
 | `AGENTS.md` | External references | 1514 |
@@ -53,7 +53,7 @@ A section is a heading and the paragraphs under it. The number is what a prune o
 | `README.md` | fail2ban | 714 |
 | `README.md` | Reach it from another machine | 637 |
 | `README.md` | TDM Go | 584 |
-| `README.md` | What it does | 459 |
+| `README.md` | What it does | 467 |
 | `README.md` | Lost the token text | 373 |
 | `README.md` | Troubleshooting | 349 |
 | `README.md` | Releases | 318 |

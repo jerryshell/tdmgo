@@ -34,7 +34,7 @@ Each archive holds the binary, the built interface in `public/`, `.env.example`,
 ## What it does
 
 - Signs in with a token copied from a browser sign-in, so no password reaches the server.
-- Ranks campaigns by end time or by lowest availability, and mines only the games in your priority list when you ask for that.
+- Ranks campaigns by end time or by the fewest minutes to spare, and mines only the games in your priority list when you ask for that.
 - Watches a live channel per campaign and claims drops as Twitch issues them.
 - Runs several accounts at once, each with its own token, settings and engine.
 - Shows progress, channels, claims and logs on a phone, in English or Simplified Chinese.

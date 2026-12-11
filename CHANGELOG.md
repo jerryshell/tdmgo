@@ -2,6 +2,10 @@
 
 What changed in each release, in the words a person reads before upgrading. The release workflow prints the section for a tag as that release's notes, so a tag without a section here fails its build.
 
+## Unreleased
+
+- The ranking measures the minutes of grace a reward has, not the ratio. Under "Tightest schedule" the miner divided the time left by the minutes a drop still needed, so a reward 216 minutes into 240 with a 160-minute window left (136 minutes of grace) ranked behind one whose tightest drop had 466, and the miner left a nearly finished reward for a loose one. A drop's slack is now the minutes before its window closes less the minutes it and the drops it waits behind still need, a campaign is its smallest slack, and the smallest ranks first, so the reward closest to being lost is the one worked on. A switch to another campaign now needs a real difference in minutes rather than a fifth of a ratio, because two campaigns that both have room are worth the same to the miner.
+
 ## v0.9.0
 
 - A drop whose remaining minutes no longer fit before its window closes is no longer mined. A campaign could rank first because its window was almost over and still need more hours than it had left, so the miner spent the rest of the window on a reward that could not arrive, and the campaign it held kept a feasible one waiting behind it. Such a drop is skipped now, a held or picked campaign that cannot finish is released to the ranking, the dashboard and the inventory mark it as `Cannot finish`, and the log names the campaign, the game and the two numbers once, so a switch away from a campaign is never silent.

@@ -267,7 +267,7 @@ export const en = {
     'settings.availableDropsHint':
         'Asks Twitch which campaigns a channel can earn before watching it. It costs one extra request per candidate channel.',
     'settings.availableDropsWarning':
-        'This check can leave a campaign with no channel at all: Twitch does not name every channel that can earn a campaign, and a channel it leaves out is never watched. The log names the campaigns it left out. Turn the check off when a drop stops progressing.',
+        'What this check costs: it can leave a campaign with no channel at all, because Twitch does not name every channel that can earn a campaign and a channel it leaves out is never watched. The log names the campaigns it left out. Turn the check off when a drop stops progressing.',
     'settings.signedInAs': 'Signed in as {login}',
 
     'state.watching': 'Watching',
@@ -540,7 +540,7 @@ export const zhCN: Dictionary = {
     'settings.availableDrops': '逐频道校验可用掉宝',
     'settings.availableDropsHint': '观看前先向 Twitch 确认该频道能挂机哪些活动。每个候选频道会多一次请求。',
     'settings.availableDropsWarning':
-        '这项校验可能让某个活动一个频道都不剩：Twitch 不会把每个能挂机该活动的频道都列出来，没被列出的频道就不会去挂。被漏掉的活动会在日志里点名。掉宝不再增长时请关掉这项校验。',
+        '这项校验的代价：它可能让某个活动一个频道都不剩——Twitch 不会把每个能挂机该活动的频道都列出来，没被列出的频道就不会去挂。被漏掉的活动会在日志里点名。掉宝不再增长时请关掉校验。',
     'settings.signedInAs': '已登录为 {login}',
 
     'state.watching': '观看中',

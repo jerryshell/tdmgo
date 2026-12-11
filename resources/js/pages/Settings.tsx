@@ -512,11 +512,12 @@ export default function Settings({ settings: initial, login, signIn, state }: Pr
                                 label={t('settings.availableDrops')}
                                 hint={t('settings.availableDropsHint')}
                             />
-                            {settings.available_drops_check ? (
-                                <div className={cardRow}>
-                                    <Notice tone="warning">{t('settings.availableDropsWarning')}</Notice>
-                                </div>
-                            ) : null}
+                            {/* The warning belongs to the choice, not to the state:
+                                a person reads it before flipping the switch, which
+                                is the moment it can save a drop. */}
+                            <div className={cardRow}>
+                                <Notice tone="warning">{t('settings.availableDropsWarning')}</Notice>
+                            </div>
                         </div>
                     </Card>
                 </Section>

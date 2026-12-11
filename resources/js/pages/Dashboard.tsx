@@ -475,11 +475,7 @@ export default function Dashboard({ status: initial }: Props) {
                                                         the column. */}
                                                     <div className="flex min-w-0 items-center gap-3">
                                                         <GameCover size="row" url={artOf(channel.game?.name ?? '')} />
-                                                        <ChannelName
-                                                            channel={channel}
-                                                            link={channel.watching}
-                                                            campaigns={campaigns}
-                                                        />
+                                                        <ChannelName channel={channel} campaigns={campaigns} />
                                                     </div>
                                                     {channel.watching ? (
                                                         <Badge tone="success">{t('dashboard.watchingBadge')}</Badge>
@@ -617,18 +613,11 @@ function ClaimMetrics({ today, total }: { today: number; total: number }) {
 }
 
 /** One channel line: the live mark, the name, and the game with its audience.
- *  The name of the channel being watched is a link to its stream; the name in a
- *  row that switches to it stays text, because that row is the button and a link
- *  cannot live inside one. */
-function ChannelName({
-    channel,
-    link = false,
-    campaigns,
-}: {
-    channel: Status['channels'][number];
-    link?: boolean;
-    campaigns: CampaignView[];
-}) {
+ *  The name opens the stream in a new tab in every row. The control that
+ *  switches to a channel sits beside the name rather than around it, so the two
+ *  are separate targets: a tap on the name watches on Twitch, a tap on the
+ *  control moves the miner. */
+function ChannelName({ channel, campaigns }: { channel: Status['channels'][number]; campaigns: CampaignView[] }) {
     const t = useT();
     const game = channel.game?.name || t('dashboard.unknownGame');
     const hint = campaignsForGame(campaigns, game);
@@ -640,19 +629,15 @@ function ChannelName({
                     className={`size-1.5 shrink-0 rounded-full ${channel.online ? 'bg-success' : 'bg-muted-dot'}`}
                     aria-hidden
                 />
-                {link ? (
-                    <a
-                        href={twitchChannelURL(channel.login)}
-                        target="_blank"
-                        rel="noreferrer"
-                        title={t('dashboard.openOnTwitch', { name: channel.display_name })}
-                        className={`${rowName} underline-offset-2 hover:underline`}
-                    >
-                        {channel.display_name}
-                    </a>
-                ) : (
-                    <p className={rowName}>{channel.display_name}</p>
-                )}
+                <a
+                    href={twitchChannelURL(channel.login)}
+                    target="_blank"
+                    rel="noreferrer"
+                    title={t('dashboard.openOnTwitch', { name: channel.display_name })}
+                    className={`${rowName} underline-offset-2 hover:underline`}
+                >
+                    {channel.display_name}
+                </a>
                 {channel.acl ? <Badge tone="accent">{t('dashboard.acl')}</Badge> : null}
             </div>
             <p className={`mt-0.5 flex min-w-0 items-baseline gap-1.5 ${asideText} tabular-nums`}>

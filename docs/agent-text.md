@@ -6,7 +6,7 @@ Text has two destinations. A paragraph whose facts code or another file already 
 
 | File | Bytes | Paragraphs | Restated | Contract | Pointer | Claim |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `AGENTS.md` | 39130 | 240 | 5 | 103 | 29 | 103 |
+| `AGENTS.md` | 38998 | 239 | 4 | 103 | 29 | 103 |
 | `README.md` | 14274 | 132 | 1 | 0 | 36 | 95 |
 | `.agents/skills/writing-laravel-go-apps/SKILL.md` | 2653 | 26 | 0 | 0 | 11 | 15 |
 | `.agents/skills/testing-laravel-go-apps/SKILL.md` | 2603 | 18 | 0 | 0 | 0 | 18 |
@@ -17,11 +17,11 @@ Text has two destinations. A paragraph whose facts code or another file already 
 | `.agents/skills/upgrading-laravel-go/SKILL.md` | 1927 | 12 | 0 | 0 | 5 | 7 |
 | `.agents/skills/auth-and-authorization/SKILL.md` | 1736 | 8 | 0 | 0 | 0 | 8 |
 
-**70833 bytes of agent-facing text, 40812 of them a claim no check holds (57%).**
+**70701 bytes of agent-facing text, 40812 of them a claim no check holds (57%).**
 
 ## What to fix
 
-Inside the ceiling, so no file has to change today. 6 of 499 paragraphs restate code, which is the prune's list, 103 are a contract a check reads or holds, and 57% of the bytes are a claim no check holds. A contract is not a prune target, and a claim is decided by whether it earns its context window, not by this file.
+Inside the ceiling, so no file has to change today. 5 of 498 paragraphs restate code, which is the prune's list, 103 are a contract a check reads or holds, and 57% of the bytes are a claim no check holds. A contract is not a prune target, and a claim is decided by whether it earns its context window, not by this file.
 
 ## Where the claim bytes sit
 

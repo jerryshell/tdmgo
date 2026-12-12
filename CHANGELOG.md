@@ -2,6 +2,10 @@
 
 What changed in each release, in the words a person reads before upgrading. The release workflow prints the section for a tag as that release's notes, so a tag without a section here fails its build.
 
+## Unreleased
+
+- A campaign that names its channels is asked about a whole batch of them. A scan asked about the first four of a white-listed campaign's channels and a channel pick about the first six, so a campaign whose only channel on air stood behind that cut read as stranded: the drop stopped at the minutes it had, the log said the white list was offline, and the time ran out on a reward a live channel was paying for. One ask now covers twenty channels, which is one request's batch, and the warning a stranded campaign writes names the size it asked about (`none of the first 20 of 37 white-listed channel(s) were live`), so a cut list is visible instead of silent.
+
 ## v0.10.0
 
 - A game name on the games page opens its Twitch category. The names in the priority list and in the game list were text, while the same name on an inventory card already opened the category. One component builds that link now (`GameLink`), so the inventory card, the games page and the channel hint cannot drift apart, and a game Twitch gave no slug for stays text that goes nowhere.

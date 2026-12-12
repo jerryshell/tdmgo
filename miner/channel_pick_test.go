@@ -1364,6 +1364,28 @@ func TestACampaignWithNoChannelIsNamedInAWarning(t *testing.T) {
 		t.Fatalf("white-list warning = %d, want one naming the white list", got)
 	}
 
+	// The line names how much of the list was asked about, so a list cut to one
+	// batch cannot read like a list that was offline from end to end.
+	if got := count(engine, "none of the 1 white-listed channel(s) were live"); got != 1 {
+		t.Fatalf("white-list warning = %d, want the size it asked about", got)
+	}
+
+	long := make([]string, 0, allowListLimit+5)
+	for index := 0; index < allowListLimit+5; index++ {
+		long = append(long, fmt.Sprintf("login-%d", index))
+	}
+
+	cut := fmt.Sprintf("none of the first %d of %d white-listed channel(s) were live", allowListLimit, allowListLimit+5)
+	longCampaign := aclCampaign("campaign-3", long...)
+
+	engine = NewEngine(EngineOptions{})
+	engine.logUnwatchableCampaigns([]Campaign{longCampaign}, []campaignScan{{campaign: longCampaign}}, nothing)
+	engine.logUnwatchableCampaigns([]Campaign{longCampaign}, []campaignScan{{campaign: longCampaign}}, nothing)
+
+	if got := count(engine, cut); got != 1 {
+		t.Fatalf("long white-list warning = %d, want one naming the size it asked about", got)
+	}
+
 	engine = NewEngine(EngineOptions{})
 	dropped := []campaignScan{{campaign: whiteListed, channels: []Channel{{ID: "1"}}}}
 
@@ -1435,5 +1457,55 @@ func TestAnAllowListCampaignIsWatchedOnlyOnItsOwnChannels(t *testing.T) {
 	channel := pick(false)
 	if channel == nil || channel.Login != "allowed" || !channel.ACL {
 		t.Fatalf("channel = %+v, want the white-listed one marked as such", channel)
+	}
+}
+
+// TestALiveChannelAtTheEndOfTheAllowList guards the size of the ask a campaign
+// that names its channels pays: one batch of them, not the first few.
+//
+// A scan used to ask about four of a campaign's channels and a pick about six,
+// so a campaign whose only channel on air stood behind that cut read as
+// stranded: the drop sat at the minutes it had while the log said the white
+// list was offline, and nothing named the channels nobody asked about.
+func TestALiveChannelAtTheEndOfTheAllowList(t *testing.T) {
+	t.Parallel()
+
+	// The eleventh login is the only one on air, which both cuts sat well behind.
+	logins := make([]string, 0, 12)
+	for index := 1; index <= 12; index++ {
+		logins = append(logins, fmt.Sprintf("channel-%d", index))
+	}
+
+	handler, _ := aclServer(t, map[string]string{"channel-11": "11"}, func(string) string { return "" })
+
+	server := httptest.NewServer(handler)
+	t.Cleanup(server.Close)
+
+	client := NewClient("token", ClientOptions{HTTPClient: server.Client()})
+	client.gqlURL = server.URL
+	client.limiter = NewLimiter(1000)
+
+	engine := NewEngine(EngineOptions{})
+	engine.client = client
+
+	campaign := aclCampaign("campaign-1", logins...)
+
+	engine.gatherChannels(context.Background(), client, []Campaign{campaign})
+
+	if len(engine.channels) != 1 {
+		t.Fatalf("tracked channels = %d, want the one the allow list names on air", len(engine.channels))
+	}
+
+	if _, ok := engine.channels["11"]; !ok {
+		t.Fatalf("tracked channels = %+v, want the one the allow list names on air", engine.channels)
+	}
+
+	channel, err := engine.pickChannel(context.Background(), client, campaign, newScanCache())
+	if err != nil {
+		t.Fatalf("pickChannel() error = %v", err)
+	}
+
+	if channel == nil || channel.Login != "channel-11" {
+		t.Fatalf("channel = %+v, want the white-listed channel on air", channel)
 	}
 }

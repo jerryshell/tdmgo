@@ -1088,6 +1088,17 @@ const unwatchableWarningLimit = 3
 // person learns to ignore.
 const strandedWarningAfter = 2
 
+// allowListAsked names how much of a campaign's allow list a scan asked about,
+// so the line a stranded campaign writes says whether the list was cut to one
+// batch.
+func allowListAsked(total int) string {
+	if total <= allowListLimit {
+		return strconv.Itoa(total)
+	}
+
+	return "first " + strconv.Itoa(allowListLimit) + " of " + strconv.Itoa(total)
+}
+
 // logUnwatchableCampaigns names the campaigns of the ranking that a scan left
 // with no channel to watch.
 //
@@ -1164,7 +1175,7 @@ func (e *Engine) logUnwatchableCampaigns(scanned []Campaign, candidates []campai
 		case len(item.campaign.AllowChannels) > 0 && len(item.entry.channels) > 0:
 			reason = "the available drops check removed them"
 		case len(item.campaign.AllowChannels) > 0:
-			reason = "none of the first " + strconv.Itoa(scanAllowListLimit) + " white-listed channel(s) were live"
+			reason = "none of the " + allowListAsked(len(item.campaign.AllowChannels)) + " white-listed channel(s) were live"
 		}
 
 		e.log.Warn("no channel to watch %s (%s); %d scan(s) in a row, %s; the drop cannot progress",
@@ -1321,13 +1332,12 @@ func (c *scanCache) campaignsFor(channelID string) ([]string, bool) {
 	return ids, answered
 }
 
-// availableDropsCheckLimits how many channels of an allow list a scan and a
-// channel pick try. The two differ because a scan builds a set and a pick needs
-// one live channel.
-const (
-	scanAllowListLimit = 4
-	pickAllowListLimit = 6
-)
+// allowListLimit is how many channels of an allow list one ask covers: one
+// GraphQL batch, which StreamsMany sends as a single request. A longer list is
+// asked down to one batch, because a scan runs every minute and an event can
+// name hundreds of channels; the warning a stranded campaign writes names the
+// size it asked about, so a cut list is visible instead of silent.
+const allowListLimit = gqlBatchSize
 
 // scanCandidates returns a few campaigns with the live channels each can be
 // earned on: the channels it names, or the busiest channels of its game. It
@@ -1355,7 +1365,7 @@ func (e *Engine) scanCandidates(ctx context.Context, client *Client, campaigns [
 			index := index
 
 			jobs = append(jobs, func() {
-				out[index].channels, out[index].err = e.allowedLiveChannels(ctx, client, campaign, scanAllowListLimit)
+				out[index].channels, out[index].err = e.allowedLiveChannels(ctx, client, campaign)
 			})
 
 			continue
@@ -1448,11 +1458,11 @@ func campaignGameChannels(campaign Campaign, channels []Channel) []Channel {
 }
 
 // allowedLiveChannels returns the channels of the campaign's allow list that
-// Twitch reports live, in one request for the whole list.
-func (e *Engine) allowedLiveChannels(ctx context.Context, client *Client, campaign Campaign, limit int) ([]Channel, error) {
+// Twitch reports live, in one request for the batch it asks about.
+func (e *Engine) allowedLiveChannels(ctx context.Context, client *Client, campaign Campaign) ([]Channel, error) {
 	candidates := campaign.AllowChannels
-	if len(candidates) > limit {
-		candidates = candidates[:limit]
+	if len(candidates) > allowListLimit {
+		candidates = candidates[:allowListLimit]
 	}
 
 	logins := make([]string, 0, len(candidates))
@@ -2913,7 +2923,7 @@ func (e *Engine) pickAnyChannel(ctx context.Context, client *Client) (*Channel, 
 // once while the engine tries one campaign after another.
 func (e *Engine) pickChannel(ctx context.Context, client *Client, campaign Campaign, scan *scanCache) (*Channel, error) {
 	if len(campaign.AllowChannels) > 0 {
-		live, err := e.allowedLiveChannels(ctx, client, campaign, pickAllowListLimit)
+		live, err := e.allowedLiveChannels(ctx, client, campaign)
 		if err != nil {
 			return nil, err
 		}

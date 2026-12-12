@@ -81,7 +81,6 @@ The script writes into `docs/`, the only home for screenshots, and `README.md` e
   - `log.go`: ring buffer and watchers for the log stream.
   - `websocket.go`: live connection pool for drop progress, claims, notifications, and channel state.
   - `testdata/`: captured GraphQL fixtures.
-- Settings hold `Proxy`, which the client and the websocket dialer both use for every request. It applies on the next login or reload, which is what the Refresh button does.
 - `internal/access/`: the guard. Token minting and digests, the cookie, the role split, and the refusal lines fail2ban reads.
 - `internal/minerapp/service.go`: application layer. Manages one engine per account, builds each client from the account's stored token, starts and stops the engines, persists per-account settings and claims, and answers the handlers with snapshots.
 - `internal/minerapp/accounts.go`: account CRUD with default-account resolution and promotion, and the dashboard overview.
@@ -185,7 +184,7 @@ Each rule in "How the miner works" has a test. The name of the test is the fact:
 - Rule 6b, the tracked channel cap fills the pool exactly: `TestAFullChannelSetFitsTheTopicBudget`, `TestShardCountMatchesTheTopicBudget`.
 - Rule 6b, a stream-up event waits for the real stream check: `TestAStreamUpEventConfirmsTheStreamBeforeItCounts`.
 - Rule 6b, the available drops check filters the scan: `TestTheAvailableDropsCheckFiltersChannels`.
-- Rule 6b, a directory channel is not judged by the answers, and a stranded campaign warns: `TestADirectoryChannelIsNotJudgedByTheAnswers`, `TestACampaignWithNoChannelIsNamedInAWarning`.
+- Rule 6b, a directory channel is not judged by the answers, and a stranded campaign warns: `TestADirectoryChannelIsNotJudgedByTheAnswers`, `TestACampaignWithNoChannelIsNamedInAWarning`, `TestALiveChannelAtTheEndOfTheAllowList`.
 - Rule 6b, one game directory answers all of its campaigns in a scan: `TestAScanAsksEachGameDirectoryOnce`.
 - Rule 6b, one channel's available drops answer all of its campaigns in a scan: `TestTheAvailableDropsCheckAsksEachChannelOnce`.
 - Rule 6b, a scan walks only the campaigns that can progress within the hour, and the ranking is not narrowed: `TestTheScanSkipsWhatCannotStartWithinTheHour`, `TestTheScanScopeLeavesTheRankingAlone`.

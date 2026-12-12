@@ -54,7 +54,10 @@ func (s *Service) revokeToken(ctx context.Context, accountID int64) error {
 const revokeTimeout = 30 * time.Second
 
 // newLoginClient builds a client for the OAuth calls and, once a token is
-// granted, for the miner itself. Tests replace the factory.
+// granted, for the miner itself. Tests replace the factory. A sign-in and a
+// reload both build their client here from the settings as they are stored, so
+// a saved proxy applies on the next sign-in or reload, which is the Reload
+// button.
 func (s *Service) newLoginClient(token, deviceID string, settings miner.Settings) *miner.Client {
 	if s.loginClient != nil {
 		return s.loginClient(token, deviceID)

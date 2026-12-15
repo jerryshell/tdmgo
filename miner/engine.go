@@ -56,6 +56,22 @@ const LegacyPriorityOnly = "priority_only"
 // costs a channel change and the minutes watched on the way.
 const campaignSlackMargin = 10 * time.Minute
 
+// Hold reasons explain why the campaign being mined is not the first of the
+// ranking. An empty reason means there is nothing to explain.
+const (
+	// HoldManual is a campaign a person picked, which outranks the ranking.
+	HoldManual = "manual"
+	// HoldNoChannel is a ranking's first campaign no tracked live channel can
+	// play right now.
+	HoldNoChannel = "no_channel"
+	// HoldSlack is a campaign the ranking's first did not beat by
+	// campaignSlackMargin under PriorityLowAvailability.
+	HoldSlack = "slack_margin"
+	// HoldDeadline is a campaign the ranking's first does not end before under
+	// PriorityEndingSoonest.
+	HoldDeadline = "deadline"
+)
+
 // States reported by the engine.
 const (
 	StateLoggedOut = "logged_out"
@@ -163,15 +179,42 @@ func (s Settings) Normalize() Settings {
 	return out
 }
 
+// queuePreview is how many campaigns of the ranking a snapshot carries. The
+// status call runs every five seconds, so the queue is a preview and the rest
+// stays in the inventory; the number is here and not in a page.
+const queuePreview = 10
+
+// QueueEntry is one campaign of the ranking, in the order the miner works
+// through them. It carries what a row draws and no drop or channel, because it
+// travels with every status poll.
+type QueueEntry struct {
+	ID               string    `json:"id"`
+	Name             string    `json:"name"`
+	Game             string    `json:"game"`
+	EndsAt           time.Time `json:"ends_at"`
+	RemainingMinutes int       `json:"remaining_minutes"`
+	// Mining marks the campaign worked on now. It is not always the first row:
+	// a refresh holds the current campaign until another can take over.
+	Mining bool `json:"mining"`
+	// Manual marks the campaign a person picked, which outranks the ranking
+	// while it can still be earned.
+	Manual bool `json:"manual"`
+}
+
 // Snapshot is a copy of the engine state for the web UI.
 type Snapshot struct {
-	State         string     `json:"state"`
-	Detail        string     `json:"detail"`
-	Login         string     `json:"login"`
-	UserID        string     `json:"user_id"`
-	Channel       *Channel   `json:"channel"`
-	Campaign      *Campaign  `json:"campaign"`
-	Drop          *Drop      `json:"drop"`
+	State      string       `json:"state"`
+	Detail     string       `json:"detail"`
+	Login      string       `json:"login"`
+	UserID     string       `json:"user_id"`
+	Channel    *Channel     `json:"channel"`
+	Campaign   *Campaign    `json:"campaign"`
+	Drop       *Drop        `json:"drop"`
+	Queue      []QueueEntry `json:"queue"`
+	QueueTotal int          `json:"queue_total"`
+	// HoldReason names why Campaign is not the first of Queue, and is empty
+	// when it is.
+	HoldReason    string     `json:"hold_reason"`
 	Campaigns     []Campaign `json:"campaigns"`
 	Games         []Game     `json:"games"`
 	ClaimedTotal  int        `json:"claimed_total"`
@@ -212,6 +255,9 @@ type Engine struct {
 	// outranks the ranking until the campaign can no longer be earned, the
 	// settings change, or the account reloads.
 	manualCampaign string
+	// holdReason is why the campaign being mined is not the first of the
+	// ranking, as the last pick left it.
+	holdReason string
 	// rewardImages maps a claimed reward's name to its own image, from the last
 	// refresh. Nothing stores it.
 	rewardImages  map[string]string
@@ -363,6 +409,7 @@ func (e *Engine) SetClient(client *Client) {
 	e.campaign = nil
 	e.drop = nil
 	e.manualCampaign = ""
+	e.holdReason = ""
 	e.channel = nil
 	e.channels = map[string]Channel{}
 	e.silentUntil = map[string]time.Time{}
@@ -407,6 +454,7 @@ func (e *Engine) SetLoggedOut(reason string) {
 	e.drop = nil
 	e.rewardImages = nil
 	e.manualCampaign = ""
+	e.holdReason = ""
 	e.channels = map[string]Channel{}
 	e.clearPendingOnlineLocked()
 	e.mu.Unlock()
@@ -435,6 +483,7 @@ func (e *Engine) UpdateSettings(settings Settings) {
 	// A settings change is an explicit request to re-rank, so a manual pick
 	// stops holding the old campaign.
 	e.manualCampaign = ""
+	e.holdReason = ""
 	// The ranking depends on the settings, so refresh on the next step instead
 	// of waiting for the interval.
 	e.lastRefresh = time.Time{}
@@ -528,6 +577,7 @@ func (e *Engine) snapshot(withInventory bool) Snapshot {
 		LastError:     e.lastError,
 		Stopped:       e.stopped,
 		Settings:      cloneSettings(e.settings),
+		HoldReason:    e.holdReason,
 		UpdatedAt:     time.Now(),
 	}
 
@@ -547,12 +597,41 @@ func (e *Engine) snapshot(withInventory bool) Snapshot {
 		snapshot.Drop = &drop
 	}
 
+	snapshot.Queue, snapshot.QueueTotal = e.queueLocked()
+
 	if withInventory {
 		snapshot.Campaigns = cloneCampaigns(e.campaigns)
 		snapshot.Games = collectGames(e.campaigns)
 	}
 
 	return snapshot
+}
+
+// queueLocked builds the queue preview from the ranking the last refresh left
+// behind. The order is the ranking's and is not worked out again, so the page
+// and the campaign pick cannot disagree. e.mu is held.
+func (e *Engine) queueLocked() ([]QueueEntry, int) {
+	total := len(e.ranked)
+	if total == 0 {
+		return []QueueEntry{}, 0
+	}
+
+	count := min(total, queuePreview)
+	entries := make([]QueueEntry, 0, count)
+
+	for _, campaign := range e.ranked[:count] {
+		entries = append(entries, QueueEntry{
+			ID:               campaign.ID,
+			Name:             campaign.Name,
+			Game:             campaign.Game.Name,
+			EndsAt:           campaign.EndsAt,
+			RemainingMinutes: campaign.RemainingMinutes(),
+			Mining:           e.campaign != nil && e.campaign.ID == campaign.ID,
+			Manual:           e.manualCampaign != "" && e.manualCampaign == campaign.ID,
+		})
+	}
+
+	return entries, total
 }
 
 // cloneSettings copies the slices a caller could write into, so a snapshot is a
@@ -1612,7 +1691,7 @@ func (e *Engine) refresh(ctx context.Context, client *Client) error {
 	// play it.
 	e.gatherChannels(ctx, client, scanned)
 
-	campaign, drop := e.chooseCampaign(inventory.Campaigns)
+	campaign, drop, hold := e.pickCampaign(inventory.Campaigns)
 
 	e.mu.Lock()
 	// The campaign this refresh replaces and the pick it may have to drop are
@@ -1623,6 +1702,7 @@ func (e *Engine) refresh(ctx context.Context, client *Client) error {
 	// outranks the ranking, so this refresh must not replace it.
 	if held, heldDrop, ok := e.manualSelectionLocked(ranked, time.Now()); ok {
 		campaign, drop = &held, &heldDrop
+		hold = manualHoldReason(ranked, held.ID)
 	}
 
 	e.campaigns = inventory.Campaigns
@@ -1630,6 +1710,7 @@ func (e *Engine) refresh(ctx context.Context, client *Client) error {
 	e.rewardImages = inventory.RewardImages
 	e.campaign = campaign
 	e.drop = drop
+	e.holdReason = hold
 	e.lastRefresh = time.Now()
 	e.lastError = ""
 	if campaign != nil {
@@ -2227,6 +2308,7 @@ func (e *Engine) WatchChannel(id string) error {
 		e.clearProgressMissesLocked()
 		e.switchRequested = false
 		e.manualCampaign = selected.ID
+		e.holdReason = manualHoldReason(e.ranked, selected.ID)
 		e.mu.Unlock()
 
 		e.log.Info("manual switch to %s (%s) for %s", channel.DisplayName, campaign.Game.Name, campaign.Name)
@@ -2362,6 +2444,7 @@ func (e *Engine) rechooseAfterClaimLocked(now time.Time) {
 	}
 
 	e.drop = nil
+	e.holdReason = ""
 
 	for _, ranked := range e.ranked {
 		if ranked.ID == finished {
@@ -2626,20 +2709,28 @@ func (e *Engine) rankedCampaigns(campaigns []Campaign) []Campaign {
 	return earnable
 }
 
-// chooseCampaign picks the campaign the miner should work on. It keeps the
-// campaign already being mined while it can still earn, because one minute of
-// progress is not worth throwing away for a campaign that is only slightly
+// chooseCampaign picks the campaign the miner should work on.
+func (e *Engine) chooseCampaign(campaigns []Campaign) (*Campaign, *Drop) {
+	campaign, drop, _ := e.pickCampaign(campaigns)
+
+	return campaign, drop
+}
+
+// pickCampaign picks the campaign the miner should work on and, when the pick
+// is not the first of the ranking, names the reason it kept another. It keeps
+// the campaign already being mined while it can still earn, because one minute
+// of progress is not worth throwing away for a campaign that is only slightly
 // closer to its deadline. A game higher in the priority list takes over, as
 // does an earlier deadline, or under low_availability a campaign whose tightest
 // drop has less slack by campaignSlackMargin, as long as a tracked channel can
 // play the challenger now. A manual pick holds until it can no longer earn.
-func (e *Engine) chooseCampaign(campaigns []Campaign) (*Campaign, *Drop) {
+func (e *Engine) pickCampaign(campaigns []Campaign) (*Campaign, *Drop, string) {
 	now := time.Now()
 	ranked := e.rankedCampaigns(campaigns)
 
 	top, topDrop, ok := firstEarnable(ranked, now)
 	if !ok {
-		return nil, nil
+		return nil, nil, ""
 	}
 
 	e.mu.RLock()
@@ -2650,27 +2741,27 @@ func (e *Engine) chooseCampaign(campaigns []Campaign) (*Campaign, *Drop) {
 	if manual != "" {
 		if picked, ok := campaignByID(ranked, manual); ok {
 			if pickedDrop, ok := picked.EarnableDrop(now); ok {
-				return &picked, &pickedDrop
+				return &picked, &pickedDrop, manualHoldReason(ranked, picked.ID)
 			}
 		}
 	}
 
 	if current == nil {
-		return top, topDrop
+		return top, topDrop, ""
 	}
 
 	held, ok := campaignByID(ranked, current.ID)
 	if !ok {
-		return top, topDrop
+		return top, topDrop, ""
 	}
 
 	heldDrop, ok := held.EarnableDrop(now)
 	if !ok {
-		return top, topDrop
+		return top, topDrop, ""
 	}
 
 	if top.ID == held.ID {
-		return top, topDrop
+		return top, topDrop, ""
 	}
 
 	// A takeover must be watchable now. A campaign that is only tighter on
@@ -2679,12 +2770,12 @@ func (e *Engine) chooseCampaign(campaigns []Campaign) (*Campaign, *Drop) {
 	// to the directory walk, which is what step does when the hold finds no
 	// stream.
 	if !e.watchable(*top) {
-		return &held, &heldDrop
+		return &held, &heldDrop, HoldNoChannel
 	}
 
 	settings := e.Settings()
 	if priorityRank(settings.Priority, top.Game.Name) < priorityRank(settings.Priority, held.Game.Name) {
-		return top, topDrop
+		return top, topDrop, ""
 	}
 
 	if settings.PriorityMode == PriorityLowAvailability {
@@ -2692,13 +2783,27 @@ func (e *Engine) chooseCampaign(campaigns []Campaign) (*Campaign, *Drop) {
 		heldSlack, heldHas := held.tightestSlack(now)
 
 		if topHas && heldHas && heldSlack-topSlack >= campaignSlackMargin {
-			return top, topDrop
+			return top, topDrop, ""
 		}
-	} else if top.EndsAt.Before(held.EndsAt) {
-		return top, topDrop
+
+		return &held, &heldDrop, HoldSlack
 	}
 
-	return &held, &heldDrop
+	if top.EndsAt.Before(held.EndsAt) {
+		return top, topDrop, ""
+	}
+
+	return &held, &heldDrop, HoldDeadline
+}
+
+// manualHoldReason names a manual pick as the reason the mined campaign is not
+// the ranking's first, and is empty when the pick already leads the ranking.
+func manualHoldReason(ranked []Campaign, id string) string {
+	if len(ranked) == 0 || ranked[0].ID == id {
+		return ""
+	}
+
+	return HoldManual
 }
 
 // firstEarnable returns the first campaign with a drop that can be progressed.
@@ -3032,9 +3137,26 @@ func (e *Engine) switchChannel(channel Channel, campaign Campaign, drop *Drop) {
 	if e.channel == nil || e.channel.ID != channel.ID {
 		e.clearProgressMissesLocked()
 	}
+	changed := e.campaign == nil || e.campaign.ID != campaign.ID
+
 	e.channel = &channel
 	e.campaign = &campaign
 	e.drop = drop
+
+	// A campaign the channel pick moved to outranks the ranking only as a
+	// manual pick; any other was reached because the first of the ranking had
+	// no channel to watch. The same campaign keeps the reason its pick gave,
+	// such as a slack margin that was too small to take over.
+	if changed {
+		switch {
+		case e.manualCampaign == campaign.ID:
+			e.holdReason = manualHoldReason(e.ranked, campaign.ID)
+		case len(e.ranked) > 0 && e.ranked[0].ID != campaign.ID:
+			e.holdReason = HoldNoChannel
+		default:
+			e.holdReason = ""
+		}
+	}
 	e.mu.Unlock()
 
 	// Name both ends and the campaign that moved the miner, so a report can

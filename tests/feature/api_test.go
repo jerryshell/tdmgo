@@ -33,6 +33,18 @@ func TestTheStatusPayloadStaysSmallForPolling(t *testing.T) {
 	}
 }
 
+func TestTheStatusPayloadCarriesTheQueue(t *testing.T) {
+	client := tests.New(t)
+
+	// The dashboard draws the ranking from the status poll. An account with
+	// nothing ranked yet answers an empty list, a zero count and no hold
+	// reason, never a missing field.
+	response := client.GetJSON("/api/status").AssertOK()
+	response.AssertJSONPath("queue_total", 0)
+	response.AssertJSONPath("hold_reason", "")
+	response.AssertJSONCount("queue", 0)
+}
+
 func TestDiagnosticsReportsTheEnvironmentWithoutSecrets(t *testing.T) {
 	client := tests.New(t)
 

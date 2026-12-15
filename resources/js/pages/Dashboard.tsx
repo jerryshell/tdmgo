@@ -1,4 +1,4 @@
-import { router, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import AppShell, { Card } from '../components/AppShell';
@@ -29,16 +29,18 @@ import {
     metricValue,
     pageStack,
     rowMeta,
+    rowNote,
     rowAction,
     rowName,
     stamp,
 } from '../components/ui';
 import { useT } from '../i18n';
+import type { MessageKey } from '../lang';
 import { useAccess } from '../lib/access';
 import { campaignsForGame } from '../lib/campaigns';
 import { useLinks } from '../lib/links';
 import { twitchChannelURL } from '../lib/twitch';
-import { api, type AccountSummary, type CampaignView, type Claim, type Status } from '../lib/api';
+import { api, type AccountSummary, type CampaignView, type Claim, type QueueEntry, type Status } from '../lib/api';
 
 interface Props {
     status: Status;
@@ -213,6 +215,11 @@ export default function Dashboard({ status: initial }: Props) {
     const campaign = status.campaign;
     const drop = status.drop;
     const channels = status.channels ?? [];
+    // The queue rides the status poll. Its order is the server's ranking, so
+    // the page draws the list as it arrives and never sorts it again.
+    const queue = status.queue ?? [];
+    const queueTotal = status.queue_total ?? 0;
+    const holdReason = status.hold_reason ?? '';
 
     // One campaign can carry several drops, and the engine works one of them.
     // The page shows the whole list, so the same drop is never drawn twice.
@@ -407,6 +414,8 @@ export default function Dashboard({ status: initial }: Props) {
                     </Notice>
                 ) : null}
 
+                <QueueSection queue={queue} total={queueTotal} hold={holdReason} artOf={artOf} />
+
                 {accounts.length > 1 ? (
                     <Section title={t('dashboard.overview')}>
                         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -575,6 +584,107 @@ export default function Dashboard({ status: initial }: Props) {
             </div>
         </AppShell>
     );
+}
+
+/** The ranking the miner works through, as the last refresh left it. The mined
+ *  campaign keeps its place when another ranks above it but cannot take over,
+ *  so the badge says which row is worked on and the hold reason says why it is
+ *  not the first. */
+function QueueSection({
+    queue,
+    total,
+    hold,
+    artOf,
+}: {
+    queue: QueueEntry[];
+    total: number;
+    hold: string;
+    artOf: (game: string) => string;
+}) {
+    const t = useT();
+    const links = useLinks();
+
+    return (
+        <Section
+            title={t('dashboard.queue')}
+            hint={t('dashboard.queueHint')}
+            aside={<span className={`${asideText} tabular-nums`}>{total}</span>}
+        >
+            <Card>
+                {queue.length === 0 ? (
+                    <Empty icon="inventory" title={t('dashboard.queueEmpty')} />
+                ) : (
+                    <ol className="divide-y divide-line-soft">
+                        {queue.map((entry, index) => {
+                            const reason = entry.mining ? holdKeyOf(hold) : null;
+
+                            return (
+                                <li
+                                    key={entry.id}
+                                    title={t('inventory.ends', { time: stamp(entry.ends_at) })}
+                                    className={`flex items-center gap-3 ${cardRowTight} ${
+                                        entry.mining ? 'bg-accent-soft/40' : ''
+                                    }`}
+                                >
+                                    {/* The position stays out of the reading order:
+                                        the ordered list already carries it to a
+                                        screen reader. */}
+                                    <span aria-hidden className={`w-5 shrink-0 text-right ${asideText} tabular-nums`}>
+                                        {index + 1}
+                                    </span>
+                                    <GameCover size="row" url={artOf(entry.game)} />
+                                    <div className="min-w-0 flex-1">
+                                        <div className="flex min-w-0 items-center gap-2">
+                                            <p className={rowName}>{entry.name}</p>
+                                            {entry.mining ? <Badge tone="accent">{t('dashboard.mining')}</Badge> : null}
+                                            {entry.manual ? (
+                                                <Badge tone="neutral">{t('dashboard.queueManual')}</Badge>
+                                            ) : null}
+                                        </div>
+                                        <p className={rowMeta}>{entry.game}</p>
+                                        {reason ? <p className={rowNote}>{t(reason)}</p> : null}
+                                    </div>
+                                    {/* The duration is what the row is judged by; the
+                                        exact deadline stays in the title, like the
+                                        heartbeat's. */}
+                                    <p className={`shrink-0 ${asideText} tabular-nums`}>
+                                        {t('common.toWatch', { time: duration(entry.remaining_minutes, t) })}
+                                    </p>
+                                </li>
+                            );
+                        })}
+                    </ol>
+                )}
+
+                {total > queue.length ? (
+                    <Link
+                        href={links.inventory}
+                        className={`flex items-center justify-between gap-2 text-xs font-medium text-accent-ink transition-colors hover:bg-canvas ${cardFoot}`}
+                    >
+                        <span>{t('dashboard.moreCampaigns', { count: total - queue.length })}</span>
+                        <Icon name="arrowRight" className="size-3.5" />
+                    </Link>
+                ) : null}
+            </Card>
+        </Section>
+    );
+}
+
+/** The words for the reason a pick kept a campaign below the ranking's first.
+ *  A reason this version does not know prints nothing. */
+function holdKeyOf(reason: string): MessageKey | null {
+    switch (reason) {
+        case 'manual':
+            return 'dashboard.holdManual';
+        case 'no_channel':
+            return 'dashboard.holdNoChannel';
+        case 'slack_margin':
+            return 'dashboard.holdSlack';
+        case 'deadline':
+            return 'dashboard.holdDeadline';
+        default:
+            return null;
+    }
 }
 
 /** The control under a card that holds more rows than it draws. */

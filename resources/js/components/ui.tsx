@@ -278,6 +278,9 @@ export const rowTitle = 'text-[13px] font-medium text-ink';
  *  the two columns line up down the page. */
 export const rowName = 'truncate text-[13px] leading-[19px] font-medium text-ink';
 export const rowMeta = 'mt-0.5 truncate text-[11px] leading-4 text-ink-faint';
+/** The quiet line under a row's name that wraps, for a sentence a reader must
+ *  be able to finish, such as why the miner kept a campaign. */
+export const rowNote = 'mt-0.5 text-[11px] leading-4 text-ink-faint';
 /** A line of the log: a value read as data, so mono, one step under prose, and
  *  an integer line height so an expanded message keeps the rows on the grid. */
 export const logText = 'font-mono text-[12px] leading-[18px]';

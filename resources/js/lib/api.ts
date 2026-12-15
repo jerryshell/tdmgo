@@ -98,6 +98,23 @@ export interface Settings {
     refresh_interval: number;
 }
 
+/** One campaign of the ranking, in the order the miner works through them. The
+ *  order is the server's: the page draws the list as it arrives and never sorts
+ *  it again. */
+export interface QueueEntry {
+    id: string;
+    name: string;
+    game: string;
+    ends_at: string;
+    remaining_minutes: number;
+    /** The campaign being mined now. It is not always the first row: a refresh
+     *  holds the current campaign until another can take over. */
+    mining: boolean;
+    /** The campaign a person picked, which outranks the ranking while it can
+     *  still be earned. */
+    manual: boolean;
+}
+
 export interface Status {
     state: string;
     detail: string;
@@ -106,6 +123,13 @@ export interface Status {
     channel: Channel | null;
     campaign: Campaign | null;
     drop: Drop | null;
+    /** The ranked preview the status poll carries, and how many campaigns the
+     *  ranking holds in all. */
+    queue: QueueEntry[];
+    queue_total: number;
+    /** Why the campaign being mined is not the first of the queue, when the
+     *  last pick kept it: manual, no_channel, slack_margin or deadline. */
+    hold_reason: string;
     stopped: boolean;
     running: boolean;
     signed_in: boolean;

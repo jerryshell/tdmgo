@@ -37,24 +37,27 @@ type AccountView struct {
 
 // Status describes the miner for the dashboard.
 type StatusResponse struct {
-	Account       AccountView    `json:"account"`
-	State         string         `json:"state"`
-	Detail        string         `json:"detail"`
-	Login         string         `json:"login"`
-	UserID        string         `json:"user_id"`
-	Channel       *miner.Channel `json:"channel"`
-	Campaign      *CampaignState `json:"campaign"`
-	Drop          *miner.Drop    `json:"drop"`
-	Stopped       bool           `json:"stopped"`
-	Running       bool           `json:"running"`
-	SignedIn      bool           `json:"signed_in"`
-	ClaimedTotal  int            `json:"claimed_total"`
-	ClaimedToday  int            `json:"claimed_today"`
-	LastHeartbeat time.Time      `json:"last_heartbeat"`
-	LastRefresh   time.Time      `json:"last_refresh"`
-	LastError     string         `json:"last_error"`
-	Settings      miner.Settings `json:"settings"`
-	Channels      []ChannelView  `json:"channels"`
+	Account       AccountView        `json:"account"`
+	State         string             `json:"state"`
+	Detail        string             `json:"detail"`
+	Login         string             `json:"login"`
+	UserID        string             `json:"user_id"`
+	Channel       *miner.Channel     `json:"channel"`
+	Campaign      *CampaignState     `json:"campaign"`
+	Drop          *miner.Drop        `json:"drop"`
+	Queue         []miner.QueueEntry `json:"queue"`
+	QueueTotal    int                `json:"queue_total"`
+	HoldReason    string             `json:"hold_reason"`
+	Stopped       bool               `json:"stopped"`
+	Running       bool               `json:"running"`
+	SignedIn      bool               `json:"signed_in"`
+	ClaimedTotal  int                `json:"claimed_total"`
+	ClaimedToday  int                `json:"claimed_today"`
+	LastHeartbeat time.Time          `json:"last_heartbeat"`
+	LastRefresh   time.Time          `json:"last_refresh"`
+	LastError     string             `json:"last_error"`
+	Settings      miner.Settings     `json:"settings"`
+	Channels      []ChannelView      `json:"channels"`
 }
 
 // ShowStatus returns the current miner state.
@@ -114,6 +117,9 @@ func statusFor(r *web.Request, accountID int64) StatusResponse {
 		Channel:       snapshot.Channel,
 		Campaign:      campaign,
 		Drop:          snapshot.Drop,
+		Queue:         snapshot.Queue,
+		QueueTotal:    snapshot.QueueTotal,
+		HoldReason:    snapshot.HoldReason,
 		Stopped:       snapshot.Stopped,
 		Running:       service.Running(accountID),
 		SignedIn:      service.SignInInfo(r, accountID).SignedIn,

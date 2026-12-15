@@ -166,6 +166,7 @@ Each rule in "How the miner works" has a test. The name of the test is the fact:
 - Rule 2, a campaign still listed as in progress is kept when its status says expired, so its unclaimed drops can be claimed: `TestACampaignInProgressSurvivesItsExpiredStatus`.
 - Rule 2, the detail queries of one inventory travel twenty per request and several at a time, joined in batch order: `TestTheInventoryAsksForDetailsSeveralAtATime`.
 - Rule 2, transient GQL errors retry and a server error keeps partial data: `TestAServiceErrorIsRetriedOnce`, `TestASecondServiceErrorIsNotRetriedAgain`, `TestATransientGQLErrorIsRetriedOnTheNextAttempt`, `TestAServerErrorKeepsThePartialData`.
+- Rule 3, the queue is the ranking capped, the mined one marked and explained: `TestTheQueueIsTheRankedListCapped`, `TestTheHoldReasonIsNamed`.
 - Rule 3, a campaign without a stream does not idle the miner: `TestPickAnyChannelFallsBackWhenTheTopCampaignHasNoStream`.
 - Rule 3, a campaign that cannot pay out is never mined: `TestAnUnlinkedCampaignIsNeverMined`, `TestBadgeCampaignsNeedTheSettingOn`.
 - Rule 3, a drop that cannot finish is never mined, and a held or a picked campaign that cannot finish is released: `TestADropThatCannotFinishIsNeverMined`, `TestAHeldCampaignThatCannotFinishIsReleased`, `TestAChainedDropWhosePreconditionCannotFinishIsSkipped`, `TestAManualPickThatCannotFinishReturnsToTheRanking`, `TestACampaignThatCannotFinishIsNamedInAWarning`, `TestSlackCountsTheChainTheDropWaitsOn`.

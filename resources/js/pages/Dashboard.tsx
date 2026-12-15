@@ -29,6 +29,7 @@ import {
     metricValue,
     pageStack,
     rowMeta,
+    rowMetaSplit,
     rowNote,
     rowAction,
     rowName,
@@ -641,15 +642,39 @@ function QueueSection({
                                                 <Badge tone="neutral">{t('dashboard.queueManual')}</Badge>
                                             ) : null}
                                         </div>
-                                        <p className={rowMeta}>{entry.game}</p>
+                                        <div className={rowMetaSplit}>
+                                            <span className="truncate">{entry.game}</span>
+                                            {entry.priority_rank > 0 ? (
+                                                <span className="shrink-0">
+                                                    · {t('dashboard.queuePriority', { rank: entry.priority_rank })}
+                                                </span>
+                                            ) : null}
+                                        </div>
                                         {reason ? <p className={rowNote}>{t(reason)}</p> : null}
                                     </div>
-                                    {/* The duration is what the row is judged by; the
-                                        exact deadline stays in the title, like the
+                                    {/* The two measures the engine ranks and holds by:
+                                        what the campaign still costs, and how much
+                                        grace its tightest drop has left. The exact
+                                        deadline stays in the title, like the
                                         heartbeat's. */}
-                                    <p className={`shrink-0 ${asideText} tabular-nums`}>
-                                        {t('common.toWatch', { time: duration(entry.remaining_minutes, t) })}
-                                    </p>
+                                    <div className="shrink-0 text-right">
+                                        <p className={`${asideText} tabular-nums`}>
+                                            {t('common.toWatch', {
+                                                time: duration(entry.remaining_minutes, t),
+                                            })}
+                                        </p>
+                                        {entry.slack_minutes !== null ? (
+                                            <p className={`mt-0.5 ${asideText} tabular-nums`}>
+                                                {entry.slack_minutes < 0
+                                                    ? t('dashboard.queueSlackShort', {
+                                                          time: duration(-entry.slack_minutes, t),
+                                                      })
+                                                    : t('dashboard.queueSlack', {
+                                                          time: duration(entry.slack_minutes, t),
+                                                      })}
+                                            </p>
+                                        ) : null}
+                                    </div>
                                 </li>
                             );
                         })}

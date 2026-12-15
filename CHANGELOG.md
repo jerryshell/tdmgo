@@ -2,6 +2,10 @@
 
 What changed in each release, in the words a person reads before upgrading. The release workflow prints the section for a tag as that release's notes, so a tag without a section here fails its build.
 
+## Unreleased
+
+- The priority queue shows the measures its order comes from. Each row names the game's place in the priority list (`Priority #1`) and the campaign's minutes to spare as of the last refresh, or the minutes it is short when its tightest drop already cannot finish. The ranking itself is unchanged and no single synthetic score is sent: the order is several keys, and one number would be a second copy of it.
+
 ## v0.11.0
 
 - The dashboard shows the priority queue: the campaigns that can be earned right now, in the order the miner works through them, capped at ten rows with the rest linked to the inventory. The order comes from the engine's ranking, so the page never sorts a second copy of it; a campaign the miner holds while another ranks above it keeps its place and wears the `Mining` badge, and a manual pick wears `Manual`, so the list and the campaign card cannot disagree. When the mined campaign is not the first of the ranking, its row also names why the last pick kept it: a manual pick, no live channel for the top campaign, a slack margin too small to switch, or a deadline that does not end earlier. The queue rides the five-second status poll, so a row carries only the fields it draws and no drops or channels.

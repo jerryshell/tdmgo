@@ -278,6 +278,9 @@ export const rowTitle = 'text-[13px] font-medium text-ink';
  *  the two columns line up down the page. */
 export const rowName = 'truncate text-[13px] leading-[19px] font-medium text-ink';
 export const rowMeta = 'mt-0.5 truncate text-[11px] leading-4 text-ink-faint';
+/** A row's quiet line as pieces: the name gives up room first, the fact beside
+ *  it stays whole, so a count or a place never ends in an ellipsis. */
+export const rowMetaSplit = 'mt-0.5 flex min-w-0 items-center gap-1 text-[11px] leading-4 text-ink-faint';
 /** The quiet line under a row's name that wraps, for a sentence a reader must
  *  be able to finish, such as why the miner kept a campaign. */
 export const rowNote = 'mt-0.5 text-[11px] leading-4 text-ink-faint';

@@ -107,6 +107,13 @@ export interface QueueEntry {
     game: string;
     ends_at: string;
     remaining_minutes: number;
+    /** The campaign's tightest slack as of the last refresh, in minutes: the
+     *  window left less the minutes still needed. Negative means a drop is
+     *  already short; null when nothing is left to earn. */
+    slack_minutes: number | null;
+    /** The game's place in the priority list, counting from 1, or 0 when the
+     *  list does not name the game. */
+    priority_rank: number;
     /** The campaign being mined now. It is not always the first row: a refresh
      *  holds the current campaign until another can take over. */
     mining: boolean;

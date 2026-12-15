@@ -193,6 +193,16 @@ type QueueEntry struct {
 	Game             string    `json:"game"`
 	EndsAt           time.Time `json:"ends_at"`
 	RemainingMinutes int       `json:"remaining_minutes"`
+	// SlackMinutes is the campaign's tightest slack as of the last refresh:
+	// the minutes before a drop's window closes less the minutes it and the
+	// drops it waits behind still need. The smallest ranks first under the
+	// tightest-schedule mode, and a negative number is time already short.
+	// It is null when nothing is left to earn.
+	SlackMinutes *int `json:"slack_minutes"`
+	// PriorityRank is the game's place in the priority list, counting from 1,
+	// or 0 when the list does not name the game. It is the first key of the
+	// ranking.
+	PriorityRank int `json:"priority_rank"`
 	// Mining marks the campaign worked on now. It is not always the first row:
 	// a refresh holds the current campaign until another can take over.
 	Mining bool `json:"mining"`
@@ -619,8 +629,13 @@ func (e *Engine) queueLocked() ([]QueueEntry, int) {
 	count := min(total, queuePreview)
 	entries := make([]QueueEntry, 0, count)
 
+	// The slack reads the same moment the ranking did: the last refresh. A
+	// fresh clock would shrink every row between refreshes while the order
+	// stays where the refresh put it.
+	now := e.lastRefresh
+
 	for _, campaign := range e.ranked[:count] {
-		entries = append(entries, QueueEntry{
+		entry := QueueEntry{
 			ID:               campaign.ID,
 			Name:             campaign.Name,
 			Game:             campaign.Game.Name,
@@ -628,7 +643,20 @@ func (e *Engine) queueLocked() ([]QueueEntry, int) {
 			RemainingMinutes: campaign.RemainingMinutes(),
 			Mining:           e.campaign != nil && e.campaign.ID == campaign.ID,
 			Manual:           e.manualCampaign != "" && e.manualCampaign == campaign.ID,
-		})
+		}
+
+		if slack, ok := campaign.tightestSlack(now); ok {
+			minutes := int(slack / time.Minute)
+			entry.SlackMinutes = &minutes
+		}
+
+		// priorityRank answers the index when the list names the game and one
+		// past the end when it does not, so only an index is a place.
+		if rank := priorityRank(e.settings.Priority, campaign.Game.Name); rank < len(e.settings.Priority) {
+			entry.PriorityRank = rank + 1
+		}
+
+		entries = append(entries, entry)
 	}
 
 	return entries, total

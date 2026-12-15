@@ -37,6 +37,8 @@ func TestTheQueueIsTheRankedListCapped(t *testing.T) {
 	engine.ranked = ranked
 	engine.campaign = &engine.ranked[1]
 	engine.manualCampaign = ranked[1].ID
+	engine.lastRefresh = now
+	engine.settings.Priority = []string{"Game 1"}
 
 	snapshot := engine.StatusSnapshot()
 
@@ -69,6 +71,20 @@ func TestTheQueueIsTheRankedListCapped(t *testing.T) {
 
 		if entry.Manual != (index == 1) {
 			t.Fatalf("queue[%d] manual = %v, want %v", index, entry.Manual, index == 1)
+		}
+
+		// 60 minutes of window less the 20 minutes the drop still needs.
+		if entry.SlackMinutes == nil || *entry.SlackMinutes != 40 {
+			t.Fatalf("queue[%d] slack = %v, want 40", index, entry.SlackMinutes)
+		}
+
+		wantRank := 0
+		if index == 1 {
+			wantRank = 1
+		}
+
+		if entry.PriorityRank != wantRank {
+			t.Fatalf("queue[%d] priority rank = %d, want %d", index, entry.PriorityRank, wantRank)
 		}
 	}
 }
@@ -143,6 +159,8 @@ func TestTheQueueEntrySendsOnlyWhatARowDraws(t *testing.T) {
 		Game:             "Game",
 		EndsAt:           time.Now(),
 		RemainingMinutes: 20,
+		SlackMinutes:     new(int),
+		PriorityRank:     2,
 		Mining:           true,
 		Manual:           true,
 	})
@@ -162,7 +180,7 @@ func TestTheQueueEntrySendsOnlyWhatARowDraws(t *testing.T) {
 
 	sort.Strings(got)
 
-	want := []string{"ends_at", "game", "id", "manual", "mining", "name", "remaining_minutes"}
+	want := []string{"ends_at", "game", "id", "manual", "mining", "name", "priority_rank", "remaining_minutes", "slack_minutes"}
 	if len(got) != len(want) {
 		t.Fatalf("queue entry fields = %v, want %v", got, want)
 	}
@@ -171,6 +189,87 @@ func TestTheQueueEntrySendsOnlyWhatARowDraws(t *testing.T) {
 		if got[index] != want[index] {
 			t.Fatalf("queue entry fields = %v, want %v", got, want)
 		}
+	}
+}
+
+// TestTheQueueCarriesEachCampaignsSlackAndPriorityRank checks the two measures
+// the page reads: the tightest slack of the campaign as of the last refresh,
+// negative when a drop is already short, absent when nothing is left to earn;
+// and the game's place in the priority list, absent when the list does not name
+// it.
+func TestTheQueueCarriesEachCampaignsSlackAndPriorityRank(t *testing.T) {
+	t.Parallel()
+
+	now := time.Now()
+	engine := NewEngine(EngineOptions{Settings: Settings{
+		Priority: []string{"First Game", "Second Game"},
+	}})
+	engine.lastRefresh = now
+
+	// One drop has 100 minutes to spare and another is 20 minutes short, so the
+	// campaign's tightest slack is the short one.
+	listed := Campaign{
+		ID:   "listed",
+		Name: "Listed",
+		Game: Game{Name: "First Game"},
+		Drops: []Drop{
+			{ID: "loose", EndsAt: now.Add(2 * time.Hour), RequiredMinutes: 20},
+			{ID: "lost", EndsAt: now.Add(10 * time.Minute), RequiredMinutes: 30},
+		},
+	}
+	second := Campaign{
+		ID:   "second",
+		Name: "Second",
+		Game: Game{Name: "Second Game"},
+		Drops: []Drop{{
+			ID:              "drop",
+			EndsAt:          now.Add(50 * time.Minute),
+			RequiredMinutes: 40,
+			CurrentMinutes:  15,
+		}},
+	}
+	finished := Campaign{
+		ID:   "finished",
+		Name: "Finished",
+		Game: Game{Name: "Other Game"},
+		Drops: []Drop{{
+			ID:              "done",
+			EndsAt:          now.Add(time.Hour),
+			RequiredMinutes: 10,
+			Claimed:         true,
+		}},
+	}
+
+	engine.ranked = []Campaign{listed, second, finished}
+
+	queue := engine.StatusSnapshot().Queue
+	if len(queue) != 3 {
+		t.Fatalf("queue length = %d, want 3", len(queue))
+	}
+
+	if queue[0].SlackMinutes == nil || *queue[0].SlackMinutes != -20 {
+		t.Fatalf("listed slack = %v, want -20", queue[0].SlackMinutes)
+	}
+
+	if queue[0].PriorityRank != 1 {
+		t.Fatalf("listed priority rank = %d, want 1", queue[0].PriorityRank)
+	}
+
+	// A 50-minute window less the 25 minutes still needed.
+	if queue[1].SlackMinutes == nil || *queue[1].SlackMinutes != 25 {
+		t.Fatalf("second slack = %v, want 25", queue[1].SlackMinutes)
+	}
+
+	if queue[1].PriorityRank != 2 {
+		t.Fatalf("second priority rank = %d, want 2", queue[1].PriorityRank)
+	}
+
+	if queue[2].SlackMinutes != nil {
+		t.Fatalf("finished slack = %d, want null", *queue[2].SlackMinutes)
+	}
+
+	if queue[2].PriorityRank != 0 {
+		t.Fatalf("unlisted priority rank = %d, want 0", queue[2].PriorityRank)
 	}
 }
 

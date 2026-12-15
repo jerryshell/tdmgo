@@ -2,7 +2,7 @@
 
 What changed in each release, in the words a person reads before upgrading. The release workflow prints the section for a tag as that release's notes, so a tag without a section here fails its build.
 
-## Unreleased
+## v0.12.0
 
 - The priority queue shows the measures its order comes from. Each row names the game's place in the priority list (`Priority #1`) and the campaign's minutes to spare as of the last refresh, or the minutes it is short when its tightest drop already cannot finish. The ranking itself is unchanged and no single synthetic score is sent: the order is several keys, and one number would be a second copy of it.
 

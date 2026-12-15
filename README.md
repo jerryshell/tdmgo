@@ -282,7 +282,7 @@ Before a commit, in this order:
 | `go vet ./...` | Go vet across every package |
 | `gofmt -w .` | Go formatting |
 | `go test -race ./...` | The whole suite |
-| `npm run screenshots` | Rebuilds `docs/` for a change the screenshots show |
+| `npm run screenshots` | Recaptures the README screenshots |
 
 `make build`, `make migrate` and `make run` wrap the common steps.
 

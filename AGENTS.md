@@ -66,7 +66,7 @@ A screenshot sits in a public README, so it follows these rules. `npm run screen
 - The frame is one viewport, not the whole page, because the inventory runs to thousands of pixels.
 - The file is compressed for a README, not archived at full quality.
 
-The script writes into `docs/`, the only home for screenshots, and `README.md` embeds them from there. Run it after a change a screenshot shows.
+The script writes into `docs/`, the only home for screenshots, and `README.md` embeds them from there. Run it only when the person asks.
 
 ## Layout
 

@@ -6,8 +6,8 @@ Text has two destinations. A paragraph whose facts code or another file already 
 
 | File | Bytes | Paragraphs | Restated | Contract | Pointer | Claim |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `AGENTS.md` | 39142 | 240 | 4 | 104 | 29 | 103 |
-| `README.md` | 14274 | 132 | 1 | 0 | 36 | 95 |
+| `AGENTS.md` | 39134 | 240 | 4 | 104 | 29 | 103 |
+| `README.md` | 14257 | 132 | 1 | 0 | 36 | 95 |
 | `.agents/skills/writing-laravel-go-apps/SKILL.md` | 2653 | 26 | 0 | 0 | 11 | 15 |
 | `.agents/skills/testing-laravel-go-apps/SKILL.md` | 2603 | 18 | 0 | 0 | 0 | 18 |
 | `.agents/skills/database-and-models/SKILL.md` | 2389 | 15 | 0 | 0 | 1 | 14 |
@@ -17,7 +17,7 @@ Text has two destinations. A paragraph whose facts code or another file already 
 | `.agents/skills/upgrading-laravel-go/SKILL.md` | 1927 | 12 | 0 | 0 | 5 | 7 |
 | `.agents/skills/auth-and-authorization/SKILL.md` | 1736 | 8 | 0 | 0 | 0 | 8 |
 
-**70845 bytes of agent-facing text, 40812 of them a claim no check holds (57%).**
+**70820 bytes of agent-facing text, 40804 of them a claim no check holds (57%).**
 
 ## What to fix
 
@@ -41,7 +41,7 @@ A section is a heading and the paragraphs under it. The number is what a prune o
 | `AGENTS.md` | Logging | 861 |
 | `AGENTS.md` | Releasing | 806 |
 | `AGENTS.md` | Commands | 511 |
-| `AGENTS.md` | Screenshots | 341 |
+| `AGENTS.md` | Screenshots | 333 |
 | `AGENTS.md` | Secrets | 234 |
 | `AGENTS.md` | Skills | 195 |
 | `AGENTS.md` | Contributor and agent guide | 153 |

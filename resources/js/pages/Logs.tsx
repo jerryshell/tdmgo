@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control';
 import { Switch, SwitchThumb } from '@ui-sdk/react/switch';
 import { Button } from '@ui-sdk/react/button';
@@ -262,42 +262,138 @@ export default function Logs({ entries: initial, account }: Props) {
                         // On a phone the stamp and the level take half the row,
                         // so the message wraps into a narrow column. The two of
                         // them move onto a line of their own and the message gets
-                        // the full width. A tap opens the whole message; a search
-                        // opens the lines that matched, because the words that
-                        // matched may be the ones the line ends before.
-                        visible.map((entry) => {
-                            const expanded = open.has(entry.id) || query.trim() !== '';
-
-                            return (
-                                <button
-                                    type="button"
-                                    key={entry.id}
-                                    onClick={() => toggleOpen(entry.id)}
-                                    aria-expanded={expanded}
-                                    className="flex w-full flex-col gap-y-0.5 border-b border-line-soft/60 py-1 text-left whitespace-pre-wrap last:border-b-0 sm:flex-row sm:gap-x-3"
-                                >
-                                    <span className="flex shrink-0 items-center gap-2 sm:contents">
-                                        <span className="text-ink-faint tabular-nums">
-                                            {new Date(entry.time).toLocaleTimeString()}
-                                        </span>
-                                        <span
-                                            title={entry.level}
-                                            className={`w-9 shrink-0 truncate font-medium ${levelTone[entry.level] ?? 'text-ink-soft'}`}
-                                        >
-                                            {levelLabel[entry.level] ?? entry.level}
-                                        </span>
-                                    </span>
-                                    <span
-                                        className={`min-w-0 text-ink sm:flex-1 ${expanded ? 'break-words' : 'truncate'}`}
-                                    >
-                                        {entry.message}
-                                    </span>
-                                </button>
-                            );
-                        })
+                        // the full width. Only a line that ends in an ellipsis
+                        // opens on a press; a search opens every line, because the
+                        // words that matched may be the ones the line ends before.
+                        visible.map((entry) => (
+                            <LogLine
+                                key={entry.id}
+                                entry={entry}
+                                expanded={open.has(entry.id) || query.trim() !== ''}
+                                forced={query.trim() !== ''}
+                                onToggle={toggleOpen}
+                            />
+                        ))
                     )}
                 </div>
             </Card>
         </AppShell>
+    );
+}
+
+/**
+ * One log line. The text stays selectable, so a person can copy a line by
+ * hand; only a line whose message is actually cut off at its ellipsis takes a
+ * press to open, and the press that ends a text selection is ignored.
+ */
+function LogLine({
+    entry,
+    expanded,
+    forced,
+    onToggle,
+}: {
+    entry: LogEntry;
+    /** The message is wrapped out to its whole length. */
+    expanded: boolean;
+    /** A search has opened every line, so this one has nothing to fold. */
+    forced: boolean;
+    onToggle: (id: number) => void;
+}) {
+    const message = useRef<HTMLSpanElement>(null);
+    const [clipped, setClipped] = useState(false);
+
+    // Measure only while the line is drawn as one truncated row: an open line
+    // wraps and no longer overflows, so measuring it then would forget that it
+    // still has a closed form to return to.
+    useEffect(() => {
+        if (expanded || forced) {
+            return;
+        }
+
+        const node = message.current;
+        if (!node) {
+            return;
+        }
+
+        let alive = true;
+        const measure = () => {
+            if (alive) {
+                setClipped(node.scrollWidth > node.clientWidth + 1);
+            }
+        };
+
+        measure();
+
+        const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+        observer?.observe(node);
+        window.addEventListener('resize', measure);
+        // The web font arrives after the first paint and changes the widths.
+        void document.fonts?.ready.then(measure);
+
+        return () => {
+            alive = false;
+            observer?.disconnect();
+            window.removeEventListener('resize', measure);
+        };
+    }, [expanded, forced, entry.message]);
+
+    const interactive = clipped && !forced;
+
+    const toggle = () => {
+        // Dragging over the text is how a person copies it; the click that ends
+        // the drag must not fold the line instead.
+        if ((window.getSelection()?.toString() ?? '') !== '') {
+            return;
+        }
+
+        onToggle(entry.id);
+    };
+
+    const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+        if (!interactive || (event.key !== 'Enter' && event.key !== ' ')) {
+            return;
+        }
+
+        event.preventDefault();
+        onToggle(entry.id);
+    };
+
+    const look =
+        'flex w-full flex-col gap-y-0.5 border-b border-line-soft/60 py-1 text-left whitespace-pre-wrap select-text last:border-b-0 sm:flex-row sm:gap-x-3';
+    const line = (
+        <>
+            <span className="flex shrink-0 items-center gap-2 sm:contents">
+                <span className="text-ink-faint tabular-nums">{new Date(entry.time).toLocaleTimeString()}</span>
+                <span
+                    title={entry.level}
+                    className={`w-9 shrink-0 truncate font-medium ${levelTone[entry.level] ?? 'text-ink-soft'}`}
+                >
+                    {levelLabel[entry.level] ?? entry.level}
+                </span>
+            </span>
+            <span ref={message} className={`min-w-0 text-ink sm:flex-1 ${expanded ? 'break-words' : 'truncate'}`}>
+                {entry.message}
+            </span>
+        </>
+    );
+
+    if (!interactive) {
+        return <div className={look}>{line}</div>;
+    }
+
+    return (
+        <div
+            /* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role --
+               a button element makes its text unselectable, and selecting a
+               line to copy it is half of why the line stays plain text. */
+            role="button"
+            tabIndex={0}
+            aria-expanded={expanded}
+            onClick={toggle}
+            onKeyDown={onKeyDown}
+            className={`${look} cursor-pointer transition-colors hover:bg-canvas/60`}
+        >
+            {line}
+        </div>
     );
 }

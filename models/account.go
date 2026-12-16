@@ -1,6 +1,10 @@
 package models
 
-import "time"
+import (
+	"time"
+
+	"go.laravel.com/model"
+)
 
 // DefaultAccountName is the label the migration seeds the default account
 // with. It is only a starting name: the IsDefault flag carries the identity,
@@ -10,6 +14,8 @@ const DefaultAccountName = "default"
 // Account is one Twitch identity the miner can mine for. Settings, claims, and
 // the Twitch token belong to one account; the interface language stays global.
 type Account struct {
+	model.Model
+
 	ID        int64     `json:"id"`
 	Name      string    `json:"name"`
 	IsDefault bool      `json:"is_default" db:",default"`
@@ -22,6 +28,8 @@ type Account struct {
 // no file is left behind. It holds a credential, so it never serializes: account
 // JSON and every API response stay free of it.
 type AccountToken struct {
+	model.Model
+
 	ID        int64     `json:"id"`
 	AccountID int64     `json:"account_id"`
 	Token     string    `json:"-"`

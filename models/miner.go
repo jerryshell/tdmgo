@@ -1,10 +1,16 @@
 package models
 
-import "time"
+import (
+	"time"
+
+	"go.laravel.com/model"
+)
 
 // Setting stores one miner option as a JSON value, so new options can be added
 // without a migration.
 type Setting struct {
+	model.Model
+
 	ID        int64     `json:"id"`
 	AccountID int64     `json:"account_id"`
 	Key       string    `json:"key"`
@@ -15,6 +21,8 @@ type Setting struct {
 
 // Claim records a drop the miner claimed.
 type Claim struct {
+	model.Model
+
 	ID         int64     `json:"id"`
 	AccountID  int64     `json:"account_id"`
 	DropID     string    `json:"drop_id"`

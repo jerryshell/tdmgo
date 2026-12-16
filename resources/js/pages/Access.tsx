@@ -80,11 +80,13 @@ function AccessForm({ next, setup, token: shared }: Props) {
             <Head title={t('access.title')} />
 
             <main className="w-full max-w-md">
-                <div className="mb-6 flex items-center gap-2">
-                    <img src="/pickaxe.png" alt="" className="size-8 rounded-lg" />
+                <div className="mb-6 flex flex-wrap items-center gap-2">
+                    <img src="/pickaxe.png" alt="" className="size-8 shrink-0 rounded-lg" />
                     <span className={wordmark}>TDM Go</span>
-                    <ColorSchemeSwitch className="ml-auto" />
-                    <LanguageSwitch />
+                    <div className="ml-auto flex shrink-0 items-center gap-2">
+                        <ColorSchemeSwitch />
+                        <LanguageSwitch />
+                    </div>
                 </div>
 
                 <div className="rounded-2xl border border-line bg-surface shadow-[var(--shadow-card)]">

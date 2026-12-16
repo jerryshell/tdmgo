@@ -1,6 +1,7 @@
 import { Progress, ProgressIndicator, ProgressTrack } from '@ui-sdk/react/progress';
 
-import { useT } from '../i18n';
+import { useLanguage, useT } from '../i18n';
+import { formatCount } from './ui';
 
 interface Props {
     current: number;
@@ -12,6 +13,7 @@ interface Props {
 /** A drop progress bar with its minute count. */
 export default function DropProgress({ current, required, claimed = false, compact = false }: Props) {
     const t = useT();
+    const { language } = useLanguage();
     const percent = claimed ? 100 : required > 0 ? Math.min(100, Math.round((current / required) * 100)) : 0;
 
     return (
@@ -22,7 +24,10 @@ export default function DropProgress({ current, required, claimed = false, compa
                 <span className={`whitespace-nowrap ${claimed ? 'font-medium text-success-ink' : 'text-ink-soft'}`}>
                     {claimed
                         ? t('drop.claimed')
-                        : t('drop.minutes', { current: Math.min(current, required), required })}
+                        : t('drop.minutes', {
+                              current: formatCount(Math.min(current, required), language),
+                              required: formatCount(required, language),
+                          })}
                 </span>
                 {!compact ? <span className="shrink-0 whitespace-nowrap text-ink-faint">{percent}%</span> : null}
             </div>

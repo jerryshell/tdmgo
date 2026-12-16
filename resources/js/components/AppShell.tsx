@@ -13,6 +13,7 @@ import {
     avatarMark,
     bodyText,
     drawerPanel,
+    initialOf,
     tabBarInset,
     tabLabel,
     useSectionLabel,
@@ -127,7 +128,9 @@ function AccountSelect({
             <SelectContent>
                 {accounts.map((account) => (
                     <SelectItem key={account.id} value={String(account.id)}>
-                        {account.name}
+                        <span className="min-w-0 truncate" title={account.name}>
+                            {account.name}
+                        </span>
                     </SelectItem>
                 ))}
             </SelectContent>
@@ -140,7 +143,7 @@ function AccountSelect({
 function initial(accounts: AccountSummary[], selected: string): string {
     const account = accounts.find((item) => String(item.id) === selected) ?? accounts[0];
 
-    return account ? account.name.trim().slice(0, 1) : '';
+    return account ? initialOf(account.name) : '';
 }
 
 /** The panel the mark in the row opens: which account, the reader's language

@@ -34,6 +34,7 @@ import {
     cardRow,
     cardTitle,
     field,
+    initialOf,
     pageStack,
     primaryButton,
     rowTitle,
@@ -396,9 +397,7 @@ export default function Settings({ settings: initial, login, signIn, state, view
                                     <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
                                         <div className="flex min-w-0 flex-1 items-start gap-4">
                                             <Avatar className="grid size-11 shrink-0 place-items-center rounded-full bg-accent-soft font-mono text-lg font-semibold text-accent-ink">
-                                                <AvatarFallback>
-                                                    {(login || '?').slice(0, 1).toUpperCase()}
-                                                </AvatarFallback>
+                                                <AvatarFallback>{initialOf(login || '?').toUpperCase()}</AvatarFallback>
                                             </Avatar>
 
                                             <div className="min-w-0 flex-1">

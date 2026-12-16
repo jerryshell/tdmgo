@@ -4,6 +4,8 @@ What changed in each release, in the words a person reads before upgrading. The 
 
 ## Unreleased
 
+- The interface holds together at 320 pixels when the data is worst-case. The account overview grid no longer widens the dashboard to the width of a long account name, the campaign card and priority rows move their counts under the text when the line is too narrow, an alert dialog breaks a long account or token name inside its box, the account list truncates a name in its drawer, the excluded-game chips wrap, a game keeps its priority rank beside a truncated name, the sign-in header keeps its wordmark on one line, the log level column truncates an unknown level, and a claim date grows instead of wrapping.
+- A huge count keeps its cell and its meaning. Counts use the language's grouping, compact above a million, with the exact number in the title; drop minutes and viewers follow the same rule, and one viewer or one tracked campaign reads in the singular. An account name that starts with an emoji wears the whole emoji in its avatar instead of half a character.
 - The framework moves to v0.4.0. Every model embeds `model.Model`, so the framework tracks the connection that returned a row and the relationships it loaded. Nothing a person reads changes, and no migration runs.
 
 ## v0.12.0

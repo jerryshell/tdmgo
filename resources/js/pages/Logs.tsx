@@ -281,7 +281,8 @@ export default function Logs({ entries: initial, account }: Props) {
                                             {new Date(entry.time).toLocaleTimeString()}
                                         </span>
                                         <span
-                                            className={`w-9 shrink-0 font-medium ${levelTone[entry.level] ?? 'text-ink-soft'}`}
+                                            title={entry.level}
+                                            className={`w-9 shrink-0 truncate font-medium ${levelTone[entry.level] ?? 'text-ink-soft'}`}
                                         >
                                             {levelLabel[entry.level] ?? entry.level}
                                         </span>

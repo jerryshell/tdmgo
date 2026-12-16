@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { duration, elapsed, stamp } from './ui';
+import { duration, elapsed, exactCount, formatCount, initialOf, stamp } from './ui';
 import { translate } from '../lang';
 
 const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) => translate('en', key, vars);
@@ -17,6 +17,26 @@ describe('duration', () => {
         expect(duration(0, t)).toBe('0m');
         expect(duration(-5, t)).toBe('0m');
         expect(duration(Number.NaN, t)).toBe('0m');
+    });
+});
+
+describe('formatCount', () => {
+    it('groups small counts and compacts huge ones in the language', () => {
+        expect(formatCount(1283, 'en')).toBe('1,283');
+        expect(formatCount(9_999_999, 'en')).toBe('10M');
+        expect(formatCount(1_234_567, 'zh-CN')).toBe('123.5万');
+        expect(formatCount(Number.NaN, 'en')).toBe('0');
+        expect(exactCount(1_234_567_890, 'en')).toBe('1,234,567,890');
+    });
+});
+
+describe('initialOf', () => {
+    it('keeps a whole character, including an emoji outside the BMP', () => {
+        expect(initialOf('a')).toBe('a');
+        expect(initialOf('  Jerry')).toBe('J');
+        expect(initialOf('🌟星光')).toBe('🌟');
+        expect(initialOf('🇯🇵 Japan')).toBe('🇯🇵');
+        expect(initialOf('   ')).toBe('');
     });
 });
 

@@ -24,6 +24,8 @@ import {
     cardLead,
     duration,
     elapsed,
+    exactCount,
+    formatCount,
     metricCell,
     metricLabel,
     metricValue,
@@ -35,8 +37,8 @@ import {
     rowName,
     stamp,
 } from '../components/ui';
-import { useT } from '../i18n';
-import type { MessageKey } from '../lang';
+import { useLanguage, useT } from '../i18n';
+import { pluralKey, type MessageKey } from '../lang';
 import { useAccess } from '../lib/access';
 import { campaignsForGame } from '../lib/campaigns';
 import { useLinks } from '../lib/links';
@@ -77,6 +79,7 @@ export default function Dashboard({ status: initial }: Props) {
     const [claimsLoaded, setClaimsLoaded] = useState(false);
     const [error, setError] = useState('');
     const t = useT();
+    const { language } = useLanguage();
     const { canWrite } = useAccess();
     const links = useLinks();
 
@@ -321,29 +324,33 @@ export default function Dashboard({ status: initial }: Props) {
                     <div className="border-t border-line-soft">
                         {campaign ? (
                             <>
-                                <div className={`flex items-start gap-4 ${cardHead}`}>
-                                    <GameCover url={campaign.game?.box_art_url} />
-                                    <div className="min-w-0 flex-1">
-                                        <div className="flex items-center gap-2">
-                                            <p className={`min-w-0 truncate ${cardTitle}`}>{campaign.name}</p>
-                                            {/* The server says whether the
+                                <div className={`flex flex-wrap items-start gap-x-4 gap-y-2 ${cardHead}`}>
+                                    <div className="flex min-w-0 flex-1 basis-52 items-start gap-4">
+                                        <GameCover url={campaign.game?.box_art_url} />
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex items-center gap-2">
+                                                <p className={`min-w-0 truncate ${cardTitle}`}>{campaign.name}</p>
+                                                {/* The server says whether the
                                                 minutes left still fit: a
                                                 campaign that cannot finish is
                                                 marked, and the page never works
                                                 it out again. */}
-                                            {campaign.finishable ? null : (
-                                                <Badge tone="warn">{t('common.cannotFinish')}</Badge>
-                                            )}
+                                                {campaign.finishable ? null : (
+                                                    <Badge tone="warn">{t('common.cannotFinish')}</Badge>
+                                                )}
+                                            </div>
+                                            <p className={`truncate ${bodyText} text-ink-soft`}>
+                                                {campaign.game?.name}
+                                            </p>
+                                            <p className={`mt-0.5 ${asideText} tabular-nums`}>
+                                                {t('inventory.ends', { time: stamp(campaign.ends_at) })}
+                                            </p>
                                         </div>
-                                        <p className={`truncate ${bodyText} text-ink-soft`}>{campaign.game?.name}</p>
-                                        <p className={`mt-0.5 ${asideText} tabular-nums`}>
-                                            {t('inventory.ends', { time: stamp(campaign.ends_at) })}
-                                        </p>
                                     </div>
                                     {/* The campaign's own two facts stand at
                                         its end: how far its drops got, and the
                                         minutes the current one still owes. */}
-                                    <div className="shrink-0 text-right">
+                                    <div className="ml-auto shrink-0 text-right">
                                         <p className={`${asideText} tabular-nums`}>
                                             {t('inventory.drops', { claimed: earned, total: drops.length })}
                                         </p>
@@ -419,7 +426,7 @@ export default function Dashboard({ status: initial }: Props) {
 
                 {accounts.length > 1 ? (
                     <Section title={t('dashboard.overview')}>
-                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                             {accounts.map((account) => {
                                 const selected = String(account.id) === accountIdOf(accounts);
 
@@ -443,8 +450,12 @@ export default function Dashboard({ status: initial }: Props) {
                                         <p className={`mt-2 truncate ${bodyText} text-ink-soft`}>
                                             {account.game || account.campaign || t('common.none')}
                                         </p>
-                                        <p className={`mt-1 ${asideText} tabular-nums`}>
-                                            {t('dashboard.claimedToday')}: {account.claimed_today}
+                                        <p
+                                            className={`mt-1 ${asideText} tabular-nums`}
+                                            title={exactCount(account.claimed_today, language)}
+                                        >
+                                            {t('dashboard.claimedToday')}:{' '}
+                                            {formatCount(account.claimed_today, language)}
                                         </p>
                                     </button>
                                 );
@@ -561,7 +572,7 @@ export default function Dashboard({ status: initial }: Props) {
                                                     <p className={rowMeta}>{claim.game}</p>
                                                 </div>
                                                 <span
-                                                    className="w-16 shrink-0 text-right text-[11px] text-ink-faint tabular-nums"
+                                                    className="min-w-16 shrink-0 text-right text-[11px] text-ink-faint whitespace-nowrap tabular-nums"
                                                     title={stamp(claim.claimed_at)}
                                                 >
                                                     {elapsed(claim.claimed_at, t)}
@@ -623,7 +634,7 @@ function QueueSection({
                                 <li
                                     key={entry.id}
                                     title={t('inventory.ends', { time: stamp(entry.ends_at) })}
-                                    className={`flex items-center gap-3 ${cardRowTight} ${
+                                    className={`flex flex-wrap items-center gap-x-3 gap-y-2 ${cardRowTight} ${
                                         entry.mining ? 'bg-accent-soft/40' : ''
                                     }`}
                                 >
@@ -634,8 +645,8 @@ function QueueSection({
                                         {index + 1}
                                     </span>
                                     <GameCover size="row" url={artOf(entry.game)} />
-                                    <div className="min-w-0 flex-1">
-                                        <div className="flex min-w-0 items-center gap-2">
+                                    <div className="min-w-0 flex-1 basis-32">
+                                        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                                             <p className={rowName}>{entry.name}</p>
                                             {entry.mining ? <Badge tone="accent">{t('dashboard.mining')}</Badge> : null}
                                             {entry.manual ? (
@@ -657,7 +668,7 @@ function QueueSection({
                                         grace its tightest drop has left. The exact
                                         deadline stays in the title, like the
                                         heartbeat's. */}
-                                    <div className="shrink-0 text-right">
+                                    <div className="ml-auto shrink-0 text-right">
                                         <p className={`${asideText} tabular-nums`}>
                                             {t('common.toWatch', {
                                                 time: duration(entry.remaining_minutes, t),
@@ -732,16 +743,21 @@ function ShowMore({ open, count, onToggle }: { open: boolean; count: number; onT
  *  the campaign, so they stand there whether or not one is running. */
 function ClaimMetrics({ today, total }: { today: number; total: number }) {
     const t = useT();
+    const { language } = useLanguage();
 
     return (
         <dl className="grid grid-cols-2 gap-px border-t border-line-soft bg-line-soft">
             <div className={metricCell}>
                 <dt className={metricLabel}>{t('dashboard.claimedToday')}</dt>
-                <dd className={metricValue}>{today}</dd>
+                <dd className={metricValue} title={exactCount(today, language)}>
+                    {formatCount(today, language)}
+                </dd>
             </div>
             <div className={metricCell}>
                 <dt className={metricLabel}>{t('dashboard.claimedAll')}</dt>
-                <dd className={`${metricValue} text-ink-soft`}>{total}</dd>
+                <dd className={`${metricValue} text-ink-soft`} title={exactCount(total, language)}>
+                    {formatCount(total, language)}
+                </dd>
             </div>
         </dl>
     );
@@ -754,6 +770,7 @@ function ClaimMetrics({ today, total }: { today: number; total: number }) {
  *  control moves the miner. */
 function ChannelName({ channel, campaigns }: { channel: Status['channels'][number]; campaigns: CampaignView[] }) {
     const t = useT();
+    const { language } = useLanguage();
     const game = channel.game?.name || t('dashboard.unknownGame');
     const hint = campaignsForGame(campaigns, game);
 
@@ -780,7 +797,11 @@ function ChannelName({ channel, campaigns }: { channel: Status['channels'][numbe
                 <span aria-hidden className="shrink-0">
                     ·
                 </span>
-                <span className="shrink-0">{t('dashboard.viewers', { count: channel.viewers })}</span>
+                <span className="shrink-0" title={exactCount(channel.viewers, language)}>
+                    {t(pluralKey(language, 'dashboard.viewers', channel.viewers), {
+                        count: formatCount(channel.viewers, language),
+                    })}
+                </span>
             </p>
         </div>
     );

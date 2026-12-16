@@ -85,6 +85,7 @@ export const en = {
     'dashboard.acl': 'Allowed',
     'dashboard.unknownGame': 'Unknown game',
     'dashboard.viewers': '{count} viewers',
+    'dashboard.viewersOne': '{count} viewer',
     'dashboard.watchingBadge': 'Watching',
     'dashboard.openOnTwitch': 'Open {name} on Twitch',
     'dashboard.noGameCampaign': 'Nothing running for this game right now.',
@@ -171,6 +172,7 @@ export const en = {
 
     'inventory.title': 'Inventory',
     'inventory.tracked': '{count} campaigns tracked',
+    'inventory.trackedOne': '{count} campaign tracked',
     'inventory.filter': 'Filter campaigns',
     'inventory.filterAll': 'All',
     'inventory.filterActive': 'Active',
@@ -382,6 +384,7 @@ export const zhCN: Dictionary = {
     'dashboard.acl': '允许的',
     'dashboard.unknownGame': '未知游戏',
     'dashboard.viewers': '{count} 名观众',
+    'dashboard.viewersOne': '{count} 名观众',
     'dashboard.watchingBadge': '正在观看',
     'dashboard.openOnTwitch': '在 Twitch 打开 {name}',
     'dashboard.noGameCampaign': '这个游戏当前没有进行中的活动。',
@@ -465,6 +468,7 @@ export const zhCN: Dictionary = {
 
     'inventory.title': '活动库存',
     'inventory.tracked': '已跟踪 {count} 个活动',
+    'inventory.trackedOne': '已跟踪 {count} 个活动',
     'inventory.filter': '筛选活动',
     'inventory.filterAll': '全部',
     'inventory.filterActive': '进行中',
@@ -629,6 +633,18 @@ const stateKeys: Record<string, MessageKey> = {
 /** stateKey returns the message key for a miner state name. */
 export function stateKey(state: string): MessageKey {
     return stateKeys[state] ?? 'state.idle';
+}
+
+// pluralKey picks the singular copy for a count of one, when the catalog has
+// one. A language whose plural rules have no singular form keeps the plural
+// wording, and a key without a singular copy stays as it is.
+export function pluralKey(language: string, key: MessageKey, count: number): MessageKey {
+    const singular = `${key}One` as MessageKey;
+    if (!(singular in en)) {
+        return key;
+    }
+
+    return new Intl.PluralRules(language).select(count) === 'one' ? singular : key;
 }
 
 // translate looks up a key and fills {placeholders} from vars. An unknown

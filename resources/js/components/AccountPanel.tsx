@@ -27,12 +27,14 @@ import {
     cardHead,
     cardRow,
     cardTitle,
+    exactCount,
     field,
+    formatCount,
     iconButton,
     secondaryButton,
     useSectionLabel,
 } from './ui';
-import { useT } from '../i18n';
+import { useLanguage, useT } from '../i18n';
 import { useAccess } from '../lib/access';
 import { api, type AccountSummary } from '../lib/api';
 import { useLinks } from '../lib/links';
@@ -59,6 +61,7 @@ export default function AccountPanel() {
     const [renaming, setRenaming] = useState<AccountSummary | null>(null);
     const [renameValue, setRenameValue] = useState('');
     const t = useT();
+    const { language } = useLanguage();
     const { canWrite } = useAccess();
     const links = useLinks();
     const sectionLabel = useSectionLabel();
@@ -241,8 +244,11 @@ export default function AccountPanel() {
                                 </div>
                                 <div className="text-right">
                                     <dt className={sectionLabel}>{t('accounts.claimsToday')}</dt>
-                                    <dd className={`mt-0.5 ${bodyText} tabular-nums text-ink`}>
-                                        {account.claimed_today}
+                                    <dd
+                                        className={`mt-0.5 ${bodyText} tabular-nums text-ink`}
+                                        title={exactCount(account.claimed_today, language)}
+                                    >
+                                        {formatCount(account.claimed_today, language)}
                                     </dd>
                                 </div>
                             </dl>

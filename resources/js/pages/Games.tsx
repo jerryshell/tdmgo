@@ -182,7 +182,7 @@ export default function Games({ games: initial, settings: initialSettings }: Pro
                             <ol className="divide-y divide-line-soft">
                                 {priority.map((name, index) => (
                                     <li key={name} className={`flex flex-wrap items-center gap-x-3 gap-y-2 ${cardRow}`}>
-                                        <span className="w-5 shrink-0 text-right text-xs tabular-nums text-ink-faint">
+                                        <span className="min-w-5 shrink-0 text-right text-xs tabular-nums text-ink-faint">
                                             {index + 1}
                                         </span>
                                         {/* The name keeps a line of its own on a
@@ -267,7 +267,7 @@ export default function Games({ games: initial, settings: initialSettings }: Pro
                                         type="button"
                                         onClick={() => toggleExcluded(name)}
                                         aria-label={t('games.includeAgain', { name })}
-                                        className="inline-flex items-center gap-1.5 rounded-full border border-danger/20 bg-danger-soft px-2.5 py-1 text-xs font-medium text-danger-ink hover:bg-danger-soft"
+                                        className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full border border-danger/20 bg-danger-soft px-2.5 py-1 text-left text-xs font-medium text-danger-ink [overflow-wrap:anywhere] hover:bg-danger-soft"
                                     >
                                         {name}
                                         <Icon name="x" className="size-3" />
@@ -309,15 +309,17 @@ export default function Games({ games: initial, settings: initialSettings }: Pro
                                         <div className="flex min-w-0 flex-1 basis-52 items-center gap-3">
                                             <GameCover url={game.box_art_url} />
 
-                                            <div className="min-w-0">
-                                                <p className="truncate text-sm font-medium">
-                                                    <GameLink name={game.name} slug={game.slug} />
+                                            <div className="min-w-0 flex-1">
+                                                <div className="flex min-w-0 items-center gap-2 text-sm font-medium">
+                                                    <p className="min-w-0 truncate">
+                                                        <GameLink name={game.name} slug={game.slug} />
+                                                    </p>
                                                     {rank > 0 ? (
-                                                        <span className="ml-2 text-xs font-normal text-accent-ink tabular-nums">
+                                                        <span className="shrink-0 text-xs font-normal text-accent-ink tabular-nums">
                                                             #{rank}
                                                         </span>
                                                     ) : null}
-                                                </p>
+                                                </div>
                                                 <p className="truncate font-mono text-xs text-ink-faint">{game.slug}</p>
                                             </div>
                                         </div>

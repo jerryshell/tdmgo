@@ -257,7 +257,7 @@ export const segmentedItem =
  *  the colour or the weight it needs and never the number. */
 export const bodyText = 'text-[13px]';
 /** The application's name, wherever the chrome writes it. */
-export const wordmark = 'text-[15px] font-semibold tracking-[-0.01em]';
+export const wordmark = 'text-[15px] font-semibold tracking-[-0.01em] whitespace-nowrap';
 
 /* The chrome's own measurements: the panel an account opens, the mark it wears,
    and the tab bar a phone reaches the pages with. Declared here like every
@@ -927,6 +927,52 @@ export function SiteFooter({ className = '' }: { className?: string }) {
             <p>{t('app.disclaimer')}</p>
         </footer>
     );
+}
+
+/** Formats a whole count for the reader. Counts below a million keep their
+ *  digits with the language's grouping; larger ones are compact ("1.2B",
+ *  "12.3亿") so a huge total still fits the cell it owns on a phone. */
+export function formatCount(value: number, language: string): string {
+    if (!Number.isFinite(value)) {
+        return '0';
+    }
+
+    if (Math.abs(value) >= 1_000_000) {
+        return new Intl.NumberFormat(language, { notation: 'compact', maximumFractionDigits: 1 }).format(value);
+    }
+
+    return new Intl.NumberFormat(language, { maximumFractionDigits: 0 }).format(value);
+}
+
+/** The exact digits of a count, grouped for the language. A compact count keeps
+ *  this in its title, so the full value is still one hover away. */
+export function exactCount(value: number, language: string): string {
+    if (!Number.isFinite(value)) {
+        return '0';
+    }
+
+    return new Intl.NumberFormat(language, { maximumFractionDigits: 0 }).format(value);
+}
+
+/** The first visible character of a name, kept whole: slicing a string at one
+ *  UTF-16 unit splits an emoji in half and leaves a lone surrogate on screen. */
+export function initialOf(name: string): string {
+    const trimmed = name.trim();
+    if (trimmed === '') {
+        return '';
+    }
+
+    if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
+        const first = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+            .segment(trimmed)
+            [Symbol.iterator]()
+            .next();
+        if (first && !first.done) {
+            return first.value.segment;
+        }
+    }
+
+    return Array.from(trimmed)[0] ?? '';
 }
 
 /** Formats minutes as "2h 15m", in the language's own units. The unit is a

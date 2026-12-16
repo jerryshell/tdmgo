@@ -5,6 +5,7 @@ import AppShell, { Card } from '../components/AppShell';
 import DropProgress from '../components/DropProgress';
 import {
     Badge,
+    Dot,
     Empty,
     GameCover,
     Icon,
@@ -14,9 +15,11 @@ import {
     cardFoot,
     cardTitle,
     duration,
+    formatCount,
     stamp,
 } from '../components/ui';
-import { useT } from '../i18n';
+import { useLanguage, useT } from '../i18n';
+import { pluralKey } from '../lang';
 import { api, type CampaignView } from '../lib/api';
 import { GameLink } from '../components/GameHint';
 
@@ -31,6 +34,7 @@ export default function Inventory({ campaigns: initial }: Props) {
     const [filter, setFilter] = useState<Filter>('active');
     const [query, setQuery] = useState('');
     const t = useT();
+    const { language } = useLanguage();
 
     useEffect(() => {
         const load = async () => {
@@ -110,7 +114,9 @@ export default function Inventory({ campaigns: initial }: Props) {
                 </div>
 
                 <p className="text-xs text-ink-faint tabular-nums">
-                    {t('inventory.tracked', { count: campaigns.length })}
+                    {t(pluralKey(language, 'inventory.tracked', campaigns.length), {
+                        count: formatCount(campaigns.length, language),
+                    })}
                 </p>
 
                 <SearchField
@@ -276,9 +282,12 @@ function CampaignCard({ campaign }: { campaign: CampaignView }) {
             </div>
 
             <div className={`flex items-center justify-between gap-3 text-xs text-ink-faint tabular-nums ${cardFoot}`}>
-                <span>
-                    {t('inventory.drops', { claimed: campaign.claimed_drops, total: campaign.total_drops })}
-                    {` · ${t('common.toWatch', { time: duration(campaign.remaining_minutes, t) })}`}
+                <span className="flex min-w-0 flex-wrap items-center gap-x-1.5">
+                    <span>
+                        {t('inventory.drops', { claimed: campaign.claimed_drops, total: campaign.total_drops })}
+                    </span>
+                    <Dot />
+                    <span>{t('common.toWatch', { time: duration(campaign.remaining_minutes, t) })}</span>
                 </span>
                 <span className="shrink-0">{t('inventory.ends', { time: stamp(campaign.ends_at) })}</span>
             </div>

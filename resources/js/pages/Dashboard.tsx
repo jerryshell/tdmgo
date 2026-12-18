@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import AppShell, { Card } from '../components/AppShell';
 import DropProgress from '../components/DropProgress';
-import GameHint from '../components/GameHint';
+import GameHint, { GameLink } from '../components/GameHint';
 import {
     ActionButton,
     Badge,
@@ -340,7 +340,12 @@ export default function Dashboard({ status: initial }: Props) {
                                                 )}
                                             </div>
                                             <p className={`truncate ${bodyText} text-ink-soft`}>
-                                                {campaign.game?.name}
+                                                {campaign.game?.name ? (
+                                                    <GameLink
+                                                        name={campaign.game.name}
+                                                        slug={campaign.game.slug ?? ''}
+                                                    />
+                                                ) : null}
                                             </p>
                                             <p className={`mt-0.5 ${asideText} tabular-nums`}>
                                                 {t('inventory.ends', { time: stamp(campaign.ends_at) })}
@@ -431,24 +436,37 @@ export default function Dashboard({ status: initial }: Props) {
                                 const selected = String(account.id) === accountIdOf(accounts);
 
                                 return (
-                                    <button
+                                    <div
                                         key={account.id}
-                                        type="button"
-                                        onClick={() => {
-                                            router.visit(`${links.dashboard}?account=${account.id}`);
-                                        }}
-                                        className={`rounded-xl border p-5 text-left transition-colors ${
+                                        className={`relative rounded-xl border p-5 transition-colors ${
                                             selected
                                                 ? 'border-accent/40 bg-accent-soft/60'
                                                 : 'border-line bg-surface hover:border-muted-line'
                                         }`}
                                     >
-                                        <div className="flex items-center justify-between gap-2">
-                                            <p className="truncate text-sm font-medium">{account.name}</p>
+                                        {/* The button's overlay answers a press
+                                            anywhere on the card, while the game
+                                            link above it opens Twitch instead. */}
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                router.visit(`${links.dashboard}?account=${account.id}`);
+                                            }}
+                                            className="flex w-full items-center justify-between gap-2 text-left after:absolute after:inset-0 after:content-['']"
+                                        >
+                                            <span className="truncate text-sm font-medium">{account.name}</span>
                                             <StateChip state={account.state} />
-                                        </div>
+                                        </button>
                                         <p className={`mt-2 truncate ${bodyText} text-ink-soft`}>
-                                            {account.game || account.campaign || t('common.none')}
+                                            {account.game ? (
+                                                <GameLink
+                                                    name={account.game}
+                                                    slug={account.game_slug ?? ''}
+                                                    className="relative z-10"
+                                                />
+                                            ) : (
+                                                account.campaign || t('common.none')
+                                            )}
                                         </p>
                                         <p
                                             className={`mt-1 ${asideText} tabular-nums`}
@@ -457,7 +475,7 @@ export default function Dashboard({ status: initial }: Props) {
                                             {t('dashboard.claimedToday')}:{' '}
                                             {formatCount(account.claimed_today, language)}
                                         </p>
-                                    </button>
+                                    </div>
                                 );
                             })}
                         </div>
@@ -569,7 +587,9 @@ export default function Dashboard({ status: initial }: Props) {
                                                     half. */}
                                                 <div className="min-w-0 flex-1">
                                                     <p className={rowName}>{claim.drop_name || claim.rewards}</p>
-                                                    <p className={rowMeta}>{claim.game}</p>
+                                                    <p className={rowMeta}>
+                                                        <GameLink name={claim.game} slug={claim.game_slug ?? ''} />
+                                                    </p>
                                                 </div>
                                                 <span
                                                     className="min-w-16 shrink-0 text-right text-[11px] text-ink-faint whitespace-nowrap tabular-nums"
@@ -654,7 +674,11 @@ function QueueSection({
                                             ) : null}
                                         </div>
                                         <div className={rowMetaSplit}>
-                                            <span className="truncate">{entry.game}</span>
+                                            <GameLink
+                                                name={entry.game}
+                                                slug={entry.game_slug ?? ''}
+                                                className="truncate"
+                                            />
                                             {entry.priority_rank > 0 ? (
                                                 <span className="shrink-0">
                                                     · {t('dashboard.queuePriority', { rank: entry.priority_rank })}
@@ -771,7 +795,8 @@ function ClaimMetrics({ today, total }: { today: number; total: number }) {
 function ChannelName({ channel, campaigns }: { channel: Status['channels'][number]; campaigns: CampaignView[] }) {
     const t = useT();
     const { language } = useLanguage();
-    const game = channel.game?.name || t('dashboard.unknownGame');
+    const gameName = channel.game?.name ?? '';
+    const game = gameName || t('dashboard.unknownGame');
     const hint = campaignsForGame(campaigns, game);
 
     return (
@@ -793,7 +818,11 @@ function ChannelName({ channel, campaigns }: { channel: Status['channels'][numbe
                 {channel.acl ? <Badge tone="accent">{t('dashboard.acl')}</Badge> : null}
             </div>
             <p className={`mt-0.5 flex min-w-0 items-baseline gap-1.5 ${asideText} tabular-nums`}>
-                <GameHint name={game} slug={channel.game?.slug ?? ''} campaigns={hint} className="truncate" />
+                {gameName === '' ? (
+                    <span className="truncate">{game}</span>
+                ) : (
+                    <GameHint name={gameName} slug={channel.game?.slug ?? ''} campaigns={hint} className="truncate" />
+                )}
                 <span aria-hidden className="shrink-0">
                     ·
                 </span>

@@ -50,7 +50,8 @@ export default function Games({ games: initial, settings: initialSettings }: Pro
     const exclude = useMemo(() => games.filter((game) => game.excluded).map((game) => game.name), [games]);
 
     // The priority list holds names, and a category is addressed by its slug. A
-    // name this inventory never saw has no slug, and GameLink draws it as text.
+    // name this inventory never saw has no slug yet, and GameLink opens Twitch's
+    // search for it.
     const slugOf = useMemo(() => {
         const byName = new Map(games.map((game) => [game.name, game.slug]));
 
@@ -262,16 +263,26 @@ export default function Games({ games: initial, settings: initialSettings }: Pro
                                 <p className="text-sm text-ink-soft">{t('games.noneExcluded')}</p>
                             ) : (
                                 exclude.map((name) => (
-                                    <button
+                                    <span
                                         key={name}
-                                        type="button"
-                                        onClick={() => toggleExcluded(name)}
-                                        aria-label={t('games.includeAgain', { name })}
-                                        className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full border border-danger/20 bg-danger-soft px-2.5 py-1 text-left text-xs font-medium text-danger-ink [overflow-wrap:anywhere] hover:bg-danger-soft"
+                                        className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full border border-danger/20 bg-danger-soft px-2.5 py-1 text-left text-xs font-medium text-danger-ink"
                                     >
-                                        {name}
-                                        <Icon name="x" className="size-3" />
-                                    </button>
+                                        <GameLink
+                                            name={name}
+                                            slug={slugOf(name)}
+                                            className="min-w-0 [overflow-wrap:anywhere]"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => toggleExcluded(name)}
+                                            aria-label={t('games.includeAgain', { name })}
+                                            title={canWrite ? t('games.includeAgain', { name }) : t('common.readOnly')}
+                                            disabled={!canWrite}
+                                            className="shrink-0 rounded-full p-1 text-danger-ink transition-colors hover:bg-danger/10 disabled:cursor-not-allowed disabled:opacity-50"
+                                        >
+                                            <Icon name="x" className="size-3" />
+                                        </button>
+                                    </span>
                                 ))
                             )}
                         </div>

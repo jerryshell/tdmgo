@@ -23,7 +23,7 @@ func TestTheQueueIsTheRankedListCapped(t *testing.T) {
 		ranked = append(ranked, Campaign{
 			ID:     "campaign-" + strconv.Itoa(index),
 			Name:   "Campaign " + strconv.Itoa(index),
-			Game:   Game{Name: "Game " + strconv.Itoa(index)},
+			Game:   Game{Name: "Game " + strconv.Itoa(index), Slug: "game-" + strconv.Itoa(index)},
 			EndsAt: now.Add(time.Duration(index+1) * time.Hour),
 			Drops: []Drop{{
 				ID:              "drop",
@@ -53,7 +53,7 @@ func TestTheQueueIsTheRankedListCapped(t *testing.T) {
 	for index, entry := range snapshot.Queue {
 		want := ranked[index]
 
-		if entry.ID != want.ID || entry.Name != want.Name || entry.Game != want.Game.Name {
+		if entry.ID != want.ID || entry.Name != want.Name || entry.Game != want.Game.Name || entry.GameSlug != want.Game.Slug {
 			t.Fatalf("queue[%d] = %+v, want the ranked campaign %s", index, entry, want.ID)
 		}
 
@@ -157,6 +157,7 @@ func TestTheQueueEntrySendsOnlyWhatARowDraws(t *testing.T) {
 		ID:               "campaign-1",
 		Name:             "Campaign",
 		Game:             "Game",
+		GameSlug:         "game",
 		EndsAt:           time.Now(),
 		RemainingMinutes: 20,
 		SlackMinutes:     new(int),
@@ -180,7 +181,7 @@ func TestTheQueueEntrySendsOnlyWhatARowDraws(t *testing.T) {
 
 	sort.Strings(got)
 
-	want := []string{"ends_at", "game", "id", "manual", "mining", "name", "priority_rank", "remaining_minutes", "slack_minutes"}
+	want := []string{"ends_at", "game", "game_slug", "id", "manual", "mining", "name", "priority_rank", "remaining_minutes", "slack_minutes"}
 	if len(got) != len(want) {
 		t.Fatalf("queue entry fields = %v, want %v", got, want)
 	}
@@ -189,6 +190,33 @@ func TestTheQueueEntrySendsOnlyWhatARowDraws(t *testing.T) {
 		if got[index] != want[index] {
 			t.Fatalf("queue entry fields = %v, want %v", got, want)
 		}
+	}
+}
+
+// TestGameSlugsMapEachGameForItsLink checks that a game named only by a
+// stored claim still finds its slug, matched without regard to case or space.
+func TestGameSlugsMapEachGameForItsLink(t *testing.T) {
+	t.Parallel()
+
+	engine := NewEngine(EngineOptions{})
+	engine.campaigns = []Campaign{
+		{Game: Game{Name: "Fortnite", Slug: "fortnite"}},
+		{Game: Game{Name: "  Counter-Strike 2 ", Slug: "counter-strike-2"}},
+		{Game: Game{Name: "No Slug", Slug: ""}},
+	}
+
+	slugs := engine.GameSlugs()
+
+	if slugs["fortnite"] != "fortnite" {
+		t.Fatalf("Fortnite slug = %q, want fortnite", slugs["fortnite"])
+	}
+
+	if slugs["counter-strike 2"] != "counter-strike-2" {
+		t.Fatalf("Counter-Strike 2 slug = %q, want counter-strike-2", slugs["counter-strike 2"])
+	}
+
+	if _, ok := slugs["no slug"]; ok {
+		t.Fatalf("a game without a slug was added to the map: %+v", slugs)
 	}
 }
 

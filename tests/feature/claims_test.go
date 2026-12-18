@@ -31,7 +31,9 @@ func TestClaimRecordsReachTheDatabaseFromTheApplicationContext(t *testing.T) {
 		t.Fatalf("StoreClaims() error = %v", err)
 	}
 
-	client.GetJSON("/api/claims").AssertOK().AssertJSONPath("claims.0.drop_name", "Test Drop")
+	client.GetJSON("/api/claims").AssertOK().
+		AssertJSONPath("claims.0.drop_name", "Test Drop").
+		AssertJSONPath("claims.0.game_slug", "")
 }
 
 // TestClaimedTodayFollowsTheApplicationClock guards the day boundary: it read

@@ -34,6 +34,7 @@ import {
     secondaryButton,
     useSectionLabel,
 } from './ui';
+import { GameLink } from './GameHint';
 import { useLanguage, useT } from '../i18n';
 import { useAccess } from '../lib/access';
 import { api, type AccountSummary } from '../lib/api';
@@ -239,7 +240,11 @@ export default function AccountPanel() {
                                 <div className="text-right">
                                     <dt className={sectionLabel}>{t('accounts.now')}</dt>
                                     <dd className={`mt-0.5 max-w-32 truncate ${bodyText} text-ink`}>
-                                        {account.game || account.campaign || t('common.none')}
+                                        {account.game ? (
+                                            <GameLink name={account.game} slug={account.game_slug ?? ''} />
+                                        ) : (
+                                            account.campaign || t('common.none')
+                                        )}
                                     </dd>
                                 </div>
                                 <div className="text-right">

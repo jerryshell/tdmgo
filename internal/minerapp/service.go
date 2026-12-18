@@ -244,6 +244,13 @@ func (s *Service) StatusSnapshot(ctx context.Context, accountID int64) miner.Sna
 	return s.Engine(ctx, accountID).StatusSnapshot()
 }
 
+// GameSlugs returns the slug of every game the account's inventory knows, by
+// lowercased name, so a stored claim that names only the game can still link
+// to its Twitch page.
+func (s *Service) GameSlugs(ctx context.Context, accountID int64) map[string]string {
+	return s.Engine(ctx, accountID).GameSlugs()
+}
+
 // Channels returns the channels the account's engine tracks for live events.
 func (s *Service) Channels(ctx context.Context, accountID int64) []miner.Channel {
 	return s.Engine(ctx, accountID).Channels()

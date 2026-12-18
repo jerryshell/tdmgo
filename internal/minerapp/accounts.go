@@ -30,6 +30,7 @@ type AccountSummary struct {
 	Running      bool   `json:"running"`
 	Stopped      bool   `json:"stopped"`
 	Game         string `json:"game"`
+	GameSlug     string `json:"game_slug"`
 	Campaign     string `json:"campaign"`
 	ClaimedToday int    `json:"claimed_today"`
 	ClaimedTotal int    `json:"claimed_total"`
@@ -245,6 +246,7 @@ func (s *Service) Overview(ctx context.Context) []AccountSummary {
 
 		if snapshot.Channel != nil {
 			summary.Game = snapshot.Channel.Game.Name
+			summary.GameSlug = snapshot.Channel.Game.Slug
 		}
 
 		if snapshot.Campaign != nil {

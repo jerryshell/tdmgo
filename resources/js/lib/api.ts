@@ -105,6 +105,7 @@ export interface QueueEntry {
     id: string;
     name: string;
     game: string;
+    game_slug: string;
     ends_at: string;
     remaining_minutes: number;
     /** The campaign's tightest slack as of the last refresh, in minutes: the
@@ -153,6 +154,7 @@ export interface Claim {
     drop_id: string;
     drop_name: string;
     game: string;
+    game_slug: string;
     rewards: string;
     claimed_at: string;
     /** The image of the reward the claim names, joined from the inventory as
@@ -170,6 +172,7 @@ export interface AccountSummary {
     running: boolean;
     stopped: boolean;
     game: string;
+    game_slug: string;
     campaign: string;
     claimed_today: number;
     claimed_total: number;

@@ -191,6 +191,7 @@ type QueueEntry struct {
 	ID               string    `json:"id"`
 	Name             string    `json:"name"`
 	Game             string    `json:"game"`
+	GameSlug         string    `json:"game_slug"`
 	EndsAt           time.Time `json:"ends_at"`
 	RemainingMinutes int       `json:"remaining_minutes"`
 	// SlackMinutes is the campaign's tightest slack as of the last refresh:
@@ -617,6 +618,25 @@ func (e *Engine) snapshot(withInventory bool) Snapshot {
 	return snapshot
 }
 
+// GameSlugs maps each known game's lowercased name to its Twitch slug. A
+// stored claim names only the game, so the page reads the slug here instead of
+// keeping a second copy of the inventory.
+func (e *Engine) GameSlugs() map[string]string {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+
+	slugs := make(map[string]string, len(e.campaigns))
+
+	for _, campaign := range e.campaigns {
+		name := strings.ToLower(strings.TrimSpace(campaign.Game.Name))
+		if name != "" && campaign.Game.Slug != "" {
+			slugs[name] = campaign.Game.Slug
+		}
+	}
+
+	return slugs
+}
+
 // queueLocked builds the queue preview from the ranking the last refresh left
 // behind. The order is the ranking's and is not worked out again, so the page
 // and the campaign pick cannot disagree. e.mu is held.
@@ -639,6 +659,7 @@ func (e *Engine) queueLocked() ([]QueueEntry, int) {
 			ID:               campaign.ID,
 			Name:             campaign.Name,
 			Game:             campaign.Game.Name,
+			GameSlug:         campaign.Game.Slug,
 			EndsAt:           campaign.EndsAt,
 			RemainingMinutes: campaign.RemainingMinutes(),
 			Mining:           e.campaign != nil && e.campaign.ID == campaign.ID,

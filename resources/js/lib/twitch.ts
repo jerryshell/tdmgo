@@ -11,3 +11,26 @@ export function twitchChannelURL(login: string): string {
 export function twitchGameURL(slug: string): string {
     return `https://www.twitch.tv/directory/category/${encodeURIComponent(slug)}`;
 }
+
+/** Twitch's search for a game whose slug is not known yet, such as a name typed
+ *  into the priority list before any campaign of it arrived. */
+export function twitchGameSearchURL(name: string): string {
+    return `https://www.twitch.tv/search?term=${encodeURIComponent(name)}`;
+}
+
+/** The Twitch address for a game name: its directory page when the slug is
+ *  known, otherwise the search for its name. Null means there is nothing to
+ *  open, so the name stays plain text. */
+export function twitchGameLink(slug: string, name: string): string | null {
+    const cleanSlug = slug.trim();
+    if (cleanSlug !== '') {
+        return twitchGameURL(cleanSlug);
+    }
+
+    const cleanName = name.trim();
+    if (cleanName !== '') {
+        return twitchGameSearchURL(cleanName);
+    }
+
+    return null;
+}

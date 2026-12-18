@@ -5,22 +5,23 @@ import { Icon, asideText, bodyText, cardTitle, duration, rowName } from './ui';
 import { useT } from '../i18n';
 import type { CampaignView } from '../lib/api';
 import { CAMPAIGNS_PER_GAME } from '../lib/campaigns';
-import { twitchGameURL } from '../lib/twitch';
+import { twitchGameLink } from '../lib/twitch';
 
-/** The game name as the one link to its Twitch category. Twitch addresses a
- *  game by its slug, and a game it gave no slug for has no page to open, so that
- *  one stays plain text. Every name that opens a category reads this, so the
- *  hint, the address and the look cannot drift apart. */
+/** The game name as the one link to its Twitch page. Twitch addresses a game
+ *  by its slug, and a name with no slug yet opens Twitch's search for that
+ *  name. Every name that opens Twitch reads this, so the hint, the address and
+ *  the look cannot drift apart. */
 export function GameLink({ name, slug, className = '' }: { name: string; slug: string; className?: string }) {
     const t = useT();
+    const href = twitchGameLink(slug, name);
 
-    if (slug === '') {
+    if (href === null) {
         return <span className={className}>{name}</span>;
     }
 
     return (
         <a
-            href={twitchGameURL(slug)}
+            href={href}
             target="_blank"
             rel="noreferrer"
             title={t('common.openGame', { name })}
@@ -37,8 +38,8 @@ export function GameLink({ name, slug, className = '' }: { name: string; slug: s
  *  The name is the trigger, so the card answers a question about the row it
  *  points at instead of covering it. It stays a link: Twitch's own game page is
  *  where the same campaigns are listed, so a touch screen and a screen reader
- *  lose nothing when the card never opens. A game Twitch gave no slug for has no
- *  page to open, so it stays plain text and carries no card. */
+ *  lose nothing when the card never opens. A name with no slug yet opens
+ *  Twitch's search for it, so no real game name is dead text. */
 export default function GameHint({
     name,
     slug,
@@ -51,16 +52,16 @@ export default function GameHint({
     className?: string;
 }) {
     const t = useT();
-    const label = <span className={className}>{name}</span>;
+    const href = twitchGameLink(slug, name);
 
-    if (slug === '') {
-        return label;
+    if (href === null) {
+        return <span className={className}>{name}</span>;
     }
 
     return (
         <HoverCard>
             <HoverCardTrigger
-                href={twitchGameURL(slug)}
+                href={href}
                 target="_blank"
                 rel="noreferrer"
                 title={t('common.openGame', { name })}
@@ -69,21 +70,23 @@ export default function GameHint({
                 {name}
             </HoverCardTrigger>
             <HoverCardContent side="bottom" align="start" sideOffset={6} collisionPadding={12}>
-                <CampaignPreview name={name} campaigns={campaigns} />
+                <CampaignPreview name={name} slug={slug} campaigns={campaigns} />
             </HoverCardContent>
         </HoverCard>
     );
 }
 
 /** What the card says: the game, and the campaigns of it that still pay out. */
-function CampaignPreview({ name, campaigns }: { name: string; campaigns: CampaignView[] }) {
+function CampaignPreview({ name, slug, campaigns }: { name: string; slug: string; campaigns: CampaignView[] }) {
     const t = useT();
     const shown = campaigns.slice(0, CAMPAIGNS_PER_GAME);
 
     return (
         <div className="space-y-3">
             <div className="flex items-baseline justify-between gap-3">
-                <p className={`min-w-0 truncate ${cardTitle}`}>{name}</p>
+                <p className={`min-w-0 truncate ${cardTitle}`}>
+                    <GameLink name={name} slug={slug} />
+                </p>
                 {campaigns.length > 0 ? (
                     <span className={`shrink-0 ${asideText} tabular-nums`}>{campaigns.length}</span>
                 ) : null}

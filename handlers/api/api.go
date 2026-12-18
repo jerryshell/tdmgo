@@ -677,6 +677,7 @@ func refreshAccount(r *web.Request, accountID int64) *web.Response {
 // is joined as the row is read: nothing about it is stored.
 type ClaimView struct {
 	models.Claim
+	GameSlug string `json:"game_slug"`
 	ImageURL string `json:"image_url"`
 }
 
@@ -695,10 +696,15 @@ func Claims(r *web.Request) *web.Response {
 	}
 
 	images := services.From(r).Miner.RewardImages(r, id)
+	slugs := services.From(r).Miner.GameSlugs(r, id)
 
 	views := make([]ClaimView, 0, len(claims))
 	for _, claim := range claims {
-		views = append(views, ClaimView{Claim: claim, ImageURL: rewardImage(claim.Rewards, images)})
+		views = append(views, ClaimView{
+			Claim:    claim,
+			GameSlug: slugs[strings.ToLower(strings.TrimSpace(claim.Game))],
+			ImageURL: rewardImage(claim.Rewards, images),
+		})
 	}
 
 	return web.JSON(map[string]any{"claims": views})

@@ -298,7 +298,7 @@ The syntax and behaviour of a dependency belong to its own documentation. Before
 The installed versions decide which docs apply: `go.mod` names the framework and `package.json` names the frontend libraries. Read the docs for those versions, never another language's port of them.
 
 - Twitch: https://dev.twitch.tv/docs/llms.txt
-- Laravel for Go: https://laravel.com/go/docs, and the same pages ship in the installed module, which `go list -m -f '{{.Dir}}/docs' go.laravel.com` prints. That is the copy that matches this version.
+- Laravel: https://laravel.com/llms.txt; the Laravel for Go docs ship in the installed module, which `go list -m -f '{{.Dir}}/docs' go.laravel.com` prints. That is the copy that matches this version.
 - React: https://react.dev/llms.txt. Read the page for the hook in hand before reaching for a ref or an effect.
 - ui-sdk: `node_modules/@ui-sdk/react/docs/llms.txt` in this checkout, which is the release `package.json` installs; `core.md` beside it covers building one. A primitive is styled in `resources/css/app.css` by its `data-slot` and its state attributes, never by a generated class.
 - shadcn/ui: https://ui.shadcn.com/llms.txt. Not installed and not a dependency: read it only for what a component means to be. Never copy its code.

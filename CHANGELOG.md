@@ -2,7 +2,7 @@
 
 What changed in each release, in the words a person reads before upgrading. The release workflow prints the section for a tag as that release's notes, so a tag without a section here fails its build.
 
-## Unreleased
+## v0.13.0
 
 - A stopped account stays stopped after a sign-in or a sign-out: the state reads `stopped` until someone presses Start.
 - Two calls at once leave one state: start and stop agree on running, a settings read beside a save sees one whole profile, and a sign-in, reload, logout or delete keeps the stored Twitch token and the engine client together.

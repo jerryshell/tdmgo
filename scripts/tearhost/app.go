@@ -7,6 +7,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -22,6 +23,8 @@ import (
 	"go.laravel.com/crypt"
 
 	"app/bootstrap"
+	"app/internal/minerapp"
+	"app/services"
 )
 
 // answer is what one action returns: the status and the body, so a failure
@@ -119,6 +122,7 @@ func (a *apiApp) start(dir string) error {
 		"OTEL_SDK_DISABLED":    "true",
 		"QUEUE_CONNECTION":     "sync",
 		"SEARCH_ENGINE":        "database",
+		"TDMGO_LOG_LEVEL":      "error",
 		"SESSION_DRIVER":       "memory",
 		"SMS_SENDER":           "log",
 		"WORKFLOW_STORE":       "memory",
@@ -250,6 +254,52 @@ func withoutPrivate(value any) any {
 // decode reads a JSON answer into want.
 func decode(body []byte, want any) error {
 	return json.Unmarshal(body, want)
+}
+
+// miner returns the application's miner service.
+func (a *apiApp) miner() *minerapp.Service {
+	a.mu.Lock()
+	app := a.app
+	a.mu.Unlock()
+
+	if app == nil {
+		return nil
+	}
+
+	return services.From(app.Context(context.Background())).Miner
+}
+
+// stopMiner ends every mining loop the trial started, so a loop owned by one
+// trial cannot outlive the application it reads.
+func (a *apiApp) stopMiner() {
+	if service := a.miner(); service != nil {
+		service.Stop()
+	}
+}
+
+// quietEngines ends every mining loop and websocket the trial opened, so a
+// trial that signed in cannot leave a live connection behind.
+func (a *apiApp) quietEngines() {
+	a.stopMiner()
+
+	service := a.miner()
+	if service == nil {
+		return
+	}
+
+	a.mu.Lock()
+	app := a.app
+	a.mu.Unlock()
+	if app == nil {
+		return
+	}
+
+	ctx := app.Context(context.Background())
+	if accounts, err := service.Accounts(ctx); err == nil {
+		for _, account := range accounts {
+			service.Engine(ctx, account.ID).SetLoggedOut("trial closed")
+		}
+	}
 }
 
 // stop closes the application and deletes everything the trial wrote.

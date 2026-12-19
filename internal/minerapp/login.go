@@ -10,6 +10,9 @@ import (
 // Logout revokes the account's token at Twitch and deletes it, so the
 // account's miner waits for a fresh sign-in.
 func (s *Service) Logout(ctx context.Context, accountID int64) error {
+	s.tokenMu.Lock()
+	defer s.tokenMu.Unlock()
+
 	if err := s.revokeToken(ctx, accountID); err != nil {
 		s.logTo(accountID, miner.LevelWarn, "could not revoke the token: %s", err.Error())
 	}

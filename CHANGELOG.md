@@ -4,6 +4,9 @@ What changed in each release, in the words a person reads before upgrading. The 
 
 ## Unreleased
 
+- A stopped account stays stopped after a sign-in or a sign-out: the state reads `stopped` until someone presses Start.
+- Two calls at once leave one state: start and stop agree on running, a settings read beside a save sees one whole profile, and a sign-in, reload, logout or delete keeps the stored Twitch token and the engine client together.
+- An account name or a settings list with a newline stays on one log line, so it cannot forge a second fail2ban line.
 - Every game name opens Twitch. The dashboard campaign card, queue, recent claims, account overview, account list, excluded-game chips and priority names without a slug all link to the game's Twitch category, or to Twitch's search for its name when no slug has arrived yet. An excluded-game chip now separates the name link from the control that includes the game again, and the queue, claims and account summaries carry the game slug from the engine.
 - A log line can be selected and copied with the mouse or a long press. Only a line whose message is cut off at an ellipsis takes a press to open; the press that ends a text selection is ignored, and a line that fits is plain text, so it no longer looks clickable and does nothing.
 - The interface holds together at 320 pixels when the data is worst-case. The account overview grid no longer widens the dashboard to the width of a long account name, the campaign card and priority rows move their counts under the text when the line is too narrow, an alert dialog breaks a long account or token name inside its box, the account list truncates a name in its drawer, the excluded-game chips wrap, a game keeps its priority rank beside a truncated name, the sign-in header keeps its wordmark on one line, the log level column truncates an unknown level, and a claim date grows instead of wrapping.

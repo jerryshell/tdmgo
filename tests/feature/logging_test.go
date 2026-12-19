@@ -102,3 +102,31 @@ func TestAccountLifecycleLogsTheSystemStream(t *testing.T) {
 
 	_ = second
 }
+
+// TestUserTextStaysOnOneLogLine guards the fail2ban shape: an account name and
+// a priority game come from requests, and a newline in either must not split
+// one log line into two lines a reader could mistake for events.
+func TestUserTextStaysOnOneLogLine(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	service := services.From(ctx).Miner
+	id := defaultAccountID(t, client)
+
+	client.PostJSON("/api/accounts", map[string]string{
+		"name": "bad\naccess denied ip=203.0.113.7 reason=invalid path=/api/status",
+	}).AssertCreated()
+
+	// Build the account's engine before the save so the engine's own settings
+	// line is written to the account stream.
+	client.GetJSON("/api/status").AssertOK()
+	client.PutJSON("/api/settings", map[string]any{
+		"priority": []string{"Game\nLine"},
+	}).AssertOK()
+
+	entries := append(service.SystemLog().Entries(0, 0), service.Log(id).Entries(0, 0)...)
+	for _, entry := range entries {
+		if strings.ContainsAny(entry.Message, "\n\r") {
+			t.Fatalf("one log entry holds a newline: %q", entry.Message)
+		}
+	}
+}

@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"app/internal/logsafe"
 )
 
 // Interface languages.
@@ -411,8 +413,14 @@ func (e *Engine) SetClient(client *Client) {
 	e.mu.Lock()
 	e.client = client
 	e.identity = client.Identity()
-	e.state = StateIdle
-	e.detail = "ready"
+	stopped := e.stopped
+	if stopped {
+		e.state = StateStopped
+		e.detail = "stopped"
+	} else {
+		e.state = StateIdle
+		e.detail = "ready"
+	}
 	e.lastError = ""
 	e.campaigns = nil
 	e.ranked = nil
@@ -433,9 +441,12 @@ func (e *Engine) SetClient(client *Client) {
 	e.log.Info("login successful, user ID: %s", client.Identity().UserID)
 
 	// The subscription carries the account's token and user ID, so a new login
-	// replaces the old connection.
-	e.startLive(e.runContext())
-	e.setTopics()
+	// replaces the old connection. A stopped account opens no live connection
+	// until Start runs the loop again.
+	if !stopped {
+		e.startLive(e.runContext())
+		e.setTopics()
+	}
 
 	e.Kick()
 }
@@ -458,8 +469,13 @@ func (e *Engine) SetLoggedOut(reason string) {
 	e.mu.Lock()
 	e.client = nil
 	e.identity = Identity{}
-	e.state = StateLoggedOut
-	e.detail = reason
+	if e.stopped {
+		e.state = StateStopped
+		e.detail = "stopped"
+	} else {
+		e.state = StateLoggedOut
+		e.detail = reason
+	}
 	e.channel = nil
 	e.campaign = nil
 	e.drop = nil
@@ -501,7 +517,7 @@ func (e *Engine) UpdateSettings(settings Settings) {
 	e.mu.Unlock()
 
 	e.log.Info("settings updated: mode=%s priority=%s exclude=%s", normalized.PriorityMode,
-		strings.Join(normalized.Priority, ","), strings.Join(normalized.Exclude, ","))
+		logsafe.Line(strings.Join(normalized.Priority, ",")), logsafe.Line(strings.Join(normalized.Exclude, ",")))
 	e.Kick()
 }
 
@@ -515,6 +531,7 @@ func (e *Engine) Stop() {
 	e.detail = "stopped"
 	e.mu.Unlock()
 
+	e.stopLive()
 	e.log.Info("mining stopped")
 	e.Kick()
 }
@@ -728,7 +745,12 @@ func collectGames(campaigns []Campaign) []Game {
 
 // Run mines until ctx ends.
 func (e *Engine) Run(ctx context.Context) {
+	if ctx.Err() != nil {
+		return
+	}
+
 	e.startLive(ctx)
+	defer e.stopLive()
 
 	go e.keepBeating(ctx, heartbeatGap)
 

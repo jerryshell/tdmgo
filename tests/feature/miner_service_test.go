@@ -1,9 +1,11 @@
 package feature_test
 
 import (
+	"sync"
 	"testing"
 	"time"
 
+	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 
 	"app/miner"
@@ -260,5 +262,51 @@ func TestTheEnvironmentProxyFillsAnEmptySetting(t *testing.T) {
 
 	if settings.Proxy != "" {
 		t.Fatalf("proxy = %q, want the stored empty value to win", settings.Proxy)
+	}
+}
+
+// TestStartAndStopAtOnceAgreeOnOneState guards the three facts a switch owns:
+// the stored stop flag, the engine's stopped flag and the running loop. Two
+// calls at once must leave either a running account that is not stopped or a
+// stopped account that is not running, never a mix.
+func TestStartAndStopAtOnceAgreeOnOneState(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	service := services.From(ctx).Miner
+	id := account(t, client)
+	t.Cleanup(service.Stop)
+
+	for round := range 25 {
+		gate := make(chan struct{})
+		var wg sync.WaitGroup
+
+		wg.Add(2)
+
+		go func() {
+			defer wg.Done()
+			<-gate
+			service.StartAccount(db.Concurrent(ctx), id)
+		}()
+
+		go func() {
+			defer wg.Done()
+			<-gate
+			service.StopAccount(db.Concurrent(ctx), id)
+		}()
+
+		close(gate)
+		wg.Wait()
+
+		snapshot := service.Snapshot(ctx, id)
+		running := service.Running(id)
+
+		if running == snapshot.Stopped {
+			t.Fatalf("round %d: running = %v and stopped = %v; want exactly one: state = %q",
+				round, running, snapshot.Stopped, snapshot.State)
+		}
+
+		if snapshot.Stopped && snapshot.State != miner.StateStopped {
+			t.Fatalf("round %d: stopped but state = %q", round, snapshot.State)
+		}
 	}
 }

@@ -193,3 +193,97 @@ func TestTwoPartialSettingsSavesLoseNoField(t *testing.T) {
 		}
 	}
 }
+
+// settingsProfileA and settingsProfileB are two complete settings values that
+// differ in a shared field and a per-account field. A read beside a full save
+// must show one whole profile and never a mix of both.
+func settingsProfileA() miner.Settings {
+	profile := miner.DefaultSettings()
+	profile.PriorityMode = miner.PriorityEndingSoonest
+	profile.PriorityOnly = false
+	profile.Priority = []string{"Game A"}
+	profile.Exclude = []string{"Game X"}
+	profile.EnableBadgesEmotes = false
+	profile.AvailableDropsCheck = false
+	profile.ConnectionQuality = 2
+	profile.RefreshInterval = 30
+	profile.Proxy = "http://127.0.0.1:1111"
+	profile.Language = "en"
+
+	return profile.Normalize()
+}
+
+func settingsProfileB() miner.Settings {
+	profile := miner.DefaultSettings()
+	profile.PriorityMode = miner.PriorityLowAvailability
+	profile.PriorityOnly = true
+	profile.Priority = []string{"Game B", "Game C"}
+	profile.Exclude = []string{"Game Y"}
+	profile.EnableBadgesEmotes = true
+	profile.AvailableDropsCheck = true
+	profile.ConnectionQuality = 5
+	profile.RefreshInterval = 240
+	profile.Proxy = "socks5://127.0.0.1:2222"
+	profile.Language = "zh-CN"
+
+	return profile.Normalize()
+}
+
+// TestAReadDuringASettingsSaveSeesOneWholeProfile guards the write lock around
+// every settings row: without it a save writes its rows one at a time, and a
+// read beside it saw the old shared row and the new account row in one answer.
+func TestAReadDuringASettingsSaveSeesOneWholeProfile(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	service := services.From(ctx).Miner
+	id := defaultAccountID(t, client)
+
+	profileA := settingsProfileA()
+	profileB := settingsProfileB()
+
+	for round := range 40 {
+		if err := service.UpdateSettings(ctx, id, profileA); err != nil {
+			t.Fatalf("round %d: UpdateSettings() error = %v", round, err)
+		}
+
+		gate := make(chan struct{})
+		var wg sync.WaitGroup
+
+		wg.Add(2)
+
+		var (
+			writeErr error
+			readErr  error
+			got      miner.Settings
+		)
+
+		go func() {
+			defer wg.Done()
+			<-gate
+			_, writeErr = service.PatchSettings(db.Concurrent(ctx), id, func(settings *miner.Settings) {
+				*settings = profileB
+			})
+		}()
+
+		go func() {
+			defer wg.Done()
+			<-gate
+			got, readErr = service.Settings(db.Concurrent(ctx), id)
+		}()
+
+		close(gate)
+		wg.Wait()
+
+		if writeErr != nil {
+			t.Fatalf("round %d: PatchSettings() error = %v", round, writeErr)
+		}
+
+		if readErr != nil {
+			t.Fatalf("round %d: Settings() error = %v", round, readErr)
+		}
+
+		if !reflect.DeepEqual(got, profileA) && !reflect.DeepEqual(got, profileB) {
+			t.Fatalf("round %d: read mixed two settings profiles: %+v", round, got)
+		}
+	}
+}

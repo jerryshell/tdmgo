@@ -119,27 +119,10 @@ type failure struct {
 // fix shows up again only once its line is deleted: delete the line in the same
 // commit as the fix.
 //
-// The bugs the first three models found are fixed, and the Go tests that hold
-// each of them are named in `AGENTS.md` under Guards. A finding that is
-// reported but not fixed is filed here, with the assertion's name.
-var knownBugs = map[string]bool{
-	// A start and a stop at once leave the stored stop flag, the engine flag
-	// and the mining loop disagreeing; see the miner-switch model.
-	"running-and-stopped-disagree": true,
-	// A full settings save writes its rows one at a time, and a read beside it
-	// sees rows from two different profiles.
-	"settings-consistent": true,
-	// Signing in while the account is stopped clears the stopped state on the
-	// engine while the stopped flag stays set.
-	"stopped-state": true,
-	// An account name is logged raw, so a newline in it splits one log line
-	// into two.
-	"log-one-line": true,
-	// A sign-in, a reload and a logout change the stored token and the engine
-	// client without one piece of work, so the two can disagree.
-	"engine-matches-stored-login":     true,
-	"engine-logged-out-with-no-token": true,
-}
+// It is empty: every bug the models found is fixed and has a Go test that
+// holds it, so `npm run test:tear` runs every assertion it names. A finding
+// that is reported but not fixed is filed here, with the assertion's name.
+var knownBugs = map[string]bool{}
 
 func newReply(id uint64) *reply {
 	return &reply{

@@ -20,6 +20,12 @@ type runtime struct {
 	cancel    context.CancelFunc
 	claimCtx  context.Context
 	running   bool
+	// generation names the loop that owns running, so a goroutine from an
+	// earlier start cannot clear the flag of a newer one.
+	generation uint64
+	// done closes when the loop goroutine returns, so a stop ends the loop
+	// before a later start launches another one beside it.
+	done chan struct{}
 }
 
 // start runs the mining loop until Stop or the context ends. It is safe to
@@ -33,15 +39,23 @@ func (r *runtime) start(ctx context.Context, engine *miner.Engine) {
 	}
 
 	runCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
+	r.generation++
+	generation := r.generation
+	done := make(chan struct{})
 	r.cancel = cancel
 	r.claimCtx = runCtx
 	r.running = true
+	r.done = done
 	r.mu.Unlock()
 
 	go func() {
 		defer func() {
+			close(done)
+
 			r.mu.Lock()
-			r.running = false
+			if r.generation == generation {
+				r.running = false
+			}
 			r.mu.Unlock()
 		}()
 
@@ -49,17 +63,25 @@ func (r *runtime) start(ctx context.Context, engine *miner.Engine) {
 	}()
 }
 
-// stop ends the mining loop.
+// stop ends the mining loop and waits for it to return, so two loops never
+// run for one account and the running flag belongs to the loop that exists.
 func (r *runtime) stop() {
 	r.mu.Lock()
-	defer r.mu.Unlock()
+	cancel := r.cancel
+	done := r.done
+	r.cancel = nil
+	r.done = nil
+	r.running = false
+	r.generation++
+	r.mu.Unlock()
 
-	if r.cancel != nil {
-		r.cancel()
-		r.cancel = nil
+	if cancel != nil {
+		cancel()
 	}
 
-	r.running = false
+	if done != nil {
+		<-done
+	}
 }
 
 // runningNow reports whether the mining loop runs.

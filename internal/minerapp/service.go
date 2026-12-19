@@ -70,9 +70,19 @@ type Service struct {
 	deviceMu  sync.Mutex
 
 	// settingsMu keeps a settings read, change and write in one piece, so two
-	// partial saves at once cannot overwrite each other's field. It stays out
-	// of s.mu: reloadEveryEngine takes that one while this is held.
-	settingsMu sync.Mutex
+	// partial saves at once cannot overwrite each other's field and a read
+	// beside a save sees one whole settings value. It stays out of s.mu:
+	// reloadEveryEngine takes that one while this is held.
+	settingsMu sync.RWMutex
+
+	// tokenMu keeps a stored Twitch token and the engine client built from it
+	// in one piece, so a sign-in, reload, logout and delete cannot interleave.
+	tokenMu sync.Mutex
+
+	// runMu keeps an account's stored stop flag, engine flag and mining loop
+	// in one piece, so a start and a stop that overlap leave one of the two
+	// states and never a mix.
+	runMu sync.Mutex
 
 	// accountsMu keeps the account list's default flag decided once, so a
 	// create and a delete that overlap cannot leave two defaults or none.
@@ -163,6 +173,9 @@ func (s *Service) Start(ctx context.Context) {
 // StartAccount loads the account's settings and token, then mines until
 // StopAccount or the process ends. It is safe to call more than once.
 func (s *Service) StartAccount(ctx context.Context, accountID int64) {
+	s.runMu.Lock()
+	defer s.runMu.Unlock()
+
 	s.setStopped(ctx, accountID, false)
 
 	rt := s.runtimeFor(ctx, accountID)
@@ -184,6 +197,9 @@ func (s *Service) StopOnSignal(signals <-chan os.Signal) {
 
 // Stop ends every account's mining loop.
 func (s *Service) Stop() {
+	s.runMu.Lock()
+	defer s.runMu.Unlock()
+
 	s.mu.Lock()
 	runtimes := make([]*runtime, 0, len(s.runtimes))
 	for _, rt := range s.runtimes {
@@ -199,6 +215,9 @@ func (s *Service) Stop() {
 // StopAccount ends the account's mining loop and stores the choice, so the
 // next start leaves it stopped until someone asks for mining again.
 func (s *Service) StopAccount(ctx context.Context, accountID int64) {
+	s.runMu.Lock()
+	defer s.runMu.Unlock()
+
 	s.setStopped(ctx, accountID, true)
 	s.Engine(ctx, accountID).Stop()
 
@@ -270,6 +289,9 @@ func (s *Service) WatchChannel(ctx context.Context, accountID int64, id string) 
 // Reload validates the account's stored token again and installs a client
 // built from it, then restarts the inventory refresh.
 func (s *Service) Reload(ctx context.Context, accountID int64) error {
+	s.tokenMu.Lock()
+	defer s.tokenMu.Unlock()
+
 	rt := s.runtimeFor(ctx, accountID)
 
 	engine := rt.engine
@@ -308,6 +330,9 @@ func (s *Service) Reload(ctx context.Context, accountID int64) error {
 // Login checks a pasted token with Twitch, stores it, and makes it the
 // account's active client.
 func (s *Service) Login(ctx context.Context, accountID int64, text string) (miner.Identity, error) {
+	s.tokenMu.Lock()
+	defer s.tokenMu.Unlock()
+
 	rt := s.runtimeFor(ctx, accountID)
 
 	token, err := miner.ParseToken(text)
@@ -424,22 +449,31 @@ func (s *Service) UpdateSettings(ctx context.Context, accountID int64, settings 
 // whichever field was written first.
 func (s *Service) PatchSettings(ctx context.Context, accountID int64, change func(*miner.Settings)) (miner.Settings, error) {
 	s.settingsMu.Lock()
-	defer s.settingsMu.Unlock()
 
-	settings := s.loadSettings(ctx, accountID)
+	settings := s.loadSettingsUnlocked(ctx, accountID)
 	change(&settings)
 	settings = settings.Normalize()
+	shared, err := s.writeSettings(ctx, accountID, settings)
+	s.settingsMu.Unlock()
 
-	if err := s.writeSettings(ctx, accountID, settings); err != nil {
+	if err != nil {
 		return miner.Settings{}, err
 	}
+
+	if shared {
+		s.reloadEveryEngine(ctx)
+	} else {
+		s.Engine(ctx, accountID).UpdateSettings(settings)
+	}
+
+	s.logTo(accountID, miner.LevelInfo, "settings updated")
 
 	return settings, nil
 }
 
-// writeSettings stores every settings row and hands the result to the engine.
-// A shared setting goes to the global bucket and reaches every account.
-func (s *Service) writeSettings(ctx context.Context, accountID int64, settings miner.Settings) error {
+// writeSettings stores every settings row. A shared setting goes to the global
+// bucket and reaches every account.
+func (s *Service) writeSettings(ctx context.Context, accountID int64, settings miner.Settings) (bool, error) {
 	values := map[string]any{
 		keyPriorityMode: settings.PriorityMode,
 		keyPriorityOnly: settings.PriorityOnly,
@@ -457,7 +491,7 @@ func (s *Service) writeSettings(ctx context.Context, accountID int64, settings m
 	for key, value := range values {
 		encoded, err := json.Marshal(value)
 		if err != nil {
-			return fmt.Errorf("encode %s: %w", key, err)
+			return false, fmt.Errorf("encode %s: %w", key, err)
 		}
 
 		bucket := accountID
@@ -466,7 +500,7 @@ func (s *Service) writeSettings(ctx context.Context, accountID int64, settings m
 		}
 
 		if err := s.saveSetting(ctx, bucket, key, string(encoded)); err != nil {
-			return err
+			return false, err
 		}
 	}
 
@@ -482,17 +516,11 @@ func (s *Service) writeSettings(ctx context.Context, accountID int64, settings m
 		}
 
 		if _, err := db.Exec(ctx, query, args...); err != nil {
-			return err
+			return false, err
 		}
-
-		s.reloadEveryEngine(ctx)
-	} else {
-		s.Engine(ctx, accountID).UpdateSettings(settings)
 	}
 
-	s.logTo(accountID, miner.LevelInfo, "settings updated")
-
-	return nil
+	return shared, nil
 }
 
 // reloadEveryEngine pushes stored settings to every running engine, so a
@@ -512,6 +540,15 @@ func (s *Service) reloadEveryEngine(ctx context.Context) {
 
 // loadSettings reads the account's settings rows, falling back to the defaults.
 func (s *Service) loadSettings(ctx context.Context, accountID int64) miner.Settings {
+	s.settingsMu.RLock()
+	defer s.settingsMu.RUnlock()
+
+	return s.loadSettingsUnlocked(ctx, accountID)
+}
+
+// loadSettingsUnlocked reads the account's settings rows while the caller
+// holds settingsMu.
+func (s *Service) loadSettingsUnlocked(ctx context.Context, accountID int64) miner.Settings {
 	settings := miner.DefaultSettings()
 
 	// A proxy the settings table holds wins over the environment, so an empty

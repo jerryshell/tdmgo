@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/internal/logsafe"
 	"app/models"
 )
 
@@ -93,7 +94,7 @@ func (s *Service) CreateAccount(ctx context.Context, name string) (models.Accoun
 		return models.Account{}, err
 	}
 
-	s.events.Info("account %d (%s) created", account.ID, account.Name)
+	s.events.Info("account %d (%s) created", account.ID, logsafe.Line(account.Name))
 
 	return account, nil
 }
@@ -116,7 +117,7 @@ func (s *Service) RenameAccount(ctx context.Context, accountID int64, name strin
 		return err
 	}
 
-	s.events.Info("account %d renamed to %s", accountID, name)
+	s.events.Info("account %d renamed to %s", accountID, logsafe.Line(name))
 
 	return nil
 }
@@ -129,28 +130,35 @@ func (s *Service) RenameAccount(ctx context.Context, accountID int64, name strin
 // arrive. A failed revoke is logged, because a token that outlives its account
 // is a fact the logs must carry.
 func (s *Service) DeleteAccount(ctx context.Context, accountID int64) error {
+	s.tokenMu.Lock()
+	defer s.tokenMu.Unlock()
+
 	account, err := model.Find[models.Account](ctx, accountID)
 	if err != nil {
 		return err
 	}
 
+	s.runMu.Lock()
 	s.mu.Lock()
 	rt := s.runtimes[accountID]
 	delete(s.runtimes, accountID)
 	s.mu.Unlock()
 
+	// The run lock covers the stop as well as the map removal, so a start
+	// beside this delete cannot revive the account's loop after it is gone.
 	if rt != nil {
 		rt.stop()
 	}
+	s.runMu.Unlock()
 
 	if err := s.revokeToken(ctx, accountID); err != nil {
 		s.events.Warn("could not revoke the token of account %d (%s), so it stays valid at Twitch: %s",
-			account.ID, account.Name, err.Error())
+			account.ID, logsafe.Line(account.Name), err.Error())
 	} else {
-		s.events.Info("revoked the token of account %d (%s) at Twitch", account.ID, account.Name)
+		s.events.Info("revoked the token of account %d (%s) at Twitch", account.ID, logsafe.Line(account.Name))
 	}
 
-	s.events.Info("account %d (%s) deleted", account.ID, account.Name)
+	s.events.Info("account %d (%s) deleted", account.ID, logsafe.Line(account.Name))
 
 	// The rows go and the default flag is settled in one piece, so a create
 	// that runs beside this one sees either the account before the delete or
@@ -177,7 +185,7 @@ func (s *Service) DeleteAccount(ctx context.Context, accountID int64) error {
 		return err
 	}
 
-	s.events.Info("account %d (%s) removed; its settings and claims are gone", account.ID, account.Name)
+	s.events.Info("account %d (%s) removed; its settings and claims are gone", account.ID, logsafe.Line(account.Name))
 
 	return nil
 }
@@ -214,7 +222,7 @@ func (s *Service) ensureDefaultLocked(ctx context.Context) error {
 		return err
 	}
 
-	s.events.Info("account %d (%s) promoted to default", next.ID, next.Name)
+	s.events.Info("account %d (%s) promoted to default", next.ID, logsafe.Line(next.Name))
 
 	return nil
 }

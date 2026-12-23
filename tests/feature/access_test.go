@@ -301,6 +301,47 @@ func TestARefusedSignInIsCounted(t *testing.T) {
 	}
 }
 
+// TestARefusedSignInCountsAnIPv6NetworkTogether checks the key the refusal
+// counter uses: an IPv6 /64 network shares one count, so an address rotating
+// inside its own allocation cannot spend a fresh allowance per address. The
+// block line still names the exact address, so fail2ban bans one host.
+func TestARefusedSignInCountsAnIPv6NetworkTogether(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+
+	if _, _, err := access.Issue(ctx, "admin", models.RoleAdmin); err != nil {
+		t.Fatalf("Issue() error = %v", err)
+	}
+
+	// Six refusals from one address fill the allowance.
+	attacker := client.WithIP("2001:db8:1:2::1")
+	for attempt := 0; attempt < 6; attempt++ {
+		attacker.PostJSON("/access", map[string]string{"token": "tdmgo_guest_wrong" + strconv.Itoa(attempt)}).
+			AssertStatus(http.StatusUnauthorized)
+	}
+
+	// Another address in the same /64 meets the block.
+	attacker.WithIP("2001:db8:1:2:abcd::9").
+		PostJSON("/access", map[string]string{"token": "tdmgo_guest_wrong"}).
+		AssertStatus(http.StatusTooManyRequests)
+
+	found := false
+	for _, entry := range services.From(ctx).Miner.SystemLog().Entries(0, 200) {
+		if entry.Level == miner.LevelWarn && strings.Contains(entry.Message, "access blocked ip=2001:db8:1:2:abcd::9 ") {
+			found = true
+		}
+	}
+
+	if !found {
+		t.Fatal("the block line does not name the exact address fail2ban must ban")
+	}
+
+	// Another /64 keeps its own count.
+	client.WithIP("2001:db8:1:3::1").
+		PostJSON("/access", map[string]string{"token": "tdmgo_guest_wrong"}).
+		AssertStatus(http.StatusUnauthorized)
+}
+
 // TestARejectedTokenIsRefusedAndLogged checks that a wrong token answers 401
 // and leaves one line in the system stream, which is what fail2ban reads.
 func TestARejectedTokenIsRefusedAndLogged(t *testing.T) {

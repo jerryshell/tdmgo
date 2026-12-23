@@ -2,6 +2,10 @@
 
 What changed in each release, in the words a person reads before upgrading. The release workflow prints the section for a tag as that release's notes, so a tag without a section here fails its build.
 
+## Unreleased
+
+- The framework moves to v0.5.0. Refused sign-ins and refused tokens are counted per IPv6 `/64` network, so an address rotating inside its own network meets the same block, and the log line still names the exact address fail2ban bans. The framework also retries once on a dropped database connection, including writes; SQLite is the only driver here, and the tables whose writes must not repeat keep their unique indexes.
+
 ## v0.13.0
 
 - A stopped account stays stopped after a sign-in or a sign-out: the state reads `stopped` until someone presses Start.

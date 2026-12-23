@@ -78,7 +78,7 @@ func SessionCookie(r *web.Request, hash string) *http.Cookie {
 func NoteRejectedLogin(r *web.Request) bool {
 	ip := ClientIP(r)
 
-	if count := recordFailure(ip); count > maxFailures {
+	if count := recordFailure(clientNetwork(r)); count > maxFailures {
 		if count == maxFailures+1 {
 			logLine(r, "access blocked ip=%s failures=%d", ip, count)
 		}
@@ -93,7 +93,7 @@ func NoteRejectedLogin(r *web.Request) bool {
 
 // ForgiveLogin clears an address's count after a sign-in that worked.
 func ForgiveLogin(r *web.Request) {
-	forgive(ClientIP(r))
+	forgive(clientNetwork(r))
 }
 
 // Shared is what every page knows about the caller: the role, the token's
@@ -141,7 +141,7 @@ func (Middleware) Handle(r *web.Request, next web.Next) *web.Response {
 	identity, ok := resolve(r)
 	if ok {
 		Touch(r, identity.token)
-		forgive(ip)
+		forgive(clientNetwork(r))
 
 		who := Identity{Role: identity.token.Role, Name: identity.token.Name, TokenID: identity.token.ID}
 		if !CanWrite(who) && !safeMethod(r.Method) {
@@ -153,7 +153,7 @@ func (Middleware) Handle(r *web.Request, next web.Next) *web.Response {
 		return next(withIdentity(r, who))
 	}
 
-	count := recordFailure(ip)
+	count := recordFailure(clientNetwork(r))
 	if count > maxFailures {
 		if count == maxFailures+1 {
 			logLine(r, "access blocked ip=%s failures=%d", ip, count)
@@ -261,9 +261,8 @@ func TrustedProxies() []string {
 	return []string{"127.0.0.0/8", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7"}
 }
 
-// ClientIP returns the address to name in a log line and to count failures
-// against. Behind a trusted reverse proxy the peer is the proxy, so the
-// forwarded address wins.
+// ClientIP returns the address to name in a log line. Behind a trusted
+// reverse proxy the peer is the proxy, so the forwarded address wins.
 func ClientIP(r *web.Request) string {
 	peer := hostOnly(r.RemoteAddr)
 
@@ -287,6 +286,25 @@ func ClientIP(r *web.Request) string {
 	}
 
 	return peer
+}
+
+// clientNetwork returns the key refusals are counted against: the address for
+// IPv4, and the /64 network for IPv6, so a block covers an address rotating
+// inside its own network. Log lines keep ClientIP, the exact address.
+func clientNetwork(r *web.Request) string {
+	ip := ClientIP(r)
+
+	address, err := netip.ParseAddr(ip)
+	if err != nil {
+		return ip
+	}
+
+	address = address.Unmap()
+	if address.Is4() {
+		return address.String()
+	}
+
+	return netip.PrefixFrom(address, 64).Masked().String()
 }
 
 func hostOnly(address string) string {
@@ -324,8 +342,9 @@ func trustedPeer(host string) bool {
 	return false
 }
 
-// failures counts refusals per address. A burst is a person guessing, so the
-// guard stops answering and leaves a line fail2ban can act on.
+// failures counts refusals per address or IPv6 /64 network. A burst is a
+// person guessing, so the guard stops answering and leaves a line fail2ban
+// can act on.
 const (
 	window      = 10 * time.Minute
 	maxFailures = 6

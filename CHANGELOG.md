@@ -5,6 +5,7 @@ What changed in each release, in the words a person reads before upgrading. The 
 ## Unreleased
 
 - The framework moves to v0.5.0. Refused sign-ins and refused tokens are counted per IPv6 `/64` network, so an address rotating inside its own network meets the same block, and the log line still names the exact address fail2ban bans. The framework also retries once on a dropped database connection, including writes; SQLite is the only driver here, and the tables whose writes must not repeat keep their unique indexes.
+- The framework moves to v0.6.0. The trusted proxy list is set through the renamed `m.TrustedProxies` setting with the same value as before. No table name, route parameter, command or job changes, and nothing a person reads changes.
 
 ## v0.13.0
 

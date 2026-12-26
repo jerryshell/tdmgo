@@ -60,7 +60,7 @@ func Options() laravel.Options {
 			// The framework strips the forwarded headers from a peer that is
 			// not in this list, so both it and the guard read the client
 			// address from the same trust decision.
-			m.Proxies = access.TrustedProxies()
+			m.TrustedProxies = access.TrustedProxies()
 
 			// An install with no APP_URL answers whatever address the operator
 			// opens, such as the LAN address of the machine. A named address

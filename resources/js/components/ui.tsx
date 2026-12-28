@@ -5,6 +5,7 @@ import { cloneElement, isValidElement, useState, type ReactElement, type ReactNo
 
 import { useLanguage, useT, type Translate } from '../i18n';
 import { coverUrl } from '../lib/cover';
+import { parseStamp } from '../lib/time';
 import {
     colorSchemes,
     defaultColorScheme,
@@ -1007,12 +1008,8 @@ export const cardLead = 'px-6 py-4';
 
 /** Formats an ISO timestamp for display in the local time zone. */
 export function stamp(value: string | null | undefined): string {
-    if (!value) {
-        return '—';
-    }
-
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime()) || date.getUTCFullYear() < 2000) {
+    const date = parseStamp(value);
+    if (!date) {
         return '—';
     }
 
@@ -1028,16 +1025,12 @@ export function stamp(value: string | null | undefined): string {
  * draws nothing for it, and a status line ending in "· —" reports a heartbeat
  * that never happened. */
 export function elapsed(value: string | null | undefined, t: Translate): string {
-    if (!value) {
+    const date = parseStamp(value);
+    if (!date) {
         return '';
     }
 
-    const at = new Date(value).getTime();
-    if (Number.isNaN(at) || new Date(at).getUTCFullYear() < 2000) {
-        return '';
-    }
-
-    const minutes = Math.floor((Date.now() - at) / 60_000);
+    const minutes = Math.floor((Date.now() - date.getTime()) / 60_000);
 
     if (minutes < 1) {
         return t('common.justNow');

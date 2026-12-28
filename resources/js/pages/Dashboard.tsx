@@ -42,6 +42,7 @@ import { pluralKey, type MessageKey } from '../lang';
 import { useAccess } from '../lib/access';
 import { campaignsForGame } from '../lib/campaigns';
 import { useLinks } from '../lib/links';
+import { channelsEmptyKey, statusLine } from '../lib/statusView';
 import { twitchChannelURL } from '../lib/twitch';
 import { api, type AccountSummary, type CampaignView, type Claim, type QueueEntry, type Status } from '../lib/api';
 
@@ -265,7 +266,7 @@ export default function Dashboard({ status: initial }: Props) {
                                         {watching.display_name}
                                     </a>
                                 ) : (
-                                    status.detail ||
+                                    statusLine(status, t) ||
                                     (status.login
                                         ? t('settings.signedInAs', { login: status.login })
                                         : t('dashboard.noAccount'))
@@ -490,7 +491,7 @@ export default function Dashboard({ status: initial }: Props) {
                     >
                         <Card>
                             {channels.length === 0 ? (
-                                <Empty icon="swap" title={t('dashboard.noChannels')} />
+                                <Empty icon="swap" title={t(channelsEmptyKey(status))} />
                             ) : (
                                 <ul className="divide-y divide-line-soft">
                                     {channels
